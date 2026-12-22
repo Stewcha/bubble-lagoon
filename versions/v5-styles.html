@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bubble lagoon</title>
+<meta name="claude:search" content="A cozy idle aquarium game in a glossy Frutiger Aero style. Tap the water to make bubbles and drop food, pop rising bubbles, buy fish and decorations that earn drops while you are away, switch the tank lights to evening or night for a dark glowing tank, pick a tank style (bright lagoon, deep blue, tropical, sunset or midnight aurora), and turn on Zen mode to leave it running with soft water and bubble sounds. An incremental clicker set in a bright blue tank with green plants and orange fish.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--ink:light-dark(#053a5e,#e8f8ff);--sub:light-dark(#2d7299,#a5d8f2);
+--bg:light-dark(#9fe6ff,#03183a);
+--g1:light-dark(rgba(255,255,255,.72),rgba(60,140,200,.32));
+--g2:light-dark(rgba(215,245,255,.42),rgba(4,28,60,.62));
+--edge:light-dark(rgba(255,255,255,.95),rgba(150,220,255,.35));
+--row:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.07));
+--rowE:light-dark(rgba(255,255,255,.8),rgba(160,220,255,.16));
+--a1:#9fe4ff;--a2:#2fb0ec;--a3:#0d8fd6;--a4:#36b3ee}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+canvas#tank{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#sheen{position:fixed;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.06) 26%,rgba(255,255,255,0) 26.3%,rgba(255,255,255,0) 64%,rgba(255,255,255,.07) 64.3%,rgba(255,255,255,0) 78%)}
+#dim{position:fixed;inset:0;background:#00122a;opacity:0;pointer-events:none;transition:opacity 4s}
+body.zen #dim{opacity:.38}
+svg{width:22px;height:22px;fill:currentColor;flex:none}
+
+.glass{position:relative;background:linear-gradient(180deg,var(--g1),var(--g2));border:1px solid var(--edge);border-radius:22px;box-shadow:0 12px 34px rgba(0,50,110,.28),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -8px 20px rgba(120,210,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+.glass::before{content:"";position:absolute;left:2px;right:2px;top:2px;height:44%;max-height:60px;border-radius:20px 20px 50% 50%/20px 20px 16px 16px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none;opacity:.8}
+.glass>*{position:relative}
+
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 22px 9px;text-align:center;min-width:200px;pointer-events:none;transition:opacity .6s}
+#hud .n{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:clamp(28px,7vw,40px);line-height:1.05;text-shadow:0 1px 0 rgba(255,255,255,.7),0 0 18px rgba(130,220,255,.6)}
+#hud .n svg{width:28px;height:28px;color:var(--a2);filter:drop-shadow(0 2px 2px rgba(0,80,140,.3))}
+#hud small{display:block;font-size:14px;font-weight:700;color:var(--sub)}
+#rush{display:none;margin-top:4px;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffc070,#ff7d12);border-radius:99px;padding:3px 12px;box-shadow:0 0 14px rgba(255,150,40,.7)}
+body.rush #rush{display:inline-block}
+
+#tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;flex-direction:column;gap:10px;transition:opacity .6s}
+.orbBtn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(0,80,140,.35);color:#fff;display:grid;place-items:center;cursor:pointer;
+background:radial-gradient(circle at 50% 120%,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 60%),linear-gradient(180deg,var(--a1) 0%,var(--a2) 50%,var(--a3) 52%,var(--a4) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 10px rgba(0,60,120,.35);position:relative;overflow:hidden}
+.orbBtn::after{content:"";position:absolute;left:5px;right:5px;top:2px;height:45%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.05))}
+.orbBtn:focus-visible,.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
+.orbBtn svg{position:relative;z-index:1;filter:drop-shadow(0 1px 1px rgba(0,50,100,.5))}
+
+#panel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:min(46%,480px);display:flex;flex-direction:column;padding:8px 8px 6px;transition:opacity .6s}
+#grab{height:22px;display:grid;place-items:center;cursor:pointer;margin:-4px 0 2px}
+#grab::after{content:"";width:46px;height:5px;border-radius:9px;background:rgba(0,90,150,.3)}
+body.collapsed #panel{height:auto}
+body.collapsed #list,body.collapsed #sub{display:none}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:99px;background:rgba(0,90,160,.12);border:1px solid rgba(255,255,255,.6)}
+.tab{appearance:none;border:0;border-radius:99px;min-height:40px;font:800 15px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;cursor:pointer;position:relative}
+.tab.on{color:#fff;text-shadow:0 1px 1px rgba(0,50,100,.5);background:linear-gradient(180deg,var(--a1) 0%,var(--a2) 50%,var(--a3) 52%,var(--a4) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px rgba(0,70,140,.3)}
+.tab b{position:absolute;top:2px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff8a1e;box-shadow:0 0 6px #ff8a1e;display:none}
+.tab.dot b{display:block}
+#sub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 4px;font-size:14px;font-weight:700;color:var(--sub);flex-wrap:wrap}
+.seg{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(0,90,160,.12)}
+.seg button{appearance:none;border:0;border-radius:99px;min-width:46px;min-height:34px;font:800 14px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;cursor:pointer}
+.seg button.on{background:#fff;color:var(--a3);box-shadow:0 1px 4px rgba(0,60,120,.25)}
+#list{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:4px 2px 6px;-webkit-overflow-scrolling:touch}
+.row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px 7px 7px;border-radius:16px;background:var(--row);border:1px solid var(--rowE)}
+.row img{width:54px;height:36px;object-fit:contain}
+.row h3{margin:0;font-size:16px;font-weight:900;line-height:1.15;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row p{margin:1px 0 0;font-size:13px;font-weight:700;color:var(--sub);line-height:1.25}
+.row.lock{opacity:.6}.row.lock img{filter:brightness(0) opacity(.35)}
+.cnt{font-size:13px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffb35c,#ff7d12);border-radius:99px;padding:1px 8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.orb{width:42px;height:42px;margin:auto;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative;overflow:hidden;box-shadow:inset 0 -4px 8px rgba(0,0,0,.18),0 2px 5px rgba(0,60,120,.3)}
+.orb::after{content:"";position:absolute;left:5px;right:5px;top:2px;height:45%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.05))}
+.orb svg{position:relative;z-index:1}
+.o-aqua{background:linear-gradient(180deg,#8fe0ff,#0b8fd6)}.o-green{background:linear-gradient(180deg,#b6f08c,#2f9e2a)}.o-orange{background:linear-gradient(180deg,#ffd08a,#ff7a12)}.o-pearl{background:radial-gradient(circle at 35% 30%,#fff,#e2ecff 45%,#9fb4dd)}
+.btn{appearance:none;cursor:pointer;border:1px solid rgba(0,90,30,.35);border-radius:99px;min-height:44px;min-width:84px;padding:0 14px;font:900 15px/1 inherit;font-family:inherit;color:#fff;text-shadow:0 1px 1px rgba(0,60,0,.55);
+background:linear-gradient(180deg,#c2f59c 0%,#66cf41 48%,#3fae25 52%,#5cc93c 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 2px 6px rgba(0,80,0,.28);display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.btn svg{width:15px;height:15px}
+.btn i{font-style:normal}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,80,0,.3)}
+.btn:disabled{cursor:default;color:rgba(255,255,255,.95);text-shadow:none;border-color:rgba(60,90,110,.25);background:linear-gradient(180deg,#d9e6ee 0%,#a9bccb 50%,#97abbb 52%,#a9bccb 100%)}
+.btn.aqua{border-color:rgba(0,70,140,.35);text-shadow:0 1px 1px rgba(0,50,100,.5);background:linear-gradient(180deg,var(--a1) 0%,var(--a2) 50%,var(--a3) 52%,var(--a4) 100%)}
+.btn.orange{border-color:rgba(140,60,0,.35);text-shadow:0 1px 1px rgba(120,50,0,.5);background:linear-gradient(180deg,#ffd9a0 0%,#ff9a3a 50%,#ff7a12 52%,#ff9a3a 100%)}
+.done{font-weight:900;font-size:14px;color:#2f9e2a;padding:0 10px}
+.card{padding:12px 14px;border-radius:16px;background:var(--row);border:1px solid var(--rowE)}
+.card h3{margin:0 0 4px;font-size:17px;font-weight:900}
+.card p{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--sub)}
+.big{font-size:30px;font-weight:900;line-height:1.05}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:14px;font-weight:700;color:var(--sub)}
+.stats b{display:block;color:var(--ink);font-size:17px}
+label.sl{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:15px;font-weight:800;min-height:40px}
+input[type=range]{width:100%;accent-color:var(--a2);height:28px}
+select,textarea{font:700 16px/1.3 inherit;font-family:inherit;color:var(--ink);background:var(--row);border:1px solid var(--rowE);border-radius:12px;padding:8px 10px}
+select{min-height:44px;width:100%}
+textarea{width:100%;height:70px;resize:vertical;font-size:13px}
+.hint{font-size:13px;font-weight:700;color:var(--sub);text-align:center;padding:6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+
+#toasts{position:fixed;top:calc(96px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92vw,380px)}
+.toast{padding:9px 16px;border-radius:16px;font-weight:800;font-size:15px;text-align:center;animation:tin .4s ease-out,tout .6s ease-in 3.4s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(-10px) scale(.96)}}
+@keyframes tout{to{opacity:0;transform:translateY(-6px)}}
+
+.modal{position:fixed;inset:0;display:none;place-items:center;padding:20px;background:rgba(0,40,80,.25)}
+.modal.on{display:grid}
+.modal .glass{width:min(100%,400px);padding:22px 20px 18px;text-align:center}
+.modal h2{margin:0 0 6px;font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,90,160,.45),0 0 22px rgba(120,220,255,.9)}
+.modal h4{margin:0 0 8px;font-size:22px;font-weight:900}
+.modal p{margin:0 0 14px;font-weight:700;color:var(--sub)}
+.modal .btns{justify-content:center}
+.modal .btn{min-width:130px}
+.logo{width:92px;height:92px;margin:0 auto 6px;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.95) 0 12%,rgba(255,255,255,0) 30%),radial-gradient(circle at 50% 60%,#bff6ff,#29b6ee 60%,#0a72c0);box-shadow:inset 0 -8px 16px rgba(0,60,140,.35),inset 0 0 0 2px rgba(255,255,255,.7),0 8px 24px rgba(0,90,170,.35);display:grid;place-items:center}
+.logo svg{width:46px;height:46px;color:#ff8a1e;filter:drop-shadow(0 2px 2px rgba(120,50,0,.35))}
+.away{margin:0 0 14px;padding:10px;border-radius:14px;background:rgba(255,170,70,.18);border:1px solid rgba(255,160,60,.5);font-weight:800}
+
+#wake{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;opacity:.4}
+body.zen #wake{display:grid}
+body.zen #hud,body.zen #panel,body.zen #tools,body.zen #toasts{opacity:0;pointer-events:none}
+body.zen #panel *{pointer-events:none}
+
+@media(min-width:900px){
+#panel{left:auto;right:14px;top:14px;bottom:14px;width:400px;height:auto}
+body.collapsed #panel{height:auto;bottom:auto}
+#hud,#toasts{left:calc((100% - 414px)/2)}
+#tools{right:428px}
+}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}#dim{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="tank" aria-label="Aquarium. Tap the water to make bubbles and drop food."></canvas>
+<div id="sheen"></div>
+<div id="dim"></div>
+
+<header id="hud" class="glass" aria-live="polite">
+  <div class="n"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-4-8-7-13z"/></svg><span id="dropN">0</span></div>
+  <small id="rateN">0 drops per second</small>
+  <span id="rush">Bubble rush ×7</span>
+</header>
+
+<div id="tools">
+  <button class="orbBtn" id="bSound" aria-label="Sound on or off"></button>
+  <button class="orbBtn" id="bLight" aria-label="Tank lights"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></button>
+  <button class="orbBtn" id="bZen" aria-label="Zen mode"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</div>
+
+<section id="panel" class="glass">
+  <div id="grab" role="button" tabindex="0" aria-label="Show or hide the shop"></div>
+  <nav id="tabs">
+    <button class="tab on" data-t="fish">Fish<b></b></button>
+    <button class="tab" data-t="ups">Upgrades<b></b></button>
+    <button class="tab" data-t="tank">Tank<b></b></button>
+    <button class="tab" data-t="lagoon">Lagoon<b></b></button>
+  </nav>
+  <div id="sub"></div>
+  <div id="list"></div>
+</section>
+
+<div id="toasts"></div>
+<button class="orbBtn" id="wake" aria-label="Leave Zen mode"><svg viewBox="0 0 24 24"><path d="M12 4a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0V5a1 1 0 0 1 1-1zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm7 2h2a1 1 0 0 1 0 2h-2a1 1 0 0 1 0-2zM3 11h2a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2zm9 6a1 1 0 0 1 1 1v1a1 1 0 0 1-2 0v-1a1 1 0 0 1 1-1z"/></svg></button>
+
+<div class="modal on" id="splash">
+  <div class="glass">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M2 12c3-4 7-6 11-6 3 0 5.5 1.5 7 3l2-3v12l-2-3c-1.5 1.5-4 3-7 3-4 0-8-2-11-6zm13-1.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg></div>
+    <h2>Bubble lagoon</h2>
+    <p>Tap the water, pop the bubbles, and grow a calm little tank that keeps going while you rest.</p>
+    <div class="away" id="away" hidden></div>
+    <div class="btns"><button class="btn aqua" id="dive">Dive in</button></div>
+  </div>
+</div>
+
+<div class="modal" id="dlg">
+  <div class="glass">
+    <h4 id="dlgT"></h4>
+    <p id="dlgM"></p>
+    <div class="btns"><button class="btn aqua" id="dlgNo">Not now</button><button class="btn orange" id="dlgOk">Yes</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const KEY = 'bubble-lagoon-v1';
+const GAME_VERSION = 5; // bump on every change; shown at the bottom of the Lagoon tab
+const R = (a, b) => a + Math.random() * (b - a);
+
+/* ===================== GAME DATA ===================== */
+// Each fish: base cost, drops/sec each, how many show in the tank at most, drawn size and speed.
+const FISH = [
+  {id:'guppy', name:'Guppy', pl:'Guppies', base:15, rate:.25, cap:8, size:.7, speed:70, kind:'fish', o:{c1:'#ffc46b',c2:'#ff7a1a',fin:'rgba(255,150,50,.8)',h:.22,tail:1.25}},
+  {id:'tetra', name:'Neon tetra', pl:'Neon tetras', base:130, rate:1.4, cap:10, size:.55, speed:95, kind:'fish', school:true, o:{c1:'#9fe9ff',c2:'#f2fdff',fin:'rgba(210,245,255,.6)',stripe:'#00c2ff',h:.17,red:true}},
+  {id:'gold', name:'Goldfish', pl:'Goldfish', base:1400, rate:9, cap:5, size:.95, speed:55, kind:'fish', o:{c1:'#ffd86b',c2:'#ff8412',fin:'rgba(255,170,70,.7)',h:.3,tail:1.6}},
+  {id:'angel', name:'Angelfish', pl:'Angelfish', base:16000, rate:52, cap:4, size:1.2, speed:40, kind:'angel'},
+  {id:'puffer', name:'Pufferfish', pl:'Pufferfish', base:180000, rate:290, cap:3, size:1, speed:34, kind:'puffer'},
+  {id:'jelly', name:'Moon jelly', pl:'Moon jellies', base:2e6, rate:1600, cap:4, size:1.1, speed:14, kind:'jelly'},
+  {id:'turtle', name:'Sea turtle', pl:'Sea turtles', base:2.6e7, rate:9000, cap:2, size:1.9, speed:30, kind:'turtle'},
+  {id:'manta', name:'Manta ray', pl:'Manta rays', base:3.6e8, rate:52000, cap:2, size:2.3, speed:34, kind:'manta'},
+  {id:'whale', name:'Glass whale', pl:'Glass whales', base:5.5e9, rate:310000, cap:1, size:3.6, speed:22, kind:'whale'},
+];
+const GROW = 1.15;
+
+// Per-fish upgrades: double that fish's output once you own enough of them.
+const TIERS = [{n:'Warm lamp',req:10,m:12},{n:'Fresh greens',req:25,m:90},{n:'Crystal filter',req:50,m:700},{n:'Lullaby hum',req:100,m:8000}];
+const UPS = [
+  {id:'t1', name:'Rounder bubbles', desc:'Taps give twice as many drops', cost:120, tap:2, ic:'drop', col:'aqua'},
+  {id:'b1', name:'Bigger air pump', desc:'Popping rising bubbles gives 3× more', cost:900, pop:3, ic:'drop', col:'aqua'},
+  {id:'t2', name:'Soap film shine', desc:'Taps give twice as many drops', cost:2500, tap:2, ic:'drop', col:'aqua'},
+  {id:'f1', name:'Flake recipe', desc:'Fish that eat your food give 3× more', cost:5000, food:3, ic:'leaf', col:'green'},
+  {id:'t3', name:'Fizzy water', desc:'Taps also give 2% of your drops per second', cost:4e4, share:.02, ic:'drop', col:'aqua'},
+  {id:'g1', name:'Lucky current', desc:'Golden bubbles come twice as often', cost:6e4, gold:2, ic:'star', col:'orange'},
+  {id:'o1', name:'Night shift', desc:'Fish keep working 8 more hours while you are away', cost:1e6, off:8, ic:'moon', col:'aqua'},
+  {id:'t4', name:'Spring water', desc:'Taps also give 4% of your drops per second', cost:3e6, share:.04, ic:'drop', col:'aqua'},
+  {id:'g2', name:'Golden hour', desc:'Bubble rush lasts twice as long', cost:8e6, rush:2, ic:'star', col:'orange'},
+  {id:'t5', name:'Bubble storm', desc:'Taps also give 6% of your drops per second', cost:4e8, share:.06, ic:'drop', col:'aqua'},
+];
+FISH.forEach(f => TIERS.forEach((t, i) => UPS.push({id:f.id + i, fish:f.id, req:t.req, name:t.n + ' for ' + f.pl.toLowerCase(), desc:f.pl + ' make twice as many drops', cost:f.base * t.m})));
+UPS.sort((a, b) => a.cost - b.cost);
+
+// Decorations: one-time, appear in the tank, add a % to everything.
+const DECOR = [
+  {id:'air', name:'Air stones', desc:'More bubbles to pop, +3%', cost:60, pct:3},
+  {id:'kelp', name:'Kelp grove', desc:'Tall swaying kelp, +5%', cost:600, pct:5},
+  {id:'peb', name:'Smooth pebbles', desc:'Glossy river stones, +6%', cost:4000, pct:6},
+  {id:'moss', name:'Moss balls', desc:'Soft round moss, +8%', cost:3e4, pct:8},
+  {id:'coral', name:'Orange coral', desc:'A warm coral branch, +10%', cost:2.2e5, pct:10},
+  {id:'drift', name:'Driftwood arch', desc:'Fish swim through it, +12%', cost:1.6e6, pct:12},
+  {id:'orb', name:'Glow orb', desc:'Soft light, +15% and 4 more offline hours', cost:1.2e7, pct:15},
+  {id:'clam', name:'Giant clam', desc:'Opens now and then to show a pearl, +20%', cost:9e7, pct:20},
+  {id:'lily', name:'Lily pads', desc:'Sunlit pads on the surface, +25%', cost:7e8, pct:25},
+  {id:'aurora', name:'Aurora lights', desc:'Ribbons of light in the water, +30%', cost:6e9, pct:30},
+];
+
+const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
+  set:{music:.45, amb:.7, sfx:.8, mute:false, sleep:0, cap:1, light:'day', style:'auto'}});
+// How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
+const capOf = f => S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
+let S = fresh();
+
+// Tank styles. base = which glass the panels use (light or dark). water and sand are gradient
+// stops (top to bottom); css overrides the page colour variables (a1-a4 = glossy button gloss).
+// 'auto' has no colours: it follows the device's light/dark setting, like versions 1-4 did.
+const STYLES = {
+  auto:{name:'Auto (follows your device)'},
+  bright:{name:'Bright lagoon', base:'light'},
+  deep:{name:'Deep blue', base:'dark'},
+  tropic:{name:'Tropical', base:'light', water:['#c4fff0', '#3fdcc6', '#0a8a9a'], sand:['#fffbea', '#f6e7bb', '#d9c08a'],
+    ray:'rgba(255,255,240,.4)', css:{ink:'#0b4a48', sub:'#2a8279', g2:'rgba(205,255,240,.45)', a1:'#a8f7e4', a2:'#22c4a8', a3:'#0a9e8a', a4:'#2ccdb2'}},
+  sunset:{name:'Sunset', base:'light', water:['#ffdcbc', '#f49cb4', '#5b62c4'], sand:['#ffe8cc', '#f2c690', '#b98d6c'],
+    ray:'rgba(255,236,205,.42)', speck:'rgba(255,240,225,.6)', css:{ink:'#4a2350', sub:'#9a4f7a', g2:'rgba(255,222,235,.45)', a1:'#ffc9d8', a2:'#f0789a', a3:'#d9507a', a4:'#f38aa6'}},
+  midnight:{name:'Midnight aurora', base:'dark', water:['#3b2f92', '#1d1d68', '#07092d'], sand:['#5a5888', '#3d3b6a', '#1b1a3c'],
+    ray:'rgba(205,185,255,.16)', speck:'rgba(215,200,255,.5)', rock:'rgba(190,170,255,.07)',
+    css:{ink:'#efeaff', sub:'#c3b4f2', g1:'rgba(130,105,230,.3)', g2:'rgba(16,10,52,.62)', edge:'rgba(205,185,255,.35)', rowE:'rgba(205,185,255,.16)', a1:'#cdbcff', a2:'#8a6cf0', a3:'#6a4ad6', a4:'#9478f2'}},
+};
+// The default light and dark tank colours, used by Auto, Bright lagoon and Deep blue
+const PAL_LIGHT = {water:['#aef4ff', '#3fc6f0', '#0a6fbe'], sand:['#ffeec4', '#ecd29a', '#c9a66a'], ray:'rgba(255,255,255,.34)', speck:'rgba(255,255,255,.55)', rock:'rgba(255,255,255,.16)'};
+const PAL_DARK = {water:['#0e4f86', '#073566', '#021a3d'], sand:['#5f6f86', '#505f76', '#23324a'], ray:'rgba(170,230,255,.16)', speck:'rgba(180,240,255,.45)', rock:'rgba(120,200,255,.07)'};
+
+/* ===================== FORMULAS ===================== */
+const U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 1000) return n < 10 && n % 1 ? (Math.floor(n * 10) / 10).toString() : Math.floor(n).toString();
+  const i = Math.floor(Math.log10(n) / 3);
+  if (i >= U.length) return n.toExponential(2);
+  const v = n / 1000 ** i;
+  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + U[i];
+}
+const hasU = id => S.ups.includes(id), hasD = id => S.decor.includes(id);
+const fishMult = id => { let m = 1; for (let i = 0; i < 4; i++) if (hasU(id + i)) m *= 2; return m; };
+const globalMult = () => (1 + DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0) / 100) * (1 + S.pearls * .05);
+const baseRate = () => FISH.reduce((s, f) => s + (S.fish[f.id] || 0) * f.rate * fishMult(f.id), 0) * globalMult();
+const rushOn = () => Date.now() < S.rushEnd;
+const rate = () => baseRate() * (rushOn() ? 7 : 1);
+const upSum = k => UPS.reduce((s, u) => s + (hasU(u.id) && u[k] ? u[k] : 0), 0);
+const upMul = k => UPS.reduce((s, u) => s * (hasU(u.id) && u[k] ? u[k] : 1), 1);
+const tapVal = () => (upMul('tap') + rate() * upSum('share')) * (1 + S.pearls * .05);
+const popVal = () => (tapVal() * .5 + rate()) * upMul('pop');
+const foodVal = () => (tapVal() * .5 + rate() * .5) * upMul('food');
+const offCap = () => 4 + (hasD('orb') ? 4 : 0) + upSum('off');
+const fishCost = (f, n = 1) => { const c = S.fish[f.id] || 0; return f.base * GROW ** c * (GROW ** n - 1) / (GROW - 1); };
+const fishMax = f => { const c = S.fish[f.id] || 0; return Math.floor(Math.log(S.drops * (GROW - 1) / (f.base * GROW ** c) + 1) / Math.log(GROW)); };
+const pearlsFor = all => Math.floor(Math.sqrt(all / 1e7));
+const pendingPearls = () => Math.max(0, pearlsFor(S.all) - pearlsFor(S.all - S.total) );
+
+function earn(n, x, y, big) {
+  S.drops += n; S.total += n; S.all += n;
+  if (x != null) floatText(x, y, '+' + fmt(n), big);
+}
+
+// Production uses wall-clock time, so a hidden tab, a locked phone and a closed page all count the same way (up to the offline cap).
+function produce() {
+  const now = Date.now();
+  let dt = (now - S.last) / 1000;
+  S.last = now;
+  if (dt <= 0) return 0;
+  if (dt < 5) S.played += dt;
+  dt = Math.min(dt, offCap() * 3600);
+  const prev = now - dt * 1000;
+  const rushSecs = Math.max(0, (Math.min(now, S.rushEnd) - prev) / 1000);
+  const g = baseRate() * (dt + Math.min(rushSecs, dt) * 6);
+  S.drops += g; S.total += g; S.all += g;
+  return g;
+}
+
+/* ===================== SAVE ===================== */
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+function load(d) {
+  let o = d && d.fish ? d : null;
+  if (!o) { try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
+  if (o && typeof o === 'object') S = Object.assign(fresh(), o, {set:Object.assign(fresh().set, o.set || {})});
+}
+
+/* ===================== AUDIO (all synthesized) ===================== */
+const A = {ctx:null};
+function impulse(c, sec, decay) {
+  const len = c.sampleRate * sec, b = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** decay; }
+  return b;
+}
+function audioInit() {
+  if (A.ctx) { A.ctx.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  const c = A.ctx = new C();
+  A.master = c.createGain(); A.master.connect(c.destination);
+  A.rev = c.createConvolver(); A.rev.buffer = impulse(c, 3.5, 2.6);
+  const rg = c.createGain(); rg.gain.value = .4; A.rev.connect(rg).connect(A.master);
+  for (const k of ['sfx', 'music', 'amb']) { A[k] = c.createGain(); A[k].connect(A.master); }
+  A.sfx.connect(A.rev); A.music.connect(A.rev);
+  applyVol();
+  startAmbience(); startMusic();
+}
+function applyVol() {
+  if (!A.ctx) return;
+  const t = A.ctx.currentTime, s = S.set;
+  A.master.gain.setTargetAtTime(s.mute ? 0 : (A.sleepFade ?? 1), t, .3);
+  A.sfx.gain.setTargetAtTime(s.sfx * .9, t, .05);
+  A.music.gain.setTargetAtTime(s.music * .5, t, .3);
+  A.amb.gain.setTargetAtTime(s.amb * .9, t, .3);
+}
+function tone(f, t, {type = 'sine', vol = .2, a = .008, d = 1, bus = A.sfx, to} = {}) {
+  const c = A.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + a + d * .5);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + a + d + .05);
+}
+const midi = m => 440 * 2 ** ((m - 69) / 12);
+function bell(m, t, vol = .12, d = 1.8, bus = A.sfx) {
+  const f = midi(m);
+  tone(f, t, {vol, d, bus}); tone(f * 2.005, t, {vol:vol * .3, d:d * .5, bus}); tone(f * 3.01, t, {vol:vol * .1, d:d * .3, bus});
+}
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+let combo = 0, comboT = 0;
+function sPop(strong) {
+  if (!A.ctx) return;
+  const t = A.ctx.currentTime, now = performance.now();
+  combo = now - comboT < 700 ? combo + 1 : 0; comboT = now;
+  const step = PENTA[Math.min(combo, PENTA.length - 1)];
+  const f = (330 + Math.random() * 60) * 2 ** (step / 12);
+  // A real bubble pop: a very short sine that sweeps upward
+  tone(f, t, {vol:strong ? .5 : .32, a:.003, d:.09, to:f * 2.8});
+  if (combo > 2) bell(72 + step, t + .01, .04, .6);
+}
+function sTap() {
+  if (!A.ctx) return;
+  const t = A.ctx.currentTime;
+  for (let i = 0; i < 3; i++) { const f = R(260, 520); tone(f, t + i * .05 + R(0, .03), {vol:.14, a:.003, d:.07, to:f * 2.4}); }
+  // little "plip" of water
+  tone(R(700, 900), t, {vol:.06, a:.002, d:.12, to:300});
+}
+function sGulp() { if (!A.ctx) return; const t = A.ctx.currentTime; tone(240, t, {vol:.18, a:.005, d:.12, to:110}); tone(900, t + .02, {vol:.03, a:.002, d:.05}); }
+function sBuy() { if (!A.ctx) return; const t = A.ctx.currentTime; [72, 76, 79, 84].forEach((m, i) => bell(m, t + i * .07, .1, 1.4)); }
+function sGold() { if (!A.ctx) return; const t = A.ctx.currentTime; [79, 83, 86, 91, 95, 98].forEach((m, i) => bell(m, t + i * .06, .09, 1.8)); }
+function sClick() { if (!A.ctx) return; tone(1800, A.ctx.currentTime, {vol:.05, a:.002, d:.05}); }
+function sChime() { if (!A.ctx) return; const t = A.ctx.currentTime; bell(84, t, .06, 2.4); bell(91, t + .12, .05, 2.4); }
+
+function startAmbience() {
+  const c = A.ctx, len = c.sampleRate * 4, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; } // brown noise = deep water
+  const src = c.createBufferSource(); src.buffer = b; src.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .06; lg.gain.value = 160; lfo.connect(lg).connect(lp.frequency); lfo.start();
+  const g = c.createGain(); g.gain.value = .5;
+  src.connect(lp).connect(g).connect(A.amb); src.start();
+  // the filter's soft hum
+  const hum = c.createOscillator(), hg = c.createGain(); hum.frequency.value = 58; hg.gain.value = .012; hum.connect(hg).connect(A.amb); hum.start();
+  // bubbler gurgle: bursts of tiny pops, quieter than the ones you make
+  const gurgle = () => {
+    const t = c.currentTime, n = 2 + Math.floor(Math.random() * (hasD('air') ? 7 : 4));
+    for (let i = 0; i < n; i++) { const f = R(500, 1400); tone(f, t + i * R(.03, .09), {vol:R(.01, .03), a:.002, d:.05, to:f * 1.8, bus:A.amb}); }
+    setTimeout(gurgle, R(500, 2200));
+  };
+  gurgle();
+}
+// Soft glassy pads in the major-seventh, early-2000s spirit, plus slow random bells.
+const CHORDS = [[48, 55, 64, 71, 74], [45, 52, 60, 67, 71], [41, 53, 57, 64, 69], [43, 50, 59, 62, 69], [40, 52, 55, 62, 71]];
+function startMusic() {
+  const c = A.ctx;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(A.music);
+  let ci = 0;
+  const chord = () => {
+    const t = c.currentTime, ch = CHORDS[ci++ % CHORDS.length];
+    ch.forEach(m => [0, 6].forEach(det => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = det ? 'triangle' : 'sine'; o.frequency.value = midi(m); o.detune.value = det;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.035, t + 3); g.gain.setValueAtTime(.035, t + 8); g.gain.exponentialRampToValueAtTime(.0001, t + 13);
+      o.connect(g).connect(lp); o.start(t); o.stop(t + 13.2);
+    }));
+    setTimeout(chord, 10000);
+  };
+  const melody = () => {
+    const ch = CHORDS[(ci + CHORDS.length - 1) % CHORDS.length];
+    const m = ch[2 + Math.floor(Math.random() * 3)] + 12 + (Math.random() < .3 ? 12 : 0);
+    bell(m, c.currentTime, .05, 3.2, A.music);
+    setTimeout(melody, R(1800, 5200));
+  };
+  chord(); setTimeout(melody, 3000);
+}
+
+/* ===================== CANVAS / SCENE ===================== */
+const cv = $('tank'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, floorY = 0, floorT = 0, tankW = 0, unit = 30, dark = false;
+const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? .35 : 1;
+let sprites = [], bubbles = [], foods = [], floats = [], rings = [], specks = [], gold = null, nextGold = 40;
+let scene = {};
+
+function isDark() {
+  const st = STYLES[S.set.style];
+  if (st && st.base) return st.base === 'dark';
+  const th = document.documentElement.dataset.theme;
+  return th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+// Colours for the canvas: the style's own, falling back to the light or dark default
+function pal() { const st = STYLES[S.set.style] || {}; return Object.assign({}, dark ? PAL_DARK : PAL_LIGHT, st); }
+// Put the chosen style on the page: colour scheme for the glass panels, and colour variables
+function applyStyle() {
+  const st = STYLES[S.set.style] || STYLES.auto, rs = document.documentElement.style;
+  if (st.base) rs.colorScheme = st.base; else rs.removeProperty('color-scheme');
+  for (const k of ['ink', 'sub', 'g1', 'g2', 'edge', 'row', 'rowE', 'a1', 'a2', 'a3', 'a4']) rs.removeProperty('--' + k);
+  for (const [k, v] of Object.entries(st.css || {})) rs.setProperty('--' + k, v);
+  dark = isDark();
+}
+function measure() {
+  const p = $('panel').getBoundingClientRect(), wide = innerWidth >= 900;
+  tankW = wide ? Math.max(200, p.left) : W;
+  floorT = wide || document.body.classList.contains('zen') ? H - 40 : Math.max(H * .35, p.top - 10);
+}
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  dark = isDark();
+  measure();
+  if (!floorY) floorY = floorT;
+  unit = Math.max(24, Math.min(56, Math.min(tankW, floorT) / 11));
+  buildScene();
+  specks = Array.from({length:40}, () => ({x:R(0, W), y:R(0, H), r:R(.6, 2), v:R(2, 8), p:R(0, 6)}));
+}
+
+// Seeded random so decorations stay in the same spot every visit
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function buildScene() {
+  const r = rng(7);
+  const plants = [{x:.12, n:4, h:.22, w:.016, c:['#8be36a', '#2c9a3b']}, {x:.58, n:3, h:.16, w:.014, c:['#a6ec7c', '#3aa845']}, {x:.86, n:5, h:.2, w:.015, c:['#7fdc66', '#26913a']}];
+  if (hasD('kelp')) plants.push({x:.04, n:6, h:.62, w:.03, c:['#b9ee74', '#3b8f2c'], kelp:1}, {x:.27, n:4, h:.5, w:.026, c:['#a5e56a', '#2f8a34'], kelp:1});
+  plants.forEach(p => p.ph = Array.from({length:p.n}, () => [r() * 6, .7 + r() * .6, (r() - .5) * .04]));
+  scene = {
+    plants,
+    rocks: Array.from({length:5}, (_, i) => ({x:i / 4 + (r() - .5) * .1, w:.18 + r() * .14, h:.08 + r() * .08})),
+    streams: hasD('air') ? [.18, .5, .78] : [.4],
+    pebbles: Array.from({length:14}, () => ({x:r(), w:.6 + r() * .9, c:['#b8c9d6', '#e8eef2', '#9bb0c0', '#ffd3a8', '#d4e7c6'][Math.floor(r() * 5)]})),
+    moss: [.33, .37, .7],
+    clamOpen: 0,
+  };
+}
+
+// Offscreen sprites for bubbles (cheap to draw lots of them)
+function bubbleSprite(gold) {
+  const b = document.createElement('canvas'); b.width = b.height = 64; const g = b.getContext('2d');
+  const rg = g.createRadialGradient(32, 32, 8, 32, 32, 31);
+  if (gold) { rg.addColorStop(0, 'rgba(255,230,150,.55)'); rg.addColorStop(.7, 'rgba(255,170,60,.55)'); rg.addColorStop(.94, 'rgba(255,250,220,.95)'); }
+  else { rg.addColorStop(0, 'rgba(255,255,255,.04)'); rg.addColorStop(.72, 'rgba(200,240,255,.16)'); rg.addColorStop(.94, 'rgba(255,255,255,.8)'); }
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rg; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(22, 19, 9, 5, -.6, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(44, 45, 3, 0, 7); g.fill();
+  return b;
+}
+const BUB = bubbleSprite(false), GOLD = bubbleSprite(true);
+
+/* ---------- fish drawing (unit space: body ≈ 1 long, facing right) ---------- */
+function eye(c, x, y, r) {
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.fillStyle = '#0a2340'; c.beginPath(); c.arc(x + r * .25, y, r * .6, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x + r * .4, y - r * .3, r * .22, 0, 7); c.fill();
+}
+function gloss(c, x, y, rx, ry, a = .5) { c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.ellipse(x, y, rx, ry, -.1, 0, 7); c.fill(); }
+function lin(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+
+const DRAW = {
+  fish(c, p, o) {
+    const w = Math.sin(p) * .22, tl = o.tail || 1;
+    c.fillStyle = o.fin;
+    c.beginPath(); c.moveTo(-.36, 0);
+    c.quadraticCurveTo(-.55 * tl, -.05 + w * .3, -.4 - .38 * tl, -.26 * tl + w);
+    c.quadraticCurveTo(-.32 - .3 * tl, w * .5, -.4 - .38 * tl, .26 * tl + w);
+    c.quadraticCurveTo(-.55 * tl, .05 + w * .3, -.36, 0); c.fill();
+    c.beginPath(); c.moveTo(-.18, -o.h * .8); c.quadraticCurveTo(-.02, -o.h - .2, .12, -o.h * .85); c.fill();
+    c.beginPath(); c.moveTo(.05, o.h * .7); c.quadraticCurveTo(-.02 + w * .1, o.h + .1, -.12, o.h * .75); c.fill();
+    c.fillStyle = lin(c, -o.h, o.h, o.c1, o.c2);
+    c.beginPath(); c.ellipse(0, 0, .45, o.h, 0, 0, 7); c.fill();
+    if (o.red) { c.fillStyle = 'rgba(255,70,90,.85)'; c.beginPath(); c.ellipse(-.1, .06, .26, .07, 0, 0, 7); c.fill(); }
+    if (o.stripe) { c.fillStyle = o.stripe; c.beginPath(); c.ellipse(.02, -.03, .38, .045, 0, 0, 7); c.fill(); }
+    gloss(c, .05, -o.h * .5, .24, o.h * .22);
+    eye(c, .28, -o.h * .18, .065);
+  },
+  angel(c, p) {
+    const w = Math.sin(p) * .12;
+    c.fillStyle = 'rgba(190,235,255,.7)';
+    c.beginPath(); c.moveTo(.05, -.2); c.quadraticCurveTo(-.1, -.7, -.45 + w * .5, -.88); c.quadraticCurveTo(-.15, -.42, -.26, -.14); c.fill();
+    c.beginPath(); c.moveTo(.05, .2); c.quadraticCurveTo(-.1, .7, -.45 + w * .5, .88); c.quadraticCurveTo(-.15, .42, -.26, .14); c.fill();
+    c.beginPath(); c.moveTo(-.28, 0); c.lineTo(-.55, -.18 + w); c.quadraticCurveTo(-.48, w, -.55, .18 + w); c.closePath(); c.fill();
+    c.save();
+    c.beginPath(); c.moveTo(.42, 0); c.quadraticCurveTo(.22, -.42, -.32, -.06); c.lineTo(-.32, .06); c.quadraticCurveTo(.22, .42, .42, 0);
+    c.fillStyle = lin(c, -.35, .35, '#f2fdff', '#6cc6f2'); c.fill(); c.clip();
+    c.fillStyle = 'rgba(15,70,130,.55)';
+    [.14, -.08, -.26].forEach(x => { c.fillRect(x - .03, -.5, .06, 1); });
+    c.fillStyle = 'rgba(255,150,50,.6)'; c.beginPath(); c.arc(.36, -.04, .1, 0, 7); c.fill();
+    c.restore();
+    gloss(c, .08, -.14, .18, .05, .55);
+    eye(c, .27, -.05, .06);
+  },
+  puffer(c, p) {
+    const w = Math.sin(p) * .25, pf = 1 + Math.sin(p * .25) * .04;
+    c.fillStyle = 'rgba(200,240,140,.8)';
+    c.beginPath(); c.moveTo(-.3, 0); c.lineTo(-.5, -.14 + w * .4); c.lineTo(-.5, .14 + w * .4); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(90,140,40,.7)'; c.lineWidth = .025; c.lineCap = 'round';
+    for (let i = 0; i < 11; i++) { const a = -2.8 + i * .5; c.beginPath(); c.moveTo(Math.cos(a) * .32 * pf, Math.sin(a) * .32 * pf); c.lineTo(Math.cos(a) * .41 * pf, Math.sin(a) * .41 * pf); c.stroke(); }
+    c.fillStyle = lin(c, -.34, .34, '#d8f58a', '#fffbe8');
+    c.beginPath(); c.arc(0, 0, .34 * pf, 0, 7); c.fill();
+    c.fillStyle = 'rgba(70,120,30,.45)';
+    [[-.08, -.18], [.05, -.24], [-.18, -.06], [.1, -.12], [-.02, -.06]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .035, 0, 7); c.fill(); });
+    c.fillStyle = 'rgba(255,190,90,.8)'; c.beginPath(); c.ellipse(.02, .12, .08, .04, w, 0, 7); c.fill();
+    gloss(c, -.04, -.2, .16, .06, .6);
+    eye(c, .18, -.07, .09);
+    c.fillStyle = '#e46a3a'; c.beginPath(); c.arc(.33, .06, .03, 0, 7); c.fill();
+  },
+  jelly(c, p) {
+    const pulse = 1 + Math.sin(p * .5) * .09;
+    c.strokeStyle = dark ? 'rgba(170,230,255,.6)' : 'rgba(255,255,255,.65)'; c.lineWidth = .025; c.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const x0 = -.28 + i * .093; c.beginPath(); c.moveTo(x0, .05);
+      for (let k = 1; k <= 6; k++) c.lineTo(x0 + Math.sin(p * .4 + k * .9 + i) * .05, .05 + k * .13);
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(200,235,255,.35)';
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(-.12 + i * .08, .18, .025, .14, 0, 0, 7); c.fill(); }
+    const rg = c.createRadialGradient(0, -.12, .02, 0, -.05, .42);
+    rg.addColorStop(0, dark ? 'rgba(220,250,255,.95)' : 'rgba(255,255,255,.95)'); rg.addColorStop(1, dark ? 'rgba(110,200,255,.35)' : 'rgba(170,225,255,.4)');
+    c.fillStyle = rg; c.beginPath(); c.moveTo(-.4 * pulse, .05);
+    c.bezierCurveTo(-.42 * pulse, -.45 / pulse, .42 * pulse, -.45 / pulse, .4 * pulse, .05);
+    for (let i = 4; i >= 0; i--) c.quadraticCurveTo(-.4 * pulse + (i + .5) * .16 * pulse, .12, -.4 * pulse + i * .16 * pulse, .05);
+    c.fill();
+    c.strokeStyle = 'rgba(255,170,215,.65)'; c.lineWidth = .025;
+    [[-.12, -.12], [.12, -.12], [-.05, -.2], [.05, -.04]].forEach(([x, y]) => { c.beginPath(); c.arc(x * pulse, y, .055, 0, 7); c.stroke(); });
+    gloss(c, -.1, -.24, .12, .05, .6);
+  },
+  turtle(c, p) {
+    const s = Math.sin(p * .5);
+    c.fillStyle = '#5fae6e';
+    c.save(); c.translate(.16, .1); c.rotate(.5 + s * .55); c.beginPath(); c.ellipse(.12, 0, .2, .055, 0, 0, 7); c.fill(); c.restore();
+    c.save(); c.translate(-.26, .1); c.rotate(.6 - s * .4); c.beginPath(); c.ellipse(.05, 0, .1, .04, 0, 0, 7); c.fill(); c.restore();
+    c.fillStyle = '#86c97f'; c.beginPath(); c.ellipse(.44, -.02, .13, .085, .1, 0, 7); c.fill();
+    eye(c, .5, -.04, .028);
+    c.fillStyle = '#efe6a8'; c.beginPath(); c.ellipse(0, .08, .36, .07, 0, 0, 7); c.fill();
+    c.fillStyle = lin(c, -.26, .1, '#8fd873', '#2f7d3f'); c.beginPath(); c.ellipse(0, -.04, .38, .22, 0, Math.PI, 0); c.quadraticCurveTo(0, .12, -.38, -.04); c.fill();
+    c.fillStyle = 'rgba(210,250,170,.35)';
+    [[-.18, -.08], [0, -.14], [.18, -.08], [-.06, -.02], [.1, -.02]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .07, .045, 0, 0, 7); c.fill(); });
+    gloss(c, -.02, -.2, .2, .04, .55);
+  },
+  manta(c, p) {
+    const f = .35 + .65 * (Math.sin(p * .4) * .5 + .5);
+    c.strokeStyle = dark ? '#2a5b8a' : '#2c5f93'; c.lineWidth = .02;
+    c.beginPath(); c.moveTo(-.32, 0); c.quadraticCurveTo(-.6, Math.sin(p * .4) * .05, -.85, 0); c.stroke();
+    c.fillStyle = '#e7f4ff';
+    c.beginPath(); c.moveTo(.42, .02); c.quadraticCurveTo(.12, .1, -.12, .4 * f + .06); c.quadraticCurveTo(-.18, .06, -.34, 0); c.closePath(); c.fill();
+    c.fillStyle = lin(c, -.4, .1, '#4c84c0', '#173a66');
+    c.beginPath(); c.moveTo(.45, 0); c.quadraticCurveTo(.12, -.12, -.12, -.48 * f - .04); c.quadraticCurveTo(-.18, -.06, -.34, 0); c.quadraticCurveTo(0, .08, .45, 0); c.fill();
+    c.fillStyle = '#173a66'; c.beginPath(); c.ellipse(.47, -.04, .06, .02, -.5, 0, 7); c.fill(); c.beginPath(); c.ellipse(.47, .03, .06, .02, .5, 0, 7); c.fill();
+    gloss(c, .08, -.12, .16, .03, .4);
+    eye(c, .36, -.03, .025);
+  },
+  whale(c, p) {
+    const w = Math.sin(p * .4) * .06;
+    c.beginPath(); c.moveTo(.5, -.02);
+    c.bezierCurveTo(.5, -.2, .12, -.24, -.24, -.12);
+    c.quadraticCurveTo(-.44, -.05, -.56, -.02 + w);
+    c.lineTo(-.74, -.17 + w * 1.6); c.quadraticCurveTo(-.66, w, -.74, .13 + w * 1.6); c.lineTo(-.56, .03 + w);
+    c.quadraticCurveTo(-.3, .14, -.1, .16); c.bezierCurveTo(.2, .2, .5, .15, .5, -.02);
+    c.fillStyle = lin(c, -.24, .2, 'rgba(190,240,255,.62)', 'rgba(20,120,200,.6)'); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = .008; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = .006;
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(.42, .06 + i * .025); c.quadraticCurveTo(.15, .12 + i * .022, -.05, .11 + i * .018); c.stroke(); }
+    c.fillStyle = 'rgba(160,225,255,.6)'; c.beginPath(); c.ellipse(.12, .14, .12, .03, .6 + w * 3, 0, 7); c.fill();
+    gloss(c, .12, -.12, .24, .035, .6);
+    eye(c, .32, .02, .022);
+  },
+};
+function drawFishAt(c, f, x, y, s, face, p) {
+  c.save(); c.translate(x, y); c.scale(face * s, s);
+  DRAW[f.kind](c, p, f.o);
+  c.restore();
+}
+const ICONS = {};
+function makeIcons() {
+  FISH.forEach(f => {
+    const k = document.createElement('canvas'); k.width = 120; k.height = 80; const c = k.getContext('2d');
+    const sc = f.kind === 'jelly' ? 70 : f.kind === 'angel' ? 60 : f.kind === 'puffer' ? 100 : f.kind === 'turtle' ? 105 : 110;
+    drawFishAt(c, f, 60, f.kind === 'jelly' ? 30 : 40, sc, 1, 1.2);
+    ICONS[f.id] = k.toDataURL();
+  });
+}
+
+/* ---------- sprites ---------- */
+function bounds(s) { return {x0:s.s * .6, x1:tankW - s.s * .6, y0:Math.min(110, floorY * .3), y1:floorY - s.s * .35 - 16}; }
+function newTarget(s) {
+  const b = bounds(s);
+  if (s.f.school && s.lead && s.lead !== s) { s.tx = s.lead.x - s.lead.face * R(10, 50); s.ty = s.lead.y + R(-30, 30); s.tt = R(.3, .8); return; }
+  s.tx = R(b.x0, Math.max(b.x0 + 1, b.x1)); s.ty = R(b.y0, Math.max(b.y0 + 1, b.y1)); s.tt = R(3, 9);
+}
+function syncSprites(enter) {
+  FISH.forEach(f => {
+    const want = Math.min(S.fish[f.id] || 0, capOf(f));
+    let mine = sprites.filter(s => s.f === f);
+    while (mine.length > want) { const s = mine.pop(); sprites.splice(sprites.indexOf(s), 1); }
+    while (mine.length < want) {
+      const s = {f, s:unit * f.size, face:1, fs:1, vx:0, vy:0, p:R(0, 6), z:f.size};
+      const side = Math.random() < .5;
+      s.x = enter ? (side ? -s.s : tankW + s.s) : R(s.s, tankW - s.s);
+      s.y = R(120, Math.max(130, floorY - 60));
+      newTarget(s); sprites.push(s); mine.push(s);
+      if (enter) for (let i = 0; i < 6; i++) bubbles.push({x:s.x, y:s.y, r:R(2, 5), vy:R(30, 60), ph:R(0, 6), tiny:1});
+    }
+    const lead = mine[0]; mine.forEach(s => s.lead = lead);
+  });
+  sprites.sort((a, b) => b.z - a.z);
+}
+function updateSprites(dt) {
+  for (const s of sprites) {
+    s.s += (unit * s.f.size - s.s) * .05;
+    const b = bounds(s);
+    let food = null, best = 320 * 320;
+    if (s.f.kind !== 'jelly' && s.f.kind !== 'whale') for (const fd of foods) { const d = (fd.x - s.x) ** 2 + (fd.y - s.y) ** 2; if (d < best) { best = d; food = fd; } }
+    let tx = s.tx, ty = s.ty, sp = s.f.speed * (unit / 34);
+    if (food) { tx = food.x; ty = food.y; sp *= 2; }
+    else { s.tt -= dt; if (s.tt < 0 || Math.hypot(tx - s.x, ty - s.y) < 12) newTarget(s); }
+    if (s.f.kind === 'jelly') { // jellies drift and pulse upward, then sink
+      s.vy += (Math.sin(s.p * .5) < 0 ? -20 : 8) * dt; s.vy *= .97; s.vx += ((tx - s.x) * .02 - s.vx) * dt;
+      if (s.y < b.y0) s.vy = Math.abs(s.vy); if (s.y > b.y1) s.vy = -Math.abs(s.vy) - 5;
+    } else {
+      const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy) || 1, want = Math.min(sp, d * 2);
+      const k = Math.min(1, dt * (food ? 3 : 1.4));
+      s.vx += (dx / d * want - s.vx) * k; s.vy += (dy / d * want * .7 - s.vy) * k;
+    }
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    s.y = Math.max(b.y0 - 20, Math.min(b.y1 + 10, s.y));
+    if (s.f.kind !== 'jelly') { if (s.vx > 4) s.fs = 1; else if (s.vx < -4) s.fs = -1; }
+    s.face += (s.fs - s.face) * Math.min(1, dt * 5);
+    s.p += dt * (s.f.kind === 'jelly' ? 2 : 4 + Math.hypot(s.vx, s.vy) / sp * 6) * motion;
+    if (food && Math.hypot(food.x - s.x - s.face * s.s * .3, food.y - s.y) < s.s * .4 + 6) {
+      foods.splice(foods.indexOf(food), 1);
+      const v = foodVal(); earn(v, s.x, s.y - s.s * .4); S.fed++; sGulp();
+    }
+    if (Math.random() < dt * .08) bubbles.push({x:s.x + s.face * s.s * .45, y:s.y, r:R(1.5, 3), vy:R(25, 45), ph:R(0, 6), tiny:1});
+  }
+}
+
+/* ---------- effects ---------- */
+function floatText(x, y, t, big) { floats.push({x, y, t, life:1, big}); if (floats.length > 40) floats.shift(); }
+function spawnGold() {
+  gold = {x:R(tankW * .15, tankW * .85), y:floorY + 30, r:unit * .75, vy:R(22, 32), ph:0, life:0};
+  sChime();
+}
+function catchGold() {
+  const g = gold; gold = null; S.golds++; sGold();
+  rings.push({x:g.x, y:g.y, r:g.r, life:1, gold:1});
+  if (Math.random() < .6 || baseRate() < 1) {
+    const dur = 30 * upMul('rush');
+    S.rushEnd = Date.now() + dur * 1000;
+    toast(`Bubble rush: everything ×7 for ${dur} seconds`, 1);
+    floatText(g.x, g.y, 'Bubble rush!', 1);
+  } else {
+    const v = Math.max(baseRate() * 600, 25);
+    earn(v, g.x, g.y, 1);
+    toast(`A golden bubble held ${fmt(v)} drops`, 1);
+  }
+  nextGold = tNow + R(90, 200) / upMul('gold');
+}
+
+/* ---------- input ---------- */
+let tNow = 0;
+cv.addEventListener('pointerdown', e => {
+  audioInit();
+  const x = e.clientX, y = e.clientY;
+  if (document.body.classList.contains('zen')) return;
+  if (gold && Math.hypot(x - gold.x, y - gold.y) < gold.r + 22) { catchGold(); return; }
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    if (b.tiny) continue;
+    if (Math.hypot(x - b.x, y - b.y) < b.r + 18) {
+      bubbles.splice(i, 1); S.pops++;
+      rings.push({x:b.x, y:b.y, r:b.r, life:1});
+      earn(popVal(), b.x, b.y - 10); sPop(true); return;
+    }
+  }
+  if (x > tankW || y > floorY + 40) return;
+  S.taps++;
+  earn(tapVal(), x, y - 14);
+  sTap();
+  rings.push({x, y, r:6, life:1});
+  for (let i = 0; i < 4; i++) bubbles.push({x:x + R(-8, 8), y:y + R(-4, 4), r:R(2, 5), vy:R(40, 80), ph:R(0, 6), tiny:1});
+  if (foods.length < 14) foods.push({x, y, vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'});
+  for (const s of sprites) { const d = Math.hypot(s.x - x, s.y - y); if (d < 70 && !foods.length) { s.vx += (s.x - x) / d * 120; s.vy += (s.y - y) / d * 80; } }
+});
+
+/* ---------- update & draw ---------- */
+let streamT = 0, last = 0;
+function update(dt) {
+  floorY += (floorT - floorY) * Math.min(1, dt * 4);
+  updateSprites(dt);
+  // rising bubbles from air stones
+  streamT -= dt;
+  if (streamT <= 0) {
+    streamT = hasD('air') ? R(.25, .7) : R(.8, 1.6);
+    const sx = scene.streams[Math.floor(Math.random() * scene.streams.length)] * tankW;
+    bubbles.push({x:sx + R(-4, 4), y:floorY - 6, r:R(5, 12) * (unit / 34), vy:R(45, 75), ph:R(0, 6)});
+  }
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i]; b.y -= b.vy * dt; b.ph += dt * 3; b.x += Math.sin(b.ph) * dt * 14;
+    if (b.y < 8 + b.r) { bubbles.splice(i, 1); if (!b.tiny) rings.push({x:b.x, y:10, r:b.r * .6, life:.6, flat:1}); }
+  }
+  if (bubbles.length > 160) bubbles.splice(0, bubbles.length - 160);
+  for (let i = foods.length - 1; i >= 0; i--) {
+    const f = foods[i]; f.ph += dt * 2;
+    if (f.y < floorY - 6) { f.y += f.vy * dt; f.x += Math.sin(f.ph) * dt * 10; } else { f.life -= dt; if (f.life < 0) foods.splice(i, 1); }
+  }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.life -= dt * .9; f.y -= dt * 40; if (f.life <= 0) floats.splice(i, 1); }
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life -= dt * 2.2; r.r += dt * 60; if (r.life <= 0) rings.splice(i, 1); }
+  for (const s of specks) { s.y -= s.v * dt; s.x += Math.sin(tNow * .3 + s.p) * dt * 4; if (s.y < 0) { s.y = H; s.x = R(0, W); } }
+  if (!gold && tNow > nextGold && !document.body.classList.contains('zen')) spawnGold();
+  if (gold) { gold.y -= gold.vy * dt; gold.ph += dt; gold.x += Math.sin(gold.ph * 1.3) * dt * 20; if (gold.y < -gold.r) { gold = null; nextGold = tNow + R(60, 140) / upMul('gold'); } }
+  if (hasD('clam')) scene.clamOpen = Math.max(0, Math.sin(tNow * .12)) ** 3;
+}
+
+function drawWater(t) {
+  const P = pal(), g = ctx.createLinearGradient(0, 0, 0, floorY + 40);
+  g.addColorStop(0, P.water[0]); g.addColorStop(dark ? .45 : .35, P.water[1]); g.addColorStop(1, P.water[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // far rocks, paler and closer to the water's colour
+  ctx.fillStyle = P.rock;
+  for (const r of scene.rocks) { ctx.beginPath(); ctx.ellipse(r.x * tankW, floorY, r.w * tankW, r.h * floorY * 2.2, 0, Math.PI, 0); ctx.fill(); }
+  // aurora ribbons
+  if (hasD('aurora')) {
+    for (let i = 0; i < 3; i++) {
+      const y0 = floorY * (.16 + i * .1);
+      const ag = ctx.createLinearGradient(0, y0 - 40, 0, y0 + 40);
+      const col = ['120,255,190', '120,220,255', '255,190,120'][i];
+      ag.addColorStop(0, `rgba(${col},0)`); ag.addColorStop(.5, `rgba(${col},${dark ? .22 : .2})`); ag.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.moveTo(0, y0);
+      for (let x = 0; x <= tankW; x += 40) ctx.lineTo(x, y0 + Math.sin(x * .006 + t * .25 * motion + i * 2) * 26);
+      for (let x = tankW; x >= 0; x -= 40) ctx.lineTo(x, y0 + 44 + Math.sin(x * .006 + t * .25 * motion + i * 2 + .6) * 26);
+      ctx.fill();
+    }
+  }
+  // light rays from the surface
+  const rg = ctx.createLinearGradient(0, 0, 0, floorY);
+  rg.addColorStop(0, P.ray); rg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = rg;
+  for (let i = 0; i < 6; i++) {
+    const x = tankW * (i / 6 + .04) + Math.sin(t * .12 * motion + i * 1.7) * 30, w = 26 + (i % 3) * 22, sk = floorY * .35;
+    ctx.globalAlpha = .55 + .45 * Math.sin(t * .3 * motion + i * 2.1);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.lineTo(x + w + sk + 40, floorY); ctx.lineTo(x + sk, floorY); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // drifting specks
+  ctx.fillStyle = P.speck;
+  for (const s of specks) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+  // surface shimmer
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
+  ctx.beginPath(); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, 7 + Math.sin(x * .025 + t * 1.2 * motion) * 3); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(0, 0, W, 6);
+}
+function drawSand(t) {
+  const P = pal(), g = ctx.createLinearGradient(0, floorY - 10, 0, H);
+  g.addColorStop(0, P.sand[0]); g.addColorStop(.25, P.sand[1]); g.addColorStop(1, P.sand[2]);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, floorY - 6 + Math.sin(x * .012) * 7 + Math.sin(x * .031) * 3);
+  ctx.lineTo(W, H); ctx.fill();
+  // caustic light on the sand
+  ctx.fillStyle = dark ? 'rgba(160,220,255,.08)' : 'rgba(255,255,255,.28)';
+  for (let i = 0; i < 9; i++) { const x = (i / 9) * tankW + Math.sin(t * .4 * motion + i) * 20; ctx.beginPath(); ctx.ellipse(x, floorY + 10 + (i % 3) * 8, 22 + (i % 4) * 6, 3, 0, 0, 7); ctx.fill(); }
+}
+function blade(x, y, h, w, t, ph, sp, lean, c1, c2) {
+  const n = 9, L = [], Rr = [];
+  for (let i = 0; i <= n; i++) {
+    const k = i / n, sx = (Math.sin(t * sp * motion + ph + k * 2.2) * k * k * h * .14) + lean * k * h, ww = w * (1 - k * .82);
+    L.push([x + sx - ww / 2, y - k * h]); Rr.push([x + sx + ww / 2, y - k * h]);
+  }
+  const g = ctx.createLinearGradient(0, y, 0, y - h); g.addColorStop(0, c2); g.addColorStop(1, c1);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...L[0]);
+  L.forEach(p => ctx.lineTo(...p)); Rr.reverse().forEach(p => ctx.lineTo(...p)); ctx.fill();
+}
+function drawPlants(t, kelp) {
+  for (const p of scene.plants) {
+    if (!!p.kelp !== kelp) continue;
+    const h = p.h * floorY, w = Math.max(6, p.w * tankW * (p.kelp ? 1 : 1.4));
+    p.ph.forEach(([ph, sp, lean], i) => blade(p.x * tankW + (i - p.n / 2) * w * .6, floorY + 4, h * (.7 + (i % 3) * .15), w, t, ph, sp, lean, ...p.c));
+  }
+}
+function glossyBall(x, y, r, c1, c2) {
+  const g = ctx.createRadialGradient(x - r * .3, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * .25, y - r * .5, r * .45, r * .2, -.3, 0, 7); ctx.fill();
+}
+function drawDecor(t) {
+  const u = unit;
+  // the air stones that make the bubble streams
+  for (const sx of scene.streams) { glossyBall(sx * tankW, floorY + 2, u * .22, '#dfe7ee', '#7d8f9f'); }
+  if (hasD('drift')) {
+    const x = tankW * .62, w = u * 4;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = dark ? '#5b4636' : '#8a5f3c'; ctx.lineWidth = u * .55;
+    ctx.beginPath(); ctx.moveTo(x - w / 2, floorY + 6); ctx.bezierCurveTo(x - w * .4, floorY - u * 3.2, x + w * .3, floorY - u * 3.4, x + w / 2, floorY + 4); ctx.stroke();
+    ctx.strokeStyle = dark ? '#7a614d' : '#b9875b'; ctx.lineWidth = u * .16;
+    ctx.beginPath(); ctx.moveTo(x - w / 2 + 4, floorY); ctx.bezierCurveTo(x - w * .4, floorY - u * 3.35, x + w * .3, floorY - u * 3.55, x + w / 2 - 2, floorY - 4); ctx.stroke();
+    ctx.lineWidth = u * .22; ctx.strokeStyle = dark ? '#5b4636' : '#8a5f3c';
+    ctx.beginPath(); ctx.moveTo(x + w * .05, floorY - u * 2.4); ctx.lineTo(x + w * .25, floorY - u * 3.3); ctx.stroke();
+  }
+  if (hasD('coral')) {
+    const x = tankW * .9, y = floorY + 4;
+    const br = (x0, y0, a, l, d) => {
+      if (d === 0) return;
+      const x1 = x0 + Math.cos(a) * l, y1 = y0 + Math.sin(a) * l;
+      ctx.lineWidth = d * u * .09; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      br(x1, y1, a - .45 + Math.sin(t * .5 * motion + d) * .03, l * .74, d - 1); br(x1, y1, a + .4, l * .7, d - 1);
+    };
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#ff7f2a'; br(x, y, -Math.PI / 2 - .1, u * 1.2, 5);
+    ctx.strokeStyle = 'rgba(255,205,150,.8)'; ctx.lineWidth = u * .05; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x - 4, y - u * 1.1); ctx.stroke();
+  }
+  if (hasD('peb')) for (const p of scene.pebbles) {
+    const x = p.x * tankW, r = u * .22 * p.w;
+    const g = ctx.createRadialGradient(x - r * .3, floorY - r * .5, 1, x, floorY, r * 1.4);
+    g.addColorStop(0, '#fff'); g.addColorStop(.3, p.c); g.addColorStop(1, dark ? '#334' : '#7f8f99');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, floorY + 6, r * 1.4, r, 0, 0, 7); ctx.fill();
+  }
+  if (hasD('moss')) scene.moss.forEach((m, i) => glossyBall(m * tankW, floorY - u * .25, u * (.38 + i * .06), '#a8ec72', '#2b7c2a'));
+  if (hasD('orb')) {
+    const x = tankW * .46, y = floorY - u * .55, r = u * .55, pulse = .6 + .4 * Math.sin(t * .8 * motion);
+    const halo = ctx.createRadialGradient(x, y, r * .2, x, y, r * 4);
+    halo.addColorStop(0, `rgba(140,255,240,${.35 * pulse})`); halo.addColorStop(1, 'rgba(140,255,240,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 7); ctx.fill();
+    glossyBall(x, y, r, 'rgba(235,255,255,.95)', 'rgba(40,190,220,.75)');
+    ctx.fillStyle = '#6e7f8e'; ctx.beginPath(); ctx.ellipse(x, floorY + 2, r * .9, r * .28, 0, 0, 7); ctx.fill();
+  }
+  if (hasD('clam')) {
+    const x = tankW * .24, y = floorY + 2, r = u * 1.1, o = scene.clamOpen;
+    ctx.fillStyle = dark ? '#6e7aa0' : '#b8c4e8';
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * .35, 0, 0, Math.PI); ctx.fill();
+    if (o > .05) { glossyBall(x, y - r * .18, r * .22, '#ffffff', '#c9d6f5'); }
+    ctx.save(); ctx.translate(x - r, y); ctx.rotate(-o * .7);
+    const g = ctx.createLinearGradient(0, -r * .7, 0, 0); g.addColorStop(0, '#e9eefc'); g.addColorStop(1, dark ? '#5d6b92' : '#9aa9d6');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(r, 0, r, r * .55, 0, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(80,100,160,.35)'; ctx.lineWidth = 2;
+    for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(r + Math.cos(Math.PI + i * Math.PI / 6) * r, Math.sin(Math.PI + i * Math.PI / 6) * r * .55); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+function drawLilies(t) {
+  if (!hasD('lily')) return;
+  [[.15, 1], [.33, .75], [.7, 1.1], [.84, .7]].forEach(([fx, s], i) => {
+    const x = fx * tankW + Math.sin(t * .2 * motion + i) * 8, r = unit * 1.1 * s;
+    ctx.strokeStyle = 'rgba(80,160,70,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 12); ctx.quadraticCurveTo(x + 10, 60, x - 6, 110 * s); ctx.stroke();
+    const g = ctx.createLinearGradient(0, 4, 0, 20); g.addColorStop(0, '#b8f07a'); g.addColorStop(1, '#3d9a35');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 12); ctx.ellipse(x, 12, r, r * .22, 0, .25, Math.PI * 2 - .25); ctx.closePath(); ctx.fill();
+    if (i === 2) { ctx.fillStyle = '#ffb07a'; ctx.beginPath(); ctx.arc(x - r * .3, 6, unit * .22, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3e6'; ctx.beginPath(); ctx.arc(x - r * .3, 4, unit * .1, 0, 7); ctx.fill(); }
+  });
+}
+/* ---------- tank lights: day, evening, night ---------- */
+// 0 = full daylight, .45 = evening, .8 = night. Auto follows the clock on this device.
+const LIGHTS = {day:0, eve:.45, night:.8};
+const LIGHT_NAMES = {auto:'Auto (follows your clock)', day:'Day', eve:'Evening', night:'Night'};
+let lightNow = -1;
+function lightTarget() {
+  const m = S.set.light || 'day';
+  if (m !== 'auto') return LIGHTS[m];
+  const h = new Date().getHours();
+  return h >= 7 && h < 18 ? LIGHTS.day : h >= 18 && h < 21 ? LIGHTS.eve : LIGHTS.night;
+}
+function glow(x, y, r, c) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+// Darken the whole tank, then add back only the things that glow, so night feels lit from inside.
+function drawNight(t, lv) {
+  if (lv < .01) return;
+  const eve = Math.max(0, 1 - Math.abs(lv - LIGHTS.eve) / .35);
+  ctx.fillStyle = `rgba(2,12,40,${lv * .82})`; ctx.fillRect(0, 0, W, H);
+  if (eve > 0) { // warm sunset light on the surface
+    const g = ctx.createLinearGradient(0, 0, 0, floorY * .55);
+    g.addColorStop(0, `rgba(255,150,70,${.3 * eve})`); g.addColorStop(1, 'rgba(255,150,70,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY * .55);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  // moonbeam
+  const mx = tankW * .66 + Math.sin(t * .05 * motion) * 20, sk = floorY * .3;
+  const mg = ctx.createLinearGradient(0, 0, 0, floorY);
+  mg.addColorStop(0, `rgba(150,190,255,${.18 * lv})`); mg.addColorStop(1, 'rgba(150,190,255,0)');
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.moveTo(mx - 30, 0); ctx.lineTo(mx + 40, 0); ctx.lineTo(mx + sk + 90, floorY); ctx.lineTo(mx + sk - 60, floorY); ctx.fill();
+  // glowing plankton, twinkling
+  specks.forEach((s, i) => {
+    if (i % 2) return;
+    const a = (.35 + .65 * Math.sin(t * 1.3 * motion + s.p * 3) ** 2) * lv * .9;
+    ctx.fillStyle = `rgba(120,255,225,${a})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 1.2, 0, 7); ctx.fill();
+  });
+  for (const s of sprites) {
+    if (s.f.kind === 'jelly') glow(s.x, s.y - s.s * .1, s.s * .9, `rgba(170,205,255,${.4 * lv})`);
+    if (s.f.id === 'tetra') glow(s.x, s.y, s.s * .45, `rgba(0,200,255,${.35 * lv})`);
+    if (s.f.kind === 'whale') glow(s.x, s.y, s.s * .7, `rgba(120,200,255,${.18 * lv})`);
+  }
+  if (hasD('orb')) glow(tankW * .46, floorY - unit * .55, unit * 3.2, `rgba(120,255,235,${.5 * lv})`);
+  if (hasD('aurora')) glow(tankW * .5, floorY * .25, tankW * .45, `rgba(90,255,180,${.08 * lv})`);
+  ctx.globalCompositeOperation = 'source-over';
+  // bubbles catch the moonlight
+  ctx.globalAlpha = .5 * lv;
+  for (const b of bubbles) ctx.drawImage(BUB, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+  ctx.globalAlpha = 1;
+}
+function draw(t) {
+  if (lightNow < 0) lightNow = lightTarget();
+  drawWater(t);
+  drawPlants(t, true);
+  drawSand(t);
+  drawDecor(t);
+  drawPlants(t, false);
+  for (const f of foods) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3.2, 0, 7); ctx.fill(); }
+  for (const s of sprites) {
+    const tilt = s.f.kind === 'jelly' ? 0 : Math.max(-.35, Math.min(.35, Math.atan2(s.vy, Math.abs(s.vx) + 20)));
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tilt * Math.sign(s.face || 1));
+    ctx.scale(s.face * s.s, s.s); DRAW[s.f.kind](ctx, s.p, s.f.o); ctx.restore();
+  }
+  for (const b of bubbles) ctx.drawImage(BUB, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+  drawLilies(t);
+  lightNow += (lightTarget() - lightNow) * .02; // lights fade slowly, like a real lamp timer
+  drawNight(t, lightNow);
+  if (gold) {
+    const r = gold.r * (1 + Math.sin(gold.ph * 3) * .05);
+    const halo = ctx.createRadialGradient(gold.x, gold.y, r * .5, gold.x, gold.y, r * 2.2);
+    halo.addColorStop(0, 'rgba(255,190,80,.45)'); halo.addColorStop(1, 'rgba(255,190,80,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(gold.x, gold.y, r * 2.2, 0, 7); ctx.fill();
+    ctx.drawImage(GOLD, gold.x - r, gold.y - r, r * 2, r * 2);
+  }
+  for (const r of rings) {
+    ctx.strokeStyle = r.gold ? `rgba(255,200,100,${r.life})` : `rgba(255,255,255,${r.life * .8})`; ctx.lineWidth = 2;
+    ctx.beginPath(); r.flat ? ctx.ellipse(r.x, r.y, r.r * 1.6, r.r * .35, 0, 0, 7) : ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  for (const f of floats) {
+    ctx.globalAlpha = Math.min(1, f.life * 1.6);
+    ctx.font = `900 ${f.big ? 24 : 17}px Nunito, "Segoe UI", sans-serif`;
+    ctx.lineWidth = 4; ctx.strokeStyle = f.big ? 'rgba(160,70,0,.7)' : 'rgba(0,70,130,.6)'; ctx.strokeText(f.t, f.x, f.y);
+    ctx.fillStyle = f.big ? '#ffe2a8' : '#fff'; ctx.fillText(f.t, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const t = ts / 1000, dt = Math.min(.05, t - last || .016); last = t; tNow = t;
+  update(dt); draw(t);
+}
+
+/* ===================== UI ===================== */
+const IC = {
+  drop:'<svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-4-8-7-13z"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24"><path d="M4 20C4 10 10 4 21 3c0 10-6 17-15 17h-2zm3-2c3-4 6-7 10-10-5 2-8 5-10 10z"/></svg>',
+  star:'<svg viewBox="0 0 24 24"><path d="M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3z"/></svg>',
+  moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  pearl:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="rgba(255,255,255,.4)"/></svg>',
+  on:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12.5-1.5a6 6 0 0 1 0 9l-1.4-1.4a4 4 0 0 0 0-6.2zm2.8-2.8a10 10 0 0 1 0 14.6l-1.4-1.4a8 8 0 0 0 0-11.8z"/></svg>',
+  off:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm11.3 0l1.4-1.4 2.3 2.3 2.3-2.3 1.4 1.4-2.3 2.3 2.3 2.3-1.4 1.4-2.3-2.3-2.3 2.3-1.4-1.4 2.3-2.3z"/></svg>',
+};
+let tab = 'fish', buyMode = 1, fishSig = '';
+const L = $('list'), SUB = $('sub');
+
+function toast(msg, warm) {
+  const d = document.createElement('div');
+  d.className = 'toast glass'; d.textContent = msg;
+  if (warm) d.style.boxShadow = '0 0 24px rgba(255,160,50,.6), inset 0 1px 0 #fff';
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 4200);
+}
+function ask(title, msg, ok, cb) {
+  $('dlgT').textContent = title; $('dlgM').textContent = msg; $('dlgOk').textContent = ok;
+  $('dlg').classList.add('on'); A.dlgCb = cb;
+}
+$('dlgNo').onclick = () => { $('dlg').classList.remove('on'); sClick(); };
+$('dlgOk').onclick = () => { $('dlg').classList.remove('on'); sClick(); A.dlgCb && A.dlgCb(); };
+
+const visibleFish = () => { let shown = []; for (const f of FISH) { shown.push(f); if (!(S.fish[f.id] > 0) && S.all < f.base * .6) break; } return shown; };
+function renderSub() {
+  if (tab === 'fish') SUB.innerHTML = `<span>Buy</span><div class="seg">${[1, 10, 'max'].map(m => `<button data-m="${m}" class="${buyMode == m ? 'on' : ''}">${m === 'max' ? 'Max' : '×' + m}</button>`).join('')}</div>`;
+  else if (tab === 'ups') SUB.innerHTML = `<span>${S.ups.length} of ${UPS.length} upgrades owned</span>`;
+  else if (tab === 'tank') SUB.innerHTML = `<span>Decorations add to everything: +${DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0)}% now</span>`;
+  else SUB.innerHTML = '';
+}
+function render() {
+  renderSub();
+  if (tab === 'fish') {
+    const vis = visibleFish();
+    fishSig = vis.map(f => f.id + (S.fish[f.id] || 0)).join();
+    L.innerHTML = vis.map(f => {
+      const n = S.fish[f.id] || 0, known = n > 0 || f === FISH[0] || S.all >= f.base * .6;
+      if (!known) return `<div class="row lock"><img src="${ICONS[f.id]}" alt=""><div><h3>Something is swimming nearby</h3><p>Collect ${fmt(f.base * .6)} drops in total to meet it</p></div><span></span></div>`;
+      const each = f.rate * fishMult(f.id) * globalMult();
+      return `<div class="row"><img src="${ICONS[f.id]}" alt=""><div><h3>${f.name}${n ? `<span class="cnt">${n}</span>` : ''}</h3><p>${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
+    }).join('');
+    refresh();
+  } else if (tab === 'ups') {
+    const avail = UPS.filter(u => !hasU(u.id) && (u.fish ? (S.fish[u.fish] || 0) >= u.req : S.all >= u.cost * .3));
+    const next = UPS.find(u => !hasU(u.id) && !avail.includes(u) && u.fish && (S.fish[u.fish] || 0) > 0);
+    L.innerHTML = avail.map(u => {
+      const f = u.fish && FISH.find(x => x.id === u.fish);
+      const icon = f ? `<img src="${ICONS[f.id]}" alt="">` : `<div class="orb o-${u.col}">${IC[u.ic]}</div>`;
+      return `<div class="row">${icon}<div><h3>${u.name}</h3><p>${u.desc}</p></div><button class="btn" data-u="${u.id}" data-c="${u.cost}"><i>${fmt(u.cost)}</i></button></div>`;
+    }).join('') + (avail.length ? '' : `<div class="hint">No upgrades right now. Keep collecting drops.</div>`) +
+      (next ? `<div class="hint">Next: own ${next.req} ${FISH.find(x => x.id === next.fish).pl.toLowerCase()} to unlock ${next.name.toLowerCase()}</div>` : '');
+    refresh();
+  } else if (tab === 'tank') {
+    L.innerHTML = DECOR.map((d, i) => {
+      const owned = hasD(d.id), show = owned || i === 0 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
+      if (!show) return '';
+      return `<div class="row"><div class="orb o-green">${IC.leaf}</div><div><h3>${d.name}</h3><p>${d.desc}</p></div>${owned ? '<span class="done">In the tank</span>' : `<button class="btn" data-d="${d.id}" data-c="${d.cost}"><i>${fmt(d.cost)}</i></button>`}</div>`;
+    }).join('');
+    refresh();
+  } else {
+    const pend = pendingPearls(), s = S.set;
+    const hrs = Math.floor(S.played / 3600), mins = Math.floor(S.played % 3600 / 60);
+    const fishN = FISH.reduce((a, f) => a + (S.fish[f.id] || 0), 0);
+    L.innerHTML = `
+      <div class="card"><div class="row" style="background:none;border:0;padding:0"><div class="orb o-pearl">${IC.pearl}</div><div><h3>${S.pearls} pearls</h3><p>Each pearl adds 5% to everything, forever</p></div><span></span></div>
+        <p style="margin-top:8px">Releasing your fish to the open sea starts the tank fresh and turns this run's drops into pearls. ${pend ? `You would get <b>${pend}</b> now.` : `Your first pearl comes once you've collected ${fmt(1e7)} drops in total.`}</p>
+        <button class="btn orange" id="bPrestige" ${pend ? '' : 'disabled'}>Release to the sea</button></div>
+      <div class="card"><h3>Sound</h3>
+        <label class="sl">Music<input type="range" id="vMusic" min="0" max="1" step=".05" value="${s.music}"></label>
+        <label class="sl">Water<input type="range" id="vAmb" min="0" max="1" step=".05" value="${s.amb}"></label>
+        <label class="sl">Effects<input type="range" id="vSfx" min="0" max="1" step=".05" value="${s.sfx}"></label>
+        <label class="sl">Sleep timer<select id="sleepT">${[[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours']].map(([v, l]) => `<option value="${v}" ${s.sleep == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>
+      <div class="card"><h3>Tank style</h3>
+        <label class="sl">Style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Colours of the water, sand and glass. Auto picks bright or deep blue from your device's light or dark setting.</p></div>
+      <div class="card"><h3>Tank lights</h3>
+        <label class="sl">Lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">At night the tank goes dark and the plankton, jellies and glow orb shine. Auto is day from 7:00, evening from 18:00 and night from 21:00. The lamp button switches quickly.</p></div>
+      <div class="card"><h3>Fish on screen</h3>
+        <label class="sl">Limit<select id="capT">${[[1, 'Default (up to 39)'], [2, 'Double (up to 78)'], [4, 'Four times (up to 156)'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${s.cap == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Every fish you own earns drops either way. This only changes how many swim in the tank. A very full tank can slow older phones.</p></div>
+      <div class="card"><h3>Your lagoon</h3><div class="stats">
+        <div>Drops collected<b>${fmt(S.all)}</b></div><div>Time with the tank<b>${hrs}h ${mins}m</b></div>
+        <div>Fish<b>${fishN}</b></div><div>Taps<b>${fmt(S.taps)}</b></div>
+        <div>Bubbles popped<b>${fmt(S.pops)}</b></div><div>Golden bubbles<b>${S.golds}</b></div>
+        <div>Fish fed<b>${fmt(S.fed)}</b></div><div>Works while away<b>${offCap()} hours</b></div></div></div>
+      <div class="card"><h3>Save</h3><p>Your tank saves in this browser. Copy the code to move it to another device.</p>
+        <textarea id="saveTxt" placeholder="Paste a save code here" aria-label="Save code"></textarea>
+        <div class="btns" style="margin-top:8px"><button class="btn aqua" id="bCopy">Copy save</button><button class="btn aqua" id="bLoad">Load pasted</button><button class="btn orange" id="bReset">Start over</button></div></div>
+      <div class="hint">Bubble lagoon version ${GAME_VERSION}</div>`;
+  }
+  dots();
+}
+function refresh() {
+  if (tab === 'fish') {
+    for (const b of L.querySelectorAll('[data-f]')) {
+      const f = FISH.find(x => x.id === b.dataset.f);
+      let n = buyMode === 'max' ? Math.max(1, fishMax(f)) : buyMode;
+      const c = fishCost(f, n);
+      b.dataset.c = c;
+      b.querySelector('i').textContent = (n > 1 ? '×' + n + '  ' : '') + fmt(Math.ceil(c));
+    }
+  }
+  for (const b of L.querySelectorAll('[data-c]')) b.disabled = S.drops < +b.dataset.c;
+}
+function dots() {
+  const can = {
+    ups:UPS.some(u => !hasU(u.id) && S.drops >= u.cost && (u.fish ? (S.fish[u.fish] || 0) >= u.req : true)),
+    tank:DECOR.some(d => !hasD(d.id) && S.drops >= d.cost),
+    lagoon:pendingPearls() > 0,
+  };
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('dot', !!can[t.dataset.t] && t.dataset.t !== tab));
+}
+
+L.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  audioInit();
+  if (b.dataset.f) {
+    const f = FISH.find(x => x.id === b.dataset.f);
+    const n = buyMode === 'max' ? fishMax(f) : buyMode, c = fishCost(f, n);
+    if (n < 1 || S.drops < c) return;
+    const first = !(S.fish[f.id] > 0);
+    S.drops -= c; S.fish[f.id] = (S.fish[f.id] || 0) + n;
+    sBuy(); syncSprites(true);
+    if (first) toast(`A ${f.name.toLowerCase()} swims into your tank`);
+    render(); save();
+  } else if (b.dataset.u) {
+    const u = UPS.find(x => x.id === b.dataset.u);
+    if (S.drops < u.cost) return;
+    S.drops -= u.cost; S.ups.push(u.id); sBuy(); render(); save();
+  } else if (b.dataset.d) {
+    const d = DECOR.find(x => x.id === b.dataset.d);
+    if (S.drops < d.cost) return;
+    S.drops -= d.cost; S.decor.push(d.id); sBuy(); buildScene(); toast(`${d.name} placed in the tank`); render(); save();
+  } else if (b.id === 'bPrestige') {
+    const p = pendingPearls();
+    ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you keep ${p} new pearls (+${p * 5}% to everything).`, 'Release', () => {
+      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played};
+      S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
+      toast(`You now have ${S.pearls} pearls`, 1);
+    });
+  } else if (b.id === 'bCopy') {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    $('saveTxt').value = code;
+    navigator.clipboard?.writeText(code).then(() => toast('Save code copied'), () => toast('Select the code above and copy it'));
+  } else if (b.id === 'bLoad') {
+    try { const o = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim())))); if (!o.fish) throw 0;
+      ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { load(o); S.last = Date.now(); applyStyle(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
+    } catch (err) { toast("That code doesn't look like a Bubble lagoon save"); }
+  } else if (b.id === 'bReset') {
+    ask('Start over?', 'This empties the tank and removes your pearls too. It cannot be undone.', 'Start over', () => { const set = S.set; S = fresh(); S.set = set; sprites = []; buildScene(); render(); save(); });
+  }
+});
+L.addEventListener('input', e => {
+  const id = e.target.id, v = +e.target.value;
+  if (id === 'vMusic') S.set.music = v; if (id === 'vAmb') S.set.amb = v; if (id === 'vSfx') S.set.sfx = v;
+  if (id === 'sleepT') S.set.sleep = v;
+  applyVol(); save();
+});
+L.addEventListener('change', e => {
+  if (e.target.id === 'sleepT') { S.set.sleep = +e.target.value; save(); }
+  // 0 = no limit; otherwise a multiplier on each species' default cap
+  if (e.target.id === 'capT') { S.set.cap = +e.target.value; syncSprites(true); save(); }
+  if (e.target.id === 'lightT') { S.set.light = e.target.value; save(); }
+  if (e.target.id === 'styleT') { S.set.style = e.target.value; applyStyle(); sClick(); save(); }
+});
+SUB.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; buyMode = b.dataset.m === 'max' ? 'max' : +b.dataset.m; sClick(); render(); });
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  audioInit(); sClick(); tab = b.dataset.t;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === b));
+  if (document.body.classList.contains('collapsed')) { document.body.classList.remove('collapsed'); setTimeout(measure, 50); }
+  render(); L.scrollTop = 0;
+});
+const toggleGrab = () => { document.body.classList.toggle('collapsed'); sClick(); setTimeout(measure, 50); };
+$('grab').onclick = toggleGrab;
+$('grab').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGrab(); } };
+
+// Lamp button cycles day → evening → night → auto
+$('bLight').onclick = () => {
+  audioInit(); sClick();
+  const order = ['day', 'eve', 'night', 'auto'];
+  S.set.light = order[(order.indexOf(S.set.light || 'day') + 1) % order.length];
+  toast('Lights: ' + LIGHT_NAMES[S.set.light].toLowerCase());
+  if (tab === 'lagoon') render();
+  save();
+};
+function soundIcon() { $('bSound').innerHTML = S.set.mute ? IC.off : IC.on; }
+$('bSound').onclick = () => { audioInit(); S.set.mute = !S.set.mute; applyVol(); soundIcon(); save(); };
+
+/* ---------- Zen mode: hide everything, dim, keep the screen awake ---------- */
+let wakeLock = null, zenStart = 0;
+function zen(on) {
+  document.body.classList.toggle('zen', on);
+  setTimeout(measure, 30);
+  zenStart = on ? Date.now() : 0;
+  A.sleepFade = 1; applyVol();
+  if (on) { navigator.wakeLock?.request('screen').then(l => wakeLock = l, () => {}); toast('Zen mode. The fish keep earning.'); }
+  else { wakeLock?.release?.(); wakeLock = null; }
+}
+$('bZen').onclick = () => { audioInit(); zen(true); };
+$('wake').onclick = () => zen(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('zen')) zen(false); });
+
+/* ---------- HUD + slow loop ---------- */
+function hud() {
+  $('dropN').textContent = fmt(S.drops);
+  $('rateN').textContent = fmt(rate()) + ' drops per second';
+  const on = rushOn(); document.body.classList.toggle('rush', on);
+  if (on) $('rush').textContent = `Bubble rush ×7 · ${Math.ceil((S.rushEnd - Date.now()) / 1000)}s`;
+}
+let saveT = 0;
+setInterval(() => {
+  produce(); hud();
+  if (tab === 'fish' && visibleFish().map(f => f.id + (S.fish[f.id] || 0)).join() !== fishSig) render();
+  refresh(); dots();
+  if (zenStart && S.set.sleep && A.ctx) {
+    const past = (Date.now() - zenStart) / 60000 - S.set.sleep;
+    const f = past <= 0 ? 1 : Math.max(0, 1 - past / 3); // fade over 3 minutes
+    if (Math.abs(f - (A.sleepFade ?? 1)) > .01) { A.sleepFade = f; applyVol(); }
+  }
+  if (++saveT % 20 === 0) save();
+}, 250);
+document.addEventListener('visibilitychange', () => { produce(); save(); });
+addEventListener('pagehide', save);
+addEventListener('resize', () => { resize(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => dark = isDark());
+new MutationObserver(() => dark = isDark()).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+/* ===================== BOOT ===================== */
+function start(d) {
+  load(d);
+  const away = (Date.now() - S.last) / 1000;
+  const got = produce();
+  if (away > 60 && got > 0) {
+    const h = Math.floor(away / 3600), m = Math.floor(away % 3600 / 60);
+    $('away').hidden = false;
+    $('away').textContent = `While you were away${h || m ? ` (${h ? h + 'h ' : ''}${m}m)` : ''}, your fish made ${fmt(got)} drops.`;
+  }
+  applyStyle(); makeIcons(); resize(); syncSprites(); soundIcon(); render(); hud();
+  requestAnimationFrame(frame);
+  window.claude?.hot?.snapshot?.(() => S);
+}
+$('dive').onclick = () => {
+  audioInit(); sChime();
+  $('splash').classList.remove('on');
+  if (!S.all) setTimeout(() => toast('Tap the water to make bubbles and drop food. Pop the bubbles that rise.'), 600);
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
