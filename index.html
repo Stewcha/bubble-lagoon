@@ -179,7 +179,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 5; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 6; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -229,7 +229,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  set:{music:.45, amb:.7, sfx:.8, mute:false, sleep:0, cap:1, light:'day', style:'auto'}});
+  set:{music:.45, amb:.7, sfx:.8, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
@@ -308,6 +308,8 @@ function load(d) {
   let o = d && d.fish ? d : null;
   if (!o) { try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
   if (o && typeof o === 'object') S = Object.assign(fresh(), o, {set:Object.assign(fresh().set, o.set || {})});
+  // v6: Deep blue became the default. Saves where the player never picked a style move to it.
+  if (!S.set.styleChosen) S.set.style = 'deep';
 }
 
 /* ===================== AUDIO (all synthesized) ===================== */
@@ -1062,7 +1064,7 @@ function render() {
         <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>
       <div class="card"><h3>Tank style</h3>
         <label class="sl">Style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Colours of the water, sand and glass. Auto picks bright or deep blue from your device's light or dark setting.</p></div>
+        <p style="margin:4px 0 0">Colours of the water, sand and glass. Deep blue is the default. Auto picks bright or deep blue from your device's light or dark setting.</p></div>
       <div class="card"><h3>Tank lights</h3>
         <label class="sl">Lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">At night the tank goes dark and the plankton, jellies and glow orb shine. Auto is day from 7:00, evening from 18:00 and night from 21:00. The lamp button switches quickly.</p></div>
@@ -1152,7 +1154,7 @@ L.addEventListener('change', e => {
   // 0 = no limit; otherwise a multiplier on each species' default cap
   if (e.target.id === 'capT') { S.set.cap = +e.target.value; syncSprites(true); save(); }
   if (e.target.id === 'lightT') { S.set.light = e.target.value; save(); }
-  if (e.target.id === 'styleT') { S.set.style = e.target.value; applyStyle(); sClick(); save(); }
+  if (e.target.id === 'styleT') { S.set.style = e.target.value; S.set.styleChosen = true; applyStyle(); sClick(); save(); }
 });
 SUB.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; buyMode = b.dataset.m === 'max' ? 'max' : +b.dataset.m; sClick(); render(); });
 $('tabs').addEventListener('click', e => {
