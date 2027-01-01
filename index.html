@@ -248,7 +248,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 25; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 26; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -296,7 +296,7 @@ const DECOR = [
   {id:'moss', name:'Moss balls', desc:'Soft round moss, +8%', cost:3e4, pct:8},
   {id:'barrel', name:"Old barrel", desc:"Tap it, something lives inside, +3%", cost:60000, pct:3},
   {id:'fence', name:"Broken pier", desc:"Planks from a lost harbour, +3%", cost:100000, pct:3},
-  {id:'crab', name:'Little crab', desc:'Walks around the ground. Tap it to say hello, +6%', cost:1.5e5, pct:6},
+  {id:'crab', name:'Little crab', desc:'Walks around the ground. Tap it, or pick it up and drop it, +6%', cost:1.5e5, pct:6},
   {id:'coral', name:'Orange coral', desc:'A warm coral branch, +10%', cost:2.2e5, pct:10},
   {id:'bottle', name:"Message in a bottle", desc:"Tap it to read a message, +4%", cost:400000, pct:4},
   {id:'coral2', name:'Purple coral', desc:'Glows softly at night, +8%', cost:6e5, pct:8},
@@ -1241,6 +1241,9 @@ cv.addEventListener('pointerdown', e => {
       earn(popVal(), b.x, b.y - 10); sPop(true); return;
     }
   }
+  if (critterAt(x, y) === 'crab') { // taken in the hand. Let go without moving = just a tap
+    clearTimeout(hold.t); crab.held = {x, y, dx:x - crab.x * tankW, dy:y - (crabY() - crab.h), moved:false}; cv.setPointerCapture(e.pointerId); return;
+  }
   if (x > tankW || y > floorY + 40) return;
   S.taps++;
   const hit = fishAt(x, y);
@@ -1271,9 +1274,9 @@ function updateCursor() { // also runs while the mouse is still, because bubbles
   if (!mouse) return;
   const {x, y} = mouse; let c = 'arrow';
   if (document.body.classList.contains('zen')) c = 'arrow';
-  else if (drag || ball.held) c = 'fist';
+  else if (drag || ball.held || crab.held) c = 'fist';
   else if (editing) c = itemAt(x, y) ? 'open' : 'arrow';
-  else if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12) c = 'open';
+  else if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12 || critterAt(x, y) === 'crab') c = 'open';
   else if ((gold && Math.hypot(x - gold.x, y - gold.y) < gold.r + 22) || (!mini && tagBox && x > tagBox.x0 && x < tagBox.x1 && y > tagBox.y0 && y < tagBox.y1)
     || bubbles.some(b => !b.tiny && Math.hypot(x - b.x, y - b.y) < b.r + 18) || fishAt(x, y) || critterAt(x, y) || ACTS[itemAt(x, y)?.k]) c = 'hand';
   if (c !== curNow) { curNow = c; cv.style.cursor = CUR[c]; }
@@ -1283,6 +1286,12 @@ cv.addEventListener('pointermove', e => {
   const x = e.clientX, y = e.clientY;
   if (Math.hypot(x - hold.x, y - hold.y) > 14) clearTimeout(hold.t);
   if (drag) { S.pos[drag.k] = Math.max(.02, Math.min(.98, (x - drag.off) / tankW)); return; }
+  const cr = crab.held;
+  if (cr) {
+    if (!cr.moved && Math.hypot(x - cr.x, y - cr.y) > 6) { cr.moved = true; if (A.ctx) tone(420, A.ctx.currentTime, {vol:.12, a:.003, d:.12, to:640}); }
+    if (cr.moved) { crab.x = Math.max(.03, Math.min(.97, (x - cr.dx) / tankW)); crab.h = Math.max(0, Math.min(crabY() - crabS() * 2.2, crabY() - (y - cr.dy))); }
+    return;
+  }
   const b = ball.held; if (!b) return;
   const now = performance.now(), dt = Math.max(.004, (now - b.t) / 1000), r = ballR();
   b.vx += ((x - b.x) / dt - b.vx) * .5; b.vy += ((y - b.y) / dt - b.vy) * .5; b.x = x; b.y = y; b.t = now;
@@ -1291,6 +1300,12 @@ cv.addEventListener('pointermove', e => {
 function letGo() {
   clearTimeout(hold.t);
   if (drag) { drag = null; save(); }
+  const cr = crab.held;
+  if (cr) {
+    crab.held = null; crab.v = 0;
+    if (!cr.moved) { S.taps++; earn(tapVal(), cr.x, cr.y - 14); tapCritter('crab'); }
+    return;
+  }
   const b = ball.held; if (!b) return;
   ball.held = null;
   const still = performance.now() - b.t > 120, c = v => Math.max(-900, Math.min(900, v));
@@ -1690,16 +1705,31 @@ function paintBall(c, x, y, r, a) {
 }
 
 /* ---------- crab and starfish: they live on the ground, in front of everything ---------- */
-const crab = {x:.68, to:.68, rest:3, step:0, move:0, wave:0}; // x and to are parts of the tank width, move = 0 standing to 1 walking
+const crab = {x:.68, to:.68, rest:3, step:0, move:0, wave:0, h:0, v:0, held:null}; // h = height above the ground while it is carried or falls, v = falling speed, x and to are parts of the tank width, move = 0 standing to 1 walking
 const crabY = () => floorY + unit * .56, crabS = () => unit * .62;
 function updateCrab(dt) {
   if (!seen('crab')) return;
-  const c = crab, far = (c.to - c.x) * tankW, go = Math.abs(far) > 2 && c.wave <= 0;
+  const c = crab;
+  if (c.held || c.h > 0) { // in your hand or sinking: it kicks its legs
+    c.step += dt * 15; c.move = 1; c.wave = 0; c.to = c.x; c.rest = 1.5;
+    if (c.held) return;
+    c.v = Math.min(unit * 4.2, c.v + unit * 8 * dt); c.h -= c.v * dt; c.x = Math.max(.03, Math.min(.97, c.x + Math.sin(tNow * 3) * unit * .35 * dt / tankW)); c.to = c.x;
+    if (c.h <= 0) landCrab();
+    return;
+  }
+  const far = (c.to - c.x) * tankW, go = Math.abs(far) > 2 && c.wave <= 0;
   c.wave = Math.max(0, c.wave - dt); c.move += ((go ? 1 : 0) - c.move) * Math.min(1, dt * 7);
   if (go) { const v = Math.sign(far) * Math.min(Math.abs(far), unit * .75 * dt * c.move); c.x += v / tankW; c.step += Math.abs(v) / unit * 9; return; }
   if (c.wave > 0) return;
   c.rest -= dt;
   if (c.rest <= 0) { c.rest = R(2, 7); c.to = Math.max(.05, Math.min(.95, c.x + R(.06, .3) * (Math.random() < .5 ? -1 : 1))); }
+}
+function landCrab() {
+  const c = crab, x = c.x * tankW, y = crabY(), hard = c.v > unit * 2;
+  c.h = hard ? .01 : 0; c.v = hard ? -c.v * .3 : 0; // one small bounce
+  if (!hard) return;
+  for (let i = 0; i < 10; i++) { spark(x + R(-1, 1) * unit, y - R(0, .3) * unit, 45, R(.5, 1.1)); if (i % 2) bubbles.push({x:x + R(-.8, .8) * unit, y:y - 4, r:R(2, 4.5), vy:R(35, 75), ph:R(0, 6), tiny:1}); }
+  if (A.ctx) { const t = A.ctx.currentTime; tone(300, t, {vol:.16, a:.003, d:.14, to:255}); LAYERS.crab.play(t + .25); }
 }
 function paintCrab(c, x, y, s, step, move, wave) { // s = half the width of the shell, y = the ground
   c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = c.lineJoin = 'round';
@@ -1740,11 +1770,15 @@ function drawCritters() {
     const im = pic(s.pic); if (!im) continue; const {x, y} = starAt(s), w = unit * .95, h = w * im.height / im.width;
     shadow(x, y + h * .12, w * 1.15, .5); ctx.save(); ctx.translate(x, y - h * .2); ctx.scale(1, .72); ctx.rotate(s.a); ctx.drawImage(sized(im, w), -w / 2, -h / 2, w, h); ctx.restore(); // lies flat, so it looks squashed
   }
-  if (seen('crab')) { const x = crab.x * tankW, y = crabY(), s = crabS(); shadow(x, y, s * 3, .55); paintCrab(ctx, x, y, s, crab.step, crab.move, crab.wave); }
+  if (seen('crab')) { const x = crab.x * tankW, y = crabY(), s = crabS(), air = crab.held || crab.h > 0, up = crab.h / unit;
+    if (up < 5) shadow(x, y, s * (3 - up * .2), .55 * (1 - up / 5));
+    if (!air) paintCrab(ctx, x, y, s, crab.step, crab.move, crab.wave);
+    else { ctx.save(); ctx.translate(x, y - crab.h); ctx.rotate(Math.sin(tNow * 3) * .12); paintCrab(ctx, 0, 0, s, crab.step, 1, 1 + tNow % 100); ctx.restore(); } // claws up
+  }
 }
 // What is under the pointer: 'crab', one of the stars, or nothing
 function critterAt(x, y) {
-  if (seen('crab') && Math.abs(x - crab.x * tankW) < crabS() * 1.5 && y > crabY() - crabS() * 1.9 && y < crabY() + 8) return 'crab';
+  if (seen('crab') && Math.abs(x - crab.x * tankW) < crabS() * 1.5 && y > crabY() - crab.h - crabS() * 1.9 && y < crabY() - crab.h + 8) return 'crab';
   return seen('star') && stars.find(s => { const p = starAt(s); return Math.hypot(x - p.x, y - p.y) < unit * .55; });
 }
 const critterT = new Map(); // each one has its own short pause
@@ -1752,7 +1786,7 @@ function tapCritter(c) {
   if (tNow < (critterT.get(c) || 0)) return; critterT.set(c, tNow + .9);
   if (c === 'crab') {
     crab.wave = 1.6; if (A.ctx) LAYERS.crab.play(A.ctx.currentTime + .02);
-    for (let i = 0; i < 5; i++) bubbles.push({x:crab.x * tankW + R(-6, 6), y:crabY() - crabS() * 1.1, r:R(2, 5), vy:R(35, 70), ph:R(0, 6), tiny:1});
+    for (let i = 0; i < 5; i++) bubbles.push({x:crab.x * tankW + R(-6, 6), y:crabY() - crab.h - crabS() * 1.1, r:R(2, 5), vy:R(35, 70), ph:R(0, 6), tiny:1});
   } else { const p = starAt(c); if (A.ctx) bell(note(24), A.ctx.currentTime, .06, 1.4); for (let i = 0; i < 10; i++) spark(p.x + R(-.6, .6) * unit, p.y - R(0, .8) * unit, c.hue); }
 }
 
@@ -2315,7 +2349,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.b
 function moveTank(win) { // win = the mini window, or null to come back to the page
   const ow = tankW, oh = floorY; mini = win;
   if (win) win.document.body.append(cv); else document.body.insertBefore(cv, $('sheen'));
-  document.body.classList.toggle('mini', !!win); drag = null; ball.held = null; editing = false;
+  document.body.classList.toggle('mini', !!win); drag = null; ball.held = null; crab.held = null; crab.h = 0; editing = false;
   resize(); floorY = floorT;
   const kx = tankW / ow, ky = floorY / oh;
   for (const list of [sprites, bubbles, foods, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= kx; o.y *= ky; }
