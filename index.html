@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble lagoon</title>
-<meta name="claude:search" content="A cozy idle aquarium game in a glossy Frutiger Aero style. Tap the water to make bubbles and drop food, pop rising bubbles, buy fish and decorations that earn drops while you are away, name your fish and pick a favourite, throw a beach ball for them, move decorations, pin a mini window on top while you study, switch the tank lights to evening or night for a dark glowing tank, choose drawn or detailed picture fish, pick a tank style (bright lagoon, deep blue, tropical, sunset or midnight aurora), and turn on Zen mode to leave it running with soft water and bubble sounds. An incremental clicker set in a bright blue tank with green plants and orange fish.">
+<meta name="claude:search" content="A cozy idle aquarium game in a glossy Frutiger Aero style. Tap the water to make bubbles and drop food, pop rising bubbles, buy fish and decorations that earn drops while you are away, name your fish and pick a favourite, throw a beach ball for them, move decorations, pin a mini window on top while you study, switch the tank lights to evening or night for a dark glowing tank, choose drawn or detailed picture fish, pick one of 15 grounds and 13 beach balls, add a retro screen filter that looks like an old 90s screensaver or monitor, pick a tank style (bright lagoon, deep blue, tropical, sunset or midnight aurora), and turn on Zen mode to leave it running with soft water and bubble sounds. An incremental clicker set in a bright blue tank with green plants and orange fish.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -131,6 +131,17 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 #bLight em{position:absolute;right:-3px;bottom:-3px;z-index:2;width:17px;height:17px;border-radius:50%;background:#fff;color:#14508a;font:900 11px/17px Nunito,sans-serif;text-align:center}
 .chip{font:900 12px/1 inherit;font-family:inherit;color:var(--ink);background:var(--g2);border:1px solid var(--edge);border-radius:99px;padding:4px 9px;cursor:pointer}
 .moveB{display:flex;gap:6px}.moveB .chip{font-size:14px;padding:9px 14px;color:#fff;border:0;background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));white-space:nowrap}.moveB .chip.on{background:linear-gradient(180deg,#ffb35c,#ff7d12)}
+.grounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.grounds button{height:44px;padding:0;border-radius:12px;border:2px solid var(--rowE);overflow:hidden;position:relative;background:linear-gradient(180deg,#3fb4ea,#0d5fa6)}
+.grounds button.on{border-color:#ffb35c;box-shadow:0 0 0 2px rgba(255,150,50,.45)}
+.grounds button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
+.grounds img{position:absolute;left:0;bottom:-1px;width:190%;max-width:none;height:auto}
+.grounds i{position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(180deg,#8796ad,#3a4a63)}
+.balls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:8px}
+.balls button{aspect-ratio:1;padding:2px;border:2px solid transparent;border-radius:50%;background:none;display:grid;place-items:center}
+.balls button.on{border-color:#ffb35c;box-shadow:0 0 0 2px rgba(255,150,50,.45)}
+.balls button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
+.balls img{width:100%;height:100%;object-fit:contain}
 .tgls{display:flex;gap:6px}
 .tgl{width:40px;height:40px;border-radius:50%;border:1px solid var(--rowE);background:rgba(90,110,130,.35);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.55}
 .tgl.on{background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
@@ -222,7 +233,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 16; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 17; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -286,7 +297,7 @@ const DECOR = [
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
   pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{},
-  set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false}});
+  set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'off', ball:'rainbow'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
@@ -327,6 +338,23 @@ const PIC = {
 };
 // Picture shown in the shop for each decoration
 const DECOR_PIC = {air:'airstone', kelp:'kelp', peb:'pebble2', moss:'moss', coral:'coral', drift:'driftwood', orb:'orb', clam:'clam_top', lily:'lily'};
+// Grounds: one picture strip each in assets/ground/, repeated across the tank. base = its colour at the bottom edge, used below the strip.
+// 'plain' is the sand drawn in code, which follows the tank style.
+const GROUNDS = {
+  plain:{name:'Plain sand'}, sand:{name:'Soft sand', base:'#E0B066'}, shells:{name:'Shell beach', base:'#E8BB68'}, white:{name:'White reef sand', base:'#D0C6B1'},
+  lagoon:{name:'Quiet lagoon', base:'#CBA266'}, gravel:{name:'Mixed gravel', base:'#A78D63'}, boulders:{name:'Sand and boulders', base:'#B0956C'}, reef:{name:'Coral reef', base:'#C3A06E'},
+  pebbles:{name:'River pebbles', base:'#69696C'}, blue:{name:'Blue gems', base:'#2C70A4'}, moss:{name:'Green moss', base:'#6E831D'}, mossrock:{name:'Mossy rocks', base:'#3C4F4A'},
+  slate:{name:'Slate cliffs', base:'#DDB771'}, darkrock:{name:'Dark rocks', base:'#445556'}, clay:{name:'Red clay', base:'#9C5D34'},
+};
+// Beach balls: one picture each in assets/balls/. 'drawn' is the ball made in code.
+const BALLS = {rainbow:'Rainbow', party:'Party', blue:'Blue', green:'Green', red:'Red', yellow:'Yellow', orange:'Orange', pink:'Pink', turquoise:'Turquoise', purple:'Purple', lime:'Lemon and lime', stars:'Blue stars', drawn:'Simple'};
+// Screen filters. px = size of one picture dot, sharp = edge sharpening, levels = shades per colour (0 = all), scan = monitor lines
+const FILTERS = {
+  off:{name:'Off'},
+  crisp:{name:'Crisp edges', px:1, sharp:.9, levels:0, scan:0},
+  retro:{name:'Old screensaver', px:2, sharp:.75, levels:14, scan:0},
+  crt:{name:'Old monitor', px:2, sharp:.55, levels:28, scan:1},
+};
 // Pirate things: pictures in assets/pirate/, used with every art set. The file name is the decoration's id.
 // w = width in units, x = default place, back = stands behind the plants, lights = [x, y, size, colour] inside the picture (0 to 1), shown at night
 const WARM = '255,190,80', GHOST = '110,255,210';
@@ -568,7 +596,8 @@ function startMusic() {
 }
 
 /* ===================== CANVAS / SCENE ===================== */
-const cv = $('tank'), ctx = cv.getContext('2d');
+const cv = $('tank'), mainCtx = cv.getContext('2d');
+let ctx = mainCtx; // with a screen filter on, the scene is first drawn somewhere else (see startFilter)
 let W = 0, H = 0, DPR = 1, floorY = 0, floorT = 0, tankW = 0, unit = 30, dark = false;
 const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? .35 : 1;
 let sprites = [], bubbles = [], foods = [], floats = [], rings = [], specks = [], gold = null, nextGold = 40;
@@ -599,11 +628,72 @@ function measure() {
   tankW = wide ? Math.max(200, p.left) : W;
   floorT = wide || document.body.classList.contains('zen') ? H - 40 : Math.max(H * .35, p.top - 10);
 }
+/* ---------- screen filter ---------- */
+// scene canvas (fewer, bigger dots) -> WebGL shader (sharpen, fewer colours with dithering, monitor lines) -> the visible tank.
+// Names and numbers are drawn afterwards, so they stay easy to read.
+let mainDPR = 1, dotN = 1, sceneC = null, sceneCtx = null, GLF = null;
+const filterNow = () => S.set.filter !== 'off' && FILTERS[S.set.filter] || null;
+function sizeFilter() {
+  const f = filterNow();
+  if (!f) { DPR = mainDPR; return; }
+  dotN = Math.max(1, Math.round((mini ? .5 : f.px) * mainDPR)); DPR = mainDPR / dotN; // dots are whole screen pixels, so they all have the same size; fish in the mini window are too small for big dots
+  if (!sceneC) { sceneC = document.createElement('canvas'); sceneCtx = sceneC.getContext('2d'); }
+  sceneC.width = Math.ceil(cv.width / dotN); sceneC.height = Math.ceil(cv.height / dotN);
+  sceneCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function makeGL() {
+  const c = document.createElement('canvas'), gl = c.getContext('webgl', {alpha:false, antialias:false, preserveDrawingBuffer:true});
+  if (!gl) return {bad:true};
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float;
+    varying vec2 v; uniform sampler2D t; uniform vec2 size; uniform float sharp, levels, scan;
+    float bayer(vec2 p) { // 4x4 ordered dither, the pattern old 256-colour games used
+      vec2 a = mod(p, 2.), b = mod(floor(p / 2.), 2.);
+      float lo = a.x * 2. + a.y * 3. - 4. * a.x * a.y, hi = b.x * 2. + b.y * 3. - 4. * b.x * b.y;
+      return (lo * 4. + hi + .5) / 16. - .5;
+    }
+    void main() {
+      vec2 dot_ = floor(v * size), c = (dot_ + .5) / size, px = 1. / size;
+      vec3 m = texture2D(t, c).rgb, n = texture2D(t, c + vec2(0., px.y)).rgb, s = texture2D(t, c - vec2(0., px.y)).rgb, e = texture2D(t, c + vec2(px.x, 0.)).rgb, w = texture2D(t, c - vec2(px.x, 0.)).rgb;
+      vec3 o = clamp(m + (m * 4. - n - s - e - w) * sharp, 0., 1.);
+      if (levels > 0.) o = floor(clamp(o + bayer(dot_) / levels, 0., 1.) * levels + .5) / levels;
+      if (scan > 0.) {
+        float row = fract(v.y * size.y); vec2 q = v - .5;
+        o *= mix(1.12, .72, smoothstep(.35, .65, row)); o *= 1. - dot(q, q) * .55; // dark lines and dim corners
+      }
+      gl_FragColor = vec4(o, 1.);
+    }`));
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return {bad:true};
+  gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  for (const [k, x] of [['MIN_FILTER', 'NEAREST'], ['MAG_FILTER', 'NEAREST'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[x]);
+  const G = {c, gl, u:Object.fromEntries(['size', 'sharp', 'levels', 'scan'].map(n => [n, gl.getUniformLocation(p, n)]))};
+  c.addEventListener('webglcontextlost', () => { GLF = null; }); // made again on the next frame
+  return G;
+}
+function startFilter() { if (filterNow() && sceneCtx) ctx = sceneCtx; }
+function endFilter() {
+  if (ctx === mainCtx) return;
+  const f = filterNow(); ctx = mainCtx; GLF = GLF || makeGL();
+  let out = sceneC; // without WebGL there are still the big dots
+  if (!GLF.bad) {
+    const {c, gl, u} = GLF, k = f.scan ? dotN : 1, w = sceneC.width * k, h = sceneC.height * k;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, sceneC);
+    gl.uniform2f(u.size, sceneC.width, sceneC.height); gl.uniform1f(u.sharp, f.sharp); gl.uniform1f(u.levels, f.levels); gl.uniform1f(u.scan, f.scan);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); out = c;
+  }
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(out, 0, 0, sceneC.width * dotN / mainDPR, sceneC.height * dotN / mainDPR); ctx.imageSmoothingEnabled = true;
+}
 function resize() {
-  DPR = Math.min(2, view().devicePixelRatio || 1);
+  mainDPR = Math.min(2, view().devicePixelRatio || 1);
   W = Math.max(80, view().innerWidth); H = Math.max(80, view().innerHeight);
-  cv.width = W * DPR; cv.height = H * DPR;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cv.width = W * mainDPR; cv.height = H * mainDPR;
+  mainCtx.setTransform(mainDPR, 0, 0, mainDPR, 0, 0);
+  sizeFilter(); // also sets DPR, the sharpness everything is drawn at
   dark = isDark();
   measure();
   if (!floorY) floorY = floorT;
@@ -1194,7 +1284,40 @@ function drawWater(t) {
   ctx.beginPath(); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, 7 + Math.sin(x * .025 + t * 1.2 * motion) * 3); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(0, 0, W, 6);
 }
+const groundPic = () => IMGS.ground?.[S.set.ground];
+function loadBall() {
+  const id = S.set.ball; IMGS.ball = IMGS.ball || {};
+  if (!BALLS[id] || id === 'drawn' || id in IMGS.ball) return;
+  IMGS.ball[id] = null; fetchPics([id], () => 'assets/balls/', IMGS.ball);
+}
+function loadGround() {
+  const id = S.set.ground; IMGS.ground = IMGS.ground || {};
+  if (!GROUNDS[id]?.base || id in IMGS.ground) return;
+  IMGS.ground[id] = null; fetchPics([id], () => 'assets/ground/', IMGS.ground);
+}
+let groundC = null, groundKey = '';
+// The whole ground is put together once per size and style, then drawn as one picture
+function groundStrip(im) {
+  const tw = Math.round(im.width * unit / 54), th = Math.round(im.height * unit / 54), water = pal().water[2], key = [im.src, tw, W, DPR, water, dark].join();
+  if (key === groundKey) return groundC;
+  const c = document.createElement('canvas'); c.width = Math.ceil(W * DPR); c.height = Math.ceil(th * DPR);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(DPR, DPR);
+  for (let i = 0, x = 0; x < W; i++, x += tw) { // every second piece is mirrored, so the edges always match
+    g.save(); if (i % 2) { g.translate(x + tw, 0); g.scale(-1, 1); } else g.translate(x, 0);
+    g.drawImage(im, 0, 0, tw + (i % 2 ? 0 : .6), th); g.restore();
+  }
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = dark ? .26 : .08; g.fillStyle = water; g.fillRect(0, 0, W, th); // a little water colour, so it sits in the tank
+  c.h = th; groundKey = key; return groundC = c;
+}
 function drawSand(t) {
+  const im = groundPic();
+  if (im) {
+    const c = groundStrip(im), y = floorY + (mini ? 26 : 44);
+    ctx.fillStyle = GROUNDS[S.set.ground].base; ctx.fillRect(0, y - 2, W, H);
+    ctx.globalAlpha = dark ? .26 : .08; ctx.fillStyle = pal().water[2]; ctx.fillRect(0, y - 2, W, H); ctx.globalAlpha = 1;
+    ctx.drawImage(c, 0, y - c.h, W, c.h);
+    return;
+  }
   const P = pal(), g = ctx.createLinearGradient(0, floorY - 10, 0, H);
   g.addColorStop(0, P.sand[0]); g.addColorStop(.25, P.sand[1]); g.addColorStop(1, P.sand[2]);
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H);
@@ -1214,9 +1337,10 @@ function blade(x, y, h, w, t, ph, sp, lean, c1, c2) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...L[0]);
   L.forEach(p => ctx.lineTo(...p)); Rr.reverse().forEach(p => ctx.lineTo(...p)); ctx.fill();
 }
+const rockOn = () => pic('rock') && !groundPic();
 const grassH = p => Math.min(p.h * floorY * 1.28, unit * 4.4);
 function drawPlants(t, kelp) {
-  if (kelp && pic('rock')) put(pic('rock'), at('rock', .76), floorY + 4, unit * 4.4); // behind everything
+  if (kelp && rockOn()) put(pic('rock'), at('rock', .76), floorY + 4, unit * 4.4); // behind everything
   for (const [pi, p] of scene.plants.entries()) {
     if (!!p.kelp !== kelp) continue;
     const names = ARTS[S.set.art]?.plants || [], im = pic(p.kelp ? 'kelp' : names[pi % names.length]);
@@ -1241,7 +1365,7 @@ const at = (k, def) => (S.pos[k] ?? def) * tankW;
 function items() {
   const u = unit, f = floorY + 12, out = [], add = (k, id, def, w, h, y = f, dx = 0) => out.push({k, id, x:at(k, def), cx:at(k, def) + dx, y, w, h});
   for (const id in PROPS) if (seen(id) && pic(id)) { const w = propW(id); add(id, id, PROPS[id].x, w, w * pic(id).height / pic(id).width); }
-  if (pic('rock')) add('rock', '', .76, u * 4.4, u * 2.6);
+  if (rockOn()) add('rock', '', .76, u * 4.4, u * 2.6);
   scene.plants.forEach((p, i) => add('plant' + i, p.kelp ? 'kelp' : '', p.x, u * (p.kelp ? 3.4 : 3.2), p.kelp ? p.h * floorY : grassH(p), f, p.kelp && pic('kelp') ? u * .55 : 0));
   if (seen('drift')) add('drift', 'drift', .62, u * 5.2, u * 3);
   if (seen('coral')) add('coral', 'coral', .9, u * 4.2, u * 3.8);
@@ -1550,6 +1674,7 @@ function drawNight(t, lv) {
   ctx.globalAlpha = 1;
 }
 function draw(t) {
+  startFilter();
   const bub = bubPic();
   if (lightNow < 0) lightNow = lightTarget();
   drawWater(t);
@@ -1562,17 +1687,16 @@ function draw(t) {
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tilt * Math.sign(s.face || 1));
     ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) DRAW[s.f.kind](ctx, s.p, s.f.o); ctx.restore();
   }
-  if (seen('ball') && ball.x) paintBall(ctx, ball.x, ball.y, ballR(), ball.a);
+  if (seen('ball') && ball.x) {
+    const im = IMGS.ball?.[S.set.ball], r = ballR();
+    if (im) { ctx.save(); ctx.translate(ball.x, ball.y); ctx.rotate(ball.a); ctx.drawImage(im, -r, -r, r * 2, r * 2); ctx.restore(); }
+    else paintBall(ctx, ball.x, ball.y, r, ball.a);
+  }
   for (const b of bubbles) ctx.drawImage(bub, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
   drawLilies(t);
   lightNow += (lightTarget() - lightNow) * .02; // lights fade slowly, like a real lamp timer
   drawNight(t, lightNow);
   drawSparks();
-  if (editing) { // outline everything that can be moved
-    ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
-    for (const o of items()) { ctx.strokeStyle = drag && drag.k === o.k ? '#ffb35c' : 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.roundRect(o.cx - o.w / 2, o.y - o.h, o.w, o.h, 10); ctx.stroke(); }
-    ctx.setLineDash([]);
-  } else drawTags();
   if (gold) {
     const r = gold.r * (1 + Math.sin(gold.ph * 3) * .05);
     const halo = ctx.createRadialGradient(gold.x, gold.y, r * .5, gold.x, gold.y, r * 2.2);
@@ -1584,6 +1708,12 @@ function draw(t) {
     ctx.strokeStyle = r.gold ? `rgba(255,200,100,${r.life})` : `rgba(255,255,255,${r.life * .8})`; ctx.lineWidth = 2;
     ctx.beginPath(); r.flat ? ctx.ellipse(r.x, r.y, r.r * 1.6, r.r * .35, 0, 0, 7) : ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
   }
+  endFilter();
+  if (editing) { // outline everything that can be moved
+    ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+    for (const o of items()) { ctx.strokeStyle = drag && drag.k === o.k ? '#ffb35c' : 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.roundRect(o.cx - o.w / 2, o.y - o.h, o.w, o.h, 10); ctx.stroke(); }
+    ctx.setLineDash([]);
+  } else drawTags();
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   for (const f of floats) {
     ctx.globalAlpha = Math.min(1, f.life * 1.6);
@@ -1664,9 +1794,13 @@ function render() {
       (next ? `<div class="hint">Next: own ${next.req} ${FISH.find(x => x.id === next.fish).pl.toLowerCase()} to unlock ${next.name.toLowerCase()}</div>` : '');
     refresh();
   } else if (tab === 'tank') {
-    const icon = d => pic(DECOR_PIC[d.id]) ? `<img src="${pic(DECOR_PIC[d.id]).src}" alt="">` : DRAWN[d.id] ? `<img src="${DRAWN[d.id]}" alt="">` : `<div class="orb o-green">${IC.leaf}</div>`;
+    const icon = d => d.id === 'ball' && BALLS[S.set.ball] && S.set.ball !== 'drawn' ? `<img id="ballIcon" src="assets/balls/${S.set.ball}.webp" alt="">` : pic(DECOR_PIC[d.id]) ? `<img src="${pic(DECOR_PIC[d.id]).src}" alt="">` : DRAWN[d.id] ? `<img src="${DRAWN[d.id]}" alt="">` : `<div class="orb o-green">${IC.leaf}</div>`;
     const mine = DECOR.filter(d => hasD(d.id));
-    L.innerHTML = DECOR.map((d, i) => {
+    const grounds = `<div class="card"><h3>Ground: <span id="gName">${(GROUNDS[S.set.ground] || GROUNDS.plain).name}</span></h3><div class="grounds">${Object.entries(GROUNDS).map(([id, g]) =>
+      `<button data-g="${id}" class="${S.set.ground === id ? 'on' : ''}" title="${g.name}" aria-label="${g.name}">${g.base ? `<img src="assets/ground/${id}.webp" alt="" loading="lazy">` : '<i></i>'}</button>`).join('')}</div></div>`;
+    const balls = !hasD('ball') ? '' : `<div class="card"><h3>Beach ball: <span id="bName">${BALLS[S.set.ball] || BALLS.drawn}</span></h3><div class="balls">${Object.entries(BALLS).map(([id, n]) =>
+      `<button data-ball="${id}" class="${S.set.ball === id ? 'on' : ''}" title="${n}" aria-label="${n} ball"><img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt=""></button>`).join('')}</div></div>`;
+    L.innerHTML = grounds + balls + DECOR.map((d, i) => {
       const owned = hasD(d.id), show = owned || i === 0 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
       if (!show || owned) return '';
       return `<div class="row">${icon(d)}<div><h3>${d.name}</h3><p>${d.desc}</p></div><button class="btn" data-d="${d.id}" data-c="${d.cost}"><i>${fmt(d.cost)}</i></button></div>`;
@@ -1696,6 +1830,9 @@ function render() {
       <div class="card"><h3>Fish and decoration art</h3>
         <label class="sl">Art<select id="artT">${Object.entries(ARTS).reverse().map(([v, a]) => `<option value="${v}" ${s.art === v ? 'selected' : ''}>${a.name}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">Retro look has detailed, glossy fish, plants and stones, like an old aquarium screensaver. Classic art is the simple drawn look.</p></div>
+      <div class="card"><h3>Screen filter</h3>
+        <label class="sl">Filter<select id="filterT">${Object.entries(FILTERS).map(([v, f]) => `<option value="${v}" ${s.filter === v ? 'selected' : ''}>${f.name}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Crisp edges sharpens everything. Old screensaver has chunky dots and few colours, like a 90s computer. Old monitor adds screen lines.</p></div>
       <div class="card"><h3>Tank lights</h3>
         <label class="sl">Lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">At night the tank goes dark and the plankton, jellies and glow orb shine. Auto is day from 7:00, evening from 18:00 and night from 21:00. The lamp button switches quickly.</p></div>
@@ -1739,6 +1876,13 @@ L.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   audioInit();
   if (b.dataset.p) { sClick(); openSpecies(FISH.find(f => f.id === b.dataset.p)); return; }
+  if (b.dataset.ball) {
+    S.set.ball = b.dataset.ball; loadBall(); sBoing(); save(); render(); return;
+  }
+  if (b.dataset.g) {
+    S.set.ground = b.dataset.g; loadGround(); sClick(); save();
+    L.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); $('gName').textContent = GROUNDS[S.set.ground].name; return;
+  }
   if (b.dataset.tg) { // show or hide a decoration, or its sound
     const [what, id] = b.dataset.tg.split(':'), m = S[what]; m[id] = !m[id];
     if (what === 'quiet' && !m[id] && A.ctx) playLayer(id); else sClick();
@@ -1775,7 +1919,7 @@ L.addEventListener('click', e => {
     navigator.clipboard?.writeText(code).then(() => toast('Save code copied'), () => toast('Select the code above and copy it'));
   } else if (b.id === 'bLoad') {
     try { const o = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim())))); if (!o.fish) throw 0;
-      ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { load(o); S.last = Date.now(); applyStyle(); loadArt(); makeIcons(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
+      ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { load(o); S.last = Date.now(); applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); resize(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
     } catch (err) { toast("That code doesn't look like a Bubble lagoon save"); }
   } else if (b.id === 'bReset') {
     ask('Start over?', 'This empties the tank and removes your pearls too. It cannot be undone.', 'Start over', () => { const set = S.set; S = fresh(); S.set = set; sprites = []; buildScene(); syncSprites(); render(); save(); });
@@ -1793,6 +1937,7 @@ L.addEventListener('change', e => {
   if (e.target.id === 'capT') { S.set.cap = +e.target.value; syncSprites(true); save(); }
   if (e.target.id === 'lightT') { S.set.light = e.target.value; save(); }
   if (e.target.id === 'artT') { S.set.art = e.target.value; S.set.artChosen = true; loadArt(); makeIcons(); sClick(); save(); }
+  if (e.target.id === 'filterT') { S.set.filter = e.target.value; resize(); sClick(); save(); }
   if (e.target.id === 'styleT') { S.set.style = e.target.value; S.set.styleChosen = true; applyStyle(); sClick(); save(); }
 });
 SUB.addEventListener('click', e => {
@@ -1942,7 +2087,7 @@ function start(d) {
     $('away').hidden = false;
     $('away').textContent = `While you were away${h || m ? ` (${h ? h + 'h ' : ''}${m}m)` : ''}, your fish made ${fmt(got)} drops.`;
   }
-  applyStyle(); loadArt(); makeIcons(); makeDrawn(); resize(); syncSprites(); soundIcon(); render(); hud();
+  applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); makeDrawn(); resize(); syncSprites(); soundIcon(); render(); hud();
   startLoop();
   window.claude?.hot?.snapshot?.(() => S);
 }
