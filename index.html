@@ -256,7 +256,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 37; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 38; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1172,8 +1172,8 @@ function age(b) {
   if (m < 120) return '1 hour old'; if (m < 1440) return Math.floor(m / 60) + ' hours old';
   return m < 2880 ? '1 day old' : Math.floor(m / 1440) + ' days old';
 }
-// The favourite is 25% bigger than its friends, and every pet lets it grow a bit more, up to 50% after 50 pets. Big animals grow less, or a whale would fill the tank
-const FAV_PETS = 50, favGrow = s => s.pet && s.pet.k === S.fav ? 1 + (.25 + .25 * Math.min(1, (s.pet.l || 0) / FAV_PETS)) * Math.min(1, 1.4 / s.f.size) : 1;
+// The favourite is 30% bigger than its friends, and every pet lets it grow a bit more, up to 50% after 50 pets. Big animals grow less, or a whale would fill the tank
+const FAV_PETS = 50, favGrow = s => s.pet && s.pet.k === S.fav ? 1 + (.3 + .2 * Math.min(1, (s.pet.l || 0) / FAV_PETS)) * Math.min(1, 1.4 / s.f.size) : 1;
 let tagged = null, tagT = 0, tagBox = null;
 function petFish(s) { // tapped: show its name, and it likes that
   tagged = s; tagT = 5;
