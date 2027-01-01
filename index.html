@@ -238,7 +238,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 19; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 20; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -614,7 +614,7 @@ function startMusic() {
 /* ===================== CANVAS / SCENE ===================== */
 const cv = $('tank'), mainCtx = cv.getContext('2d');
 let ctx = mainCtx; // with a screen filter on, the scene is first drawn somewhere else (see startFilter)
-let W = 0, H = 0, DPR = 1, floorY = 0, floorT = 0, tankW = 0, unit = 30, dark = false;
+let W = 0, H = 0, DPR = 1, floorY = 0, floorT = 0, tankW = 0, tankT = 0, tankN = 0, unit = 30, dark = false;
 const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? .35 : 1;
 let sprites = [], bubbles = [], foods = [], floats = [], rings = [], specks = [], gold = null, nextGold = 40;
 let scene = {};
@@ -638,11 +638,12 @@ function applyStyle() {
 // The tank is drawn in the page, or in the small always-on-top window (mini)
 let mini = null;
 const view = () => mini || window;
+// tankT = the width the tank should have, tankW = the width now (it glides there), tankN = the width next to the menu
 function measure() {
-  if (mini) { tankW = W; floorT = H - 22; return; }
-  const p = $('panel').getBoundingClientRect(), wide = innerWidth >= 900;
-  tankW = wide ? Math.max(200, p.left) : W;
-  floorT = wide || document.body.classList.contains('zen') ? H - 40 : Math.max(H * .35, p.top - 10);
+  if (mini) { tankT = tankN = W; floorT = H - 22; return; }
+  const p = $('panel').getBoundingClientRect(), wide = innerWidth >= 900, zen = document.body.classList.contains('zen');
+  tankN = wide ? Math.max(200, p.left) : W; tankT = zen ? W : tankN; // in Zen mode the menu is gone, so the tank fills the whole screen
+  floorT = wide || zen ? H - 40 : Math.max(H * .35, p.top - 10);
 }
 /* ---------- screen filter ---------- */
 // scene canvas (fewer, bigger dots) -> WebGL shader (sharpen, fewer colours with dithering, monitor lines) -> the visible tank.
@@ -711,9 +712,9 @@ function resize() {
   mainCtx.setTransform(mainDPR, 0, 0, mainDPR, 0, 0);
   sizeFilter(); // also sets DPR, the sharpness everything is drawn at
   dark = isDark();
-  measure();
+  measure(); tankW = tankT;
   if (!floorY) floorY = floorT;
-  unit = Math.max(mini ? 15 : 24, Math.min(56, Math.min(tankW, floorT) / 11));
+  unit = Math.max(mini ? 15 : 24, Math.min(56, Math.min(tankN, floorT) / 11));
   buildScene();
   specks = Array.from({length:40}, () => ({x:R(0, W), y:R(0, H), r:R(.6, 2), v:R(2, 8), p:R(0, 6)}));
 }
@@ -1233,6 +1234,11 @@ cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', le
 let streamT = 0, last = 0;
 function update(dt) {
   floorY += (floorT - floorY) * Math.min(1, dt * 4);
+  if (tankW !== tankT) { // the menu opened or closed: everything moves along, so nothing jumps
+    const was = tankW; tankW = Math.abs(tankT - tankW) < .5 ? tankT : tankW + (tankT - tankW) * Math.min(1, dt * 2.5);
+    const k = tankW / was;
+    for (const list of [sprites, bubbles, foods, rings, sparks, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= k; if (o.tx) o.tx *= k; }
+  }
   updateBall(dt);
   updateSprites(dt);
   tagT -= dt;
