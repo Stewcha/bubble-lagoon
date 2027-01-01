@@ -60,7 +60,7 @@ body.collapsed #list,body.collapsed #sub{display:none}
 #sub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 4px;font-size:14px;font-weight:700;color:var(--sub);flex-wrap:wrap}
 .seg{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(0,90,160,.12)}
 .seg button{appearance:none;border:0;border-radius:99px;min-width:46px;min-height:34px;font:800 14px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;cursor:pointer}
-.seg.wide{flex:1}.seg.wide button{flex:1;min-height:38px}
+.seg.wide{flex:1 1 100%}.seg button{position:relative}.seg b{position:absolute;top:5px;right:10px;width:9px;height:9px;border-radius:50%;background:#ff8a1e;box-shadow:0 0 6px #ff8a1e;display:none}.seg .dot b{display:block}.seg.wide button{flex:1;min-height:38px}
 .sl.main{font-size:17px;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--rowE)}
 .seg button.on{background:#fff;color:var(--a3);box-shadow:0 1px 4px rgba(0,60,120,.25)}
 /* Glossy Aero scrollbars in the style's accent colours. Chrome ignores ::-webkit-scrollbar when
@@ -291,7 +291,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.53'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.54'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -2958,11 +2958,13 @@ function numberTable() { // what K, M, B ... mean. The one your drops are at now
 }
 const times = n => n + (n === 1 ? ' time' : ' times');
 const PAGES = {sea:'Pearls', book:'Book', sound:'Sound', look:'Look', save:'Save'}; let page = 'sea'; // the pages inside the Lagoon tab
+const TANK_PAGES = {items:'Decorations', look:'Appearance'}; let tankPage = 'items'; // and inside the Tank tab: things with a bonus, and things that only change how it looks
+const pageBar = (pages, now) => `<div class="seg wide">${Object.entries(pages).map(([k, n]) => `<button data-pg="${k}" class="${now === k ? 'on' : ''}" aria-pressed="${now === k}">${n}<b></b></button>`).join('')}</div>`;
 function renderSub() {
   if (tab === 'fish') SUB.innerHTML = `<span>Buy</span><div class="seg">${[1, 10, 'max'].map(m => `<button data-m="${m}" class="${buyMode == m ? 'on' : ''}">${m === 'max' ? 'Max' : '×' + m}</button>`).join('')}</div>`;
   else if (tab === 'ups') SUB.innerHTML = `<span>${S.ups.length} of ${UPS.length} upgrades owned</span>`;
-  else if (tab === 'tank') SUB.innerHTML = `<span>${editing ? 'Drag to move' : `Bonus on everything: +${DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0)}%`}</span><div class="moveB"><button class="chip ${editing ? 'on' : ''}" data-e="move">${editing ? 'Done' : 'Move things'}</button>${editing ? '<button class="chip" data-e="shuffle">Shuffle</button><button class="chip" data-e="reset">Put back</button>' : ''}</div>`;
-  else SUB.innerHTML = `<div class="seg wide">${Object.entries(PAGES).map(([k, n]) => `<button data-pg="${k}" class="${page === k ? 'on' : ''}" aria-pressed="${page === k}">${n}</button>`).join('')}</div>`;
+  else if (tab === 'tank') SUB.innerHTML = pageBar(TANK_PAGES, tankPage) + `<span>${editing ? 'Drag to move' : `Bonus on everything: +${DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0)}%`}</span><div class="moveB"><button class="chip ${editing ? 'on' : ''}" data-e="move">${editing ? 'Done' : 'Move things'}</button>${editing ? '<button class="chip" data-e="shuffle">Shuffle</button><button class="chip" data-e="reset">Put back</button>' : ''}</div>`;
+  else SUB.innerHTML = pageBar(PAGES, page);
 }
 function render() {
   renderSub();
@@ -2999,13 +3001,13 @@ function render() {
       return `<button data-look="${kind}:${id}" ${mine ? '' : `data-c="${o.cost}"`} class="${S.set[kind] === id ? 'on' : ''} ${mine ? '' : 'lock'}" title="${o.name}" aria-label="${o.name}${mine ? '' : ', costs ' + fmt(o.cost)}">${img(id, o)}${mine ? '' : `<em>${fmt(o.cost)}</em>`}</button>`;
     }).join('');
     const grounds = `<div class="card"><h3>Ground: ${(GROUNDS[S.set.ground] || GROUNDS.plain).name}</h3><div class="grounds">${look('ground', GROUNDS, (id, g) => g.base ? `<img src="assets/ground/${id}.webp" alt="" loading="lazy">` : '<i></i>')}</div></div>`;
-    const balls = !hasD('ball') ? '' : `<div class="card"><h3>Beach ball: ${(BALLS[S.set.ball] || BALLS.drawn).name}</h3><div class="balls">${look('ball', BALLS, id => `<img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt="">`)}</div></div>`;
+    const balls = !hasD('ball') ? `<div class="card"><div class="row" style="background:none;border:0;padding:0"><img src="assets/balls/rainbow.webp" alt=""><div><h3>Beach balls</h3><p>Get the beach ball in Decorations first, then choose from ${Object.keys(BALLS).length} looks here.</p></div><button class="btn aqua" data-go="items"><i>Go there</i></button></div></div>` : `<div class="card"><h3>Beach ball: ${(BALLS[S.set.ball] || BALLS.drawn).name}</h3><div class="balls">${look('ball', BALLS, id => `<img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt="">`)}</div></div>`;
     const n = stones(), st = pic('airstone')?.src;
     const air = `<div class="card"><div class="row" style="background:none;border:0;padding:0">${icon(DECOR[0])}<div><h3>Air stones: ${n} of ${STONE_COST.length}</h3><p>${n < STONE_COST.length ? 'One more stream of bubbles to pop, and a fuller bubbling sound' : 'All stones are bubbling'}</p></div>${n < STONE_COST.length ? `<button class="btn" data-air="1" data-c="${STONE_COST[n]}"><i>${fmt(STONE_COST[n])}</i></button>` : ''}</div>
       <div class="stones">${STONE_COST.map((_, i) => { const on = i < n && !S.stoneOff.includes(i); return `<button data-stone="${i}" class="${on ? 'on' : i < n ? 'off' : ''}" ${i < n ? '' : 'disabled'} aria-pressed="${on}" aria-label="Air stone ${i + 1}" title="${i < n ? (on ? 'Switch off' : 'Switch on') : 'Not bought yet'}">${st ? `<img src="${st}" alt="">` : '<i></i>'}</button>`; }).join('')}</div>
       <p style="margin-top:6px">Tap a stone to switch it on or off.</p></div>`;
     const backs = `<div class="card"><h3>Background: ${BACKS[S.set.back].name}</h3><div class="grounds backs">${look('back', BACKS, id => id === 'none' ? '' : `<img src="${DRAWN[id]}" alt="">`)}</div>${S.set.back === 'volcano' ? `<div class="row" style="background:none;border:0;padding:8px 0 0;grid-template-columns:1fr auto"><p>It sleeps most of the time. Now and then it wakes up and rumbles.</p><button class="tgl ${S.quiet.volcano ? '' : 'on'}" data-tg="quiet:volcano" aria-pressed="${!S.quiet.volcano}" aria-label="Sound of the volcano" title="Sound">${S.quiet.volcano ? IC.off : IC.on}</button></div>` : ''}</div>`;
-    L.innerHTML = air + grounds + backs + balls + DECOR.map((d, i) => {
+    L.innerHTML = tankPage === 'look' ? air + grounds + backs + balls : DECOR.map((d, i) => {
       if (d.id === 'air') return ''; // has its own card
       const owned = hasD(d.id), show = owned || i < 2 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
       if (!show || owned) return '';
@@ -3086,9 +3088,11 @@ function refresh() {
 }
 function dots() {
   if (tab === 'lagoon' && pendingPearls() > 0) S.sawSea = true; // pearls are almost always waiting, so this dot is only a hint for the very first time
+  const newItem = DECOR.some(d => d.id !== 'air' && !hasD(d.id) && S.drops >= d.cost), newStone = S.drops >= STONE_COST[stones()];
+  if (tab === 'tank') for (const [k, on] of [['items', newItem], ['look', newStone]]) SUB.querySelector(`[data-pg=${k}]`)?.classList.toggle('dot', on && tankPage !== k);
   const can = {
     ups:UPS.some(u => !hasU(u.id) && S.drops >= u.cost && (u.fish ? (S.fish[u.fish] || 0) >= u.req : true)),
-    tank:DECOR.some(d => !hasD(d.id) && S.drops >= d.cost) || S.drops >= STONE_COST[stones()],
+    tank:newItem || newStone,
     lagoon:!S.sawSea && !S.pearls && pendingPearls() > 0,
   };
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('dot', !!can[t.dataset.t] && t.dataset.t !== tab));
@@ -3098,7 +3102,7 @@ const saveCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 L.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   audioInit();
-  if (b.dataset.go) { sClick(); page = b.dataset.go; render(); L.scrollTop = 0; return; }
+  if (b.dataset.go) { sClick(); if (tab === 'tank') tankPage = b.dataset.go; else page = b.dataset.go; render(); L.scrollTop = 0; return; }
   if (b.dataset.bs) { sClick(); bookF = b.dataset.bs; render(); return; }
   if (b.dataset.bc != null) { sClick(); tapBook(FISH.find(f => f.id === bookF), b.dataset.bc); return; }
   if (b.dataset.p) { sClick(); openSpecies(FISH.find(f => f.id === b.dataset.p)); return; }
@@ -3189,7 +3193,7 @@ L.addEventListener('change', e => {
   if (e.target.id === 'styleT') { S.set.style = e.target.value; S.set.styleChosen = true; applyStyle(); sClick(); save(); }
 });
 SUB.addEventListener('click', e => {
-  const pg = e.target.closest('[data-pg]')?.dataset.pg; if (pg) { audioInit(); page = pg; sClick(); render(); L.scrollTop = 0; return; }
+  const pg = e.target.closest('[data-pg]')?.dataset.pg; if (pg) { audioInit(); if (tab === 'tank') tankPage = pg; else page = pg; sClick(); render(); L.scrollTop = 0; return; }
   const m = e.target.closest('[data-e]')?.dataset.e;
   if (m === 'move') { if (mini) { toast('Bring the tank back first'); return; } editing = !editing; drag = null; sClick(); if (editing) toast('Drag things left or right. Tap one to change its size or layer.'); save(); renderSub(); return; }
   if (m === 'shuffle') { shuffleTank(); if (A.ctx) sBuy(); save(); return; }
