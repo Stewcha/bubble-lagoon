@@ -178,6 +178,8 @@ body.mini #miniNote{display:flex}
 .petPic img,.petPic canvas{width:150px;height:100px;object-fit:contain}
 .paints{display:grid;grid-template-columns:repeat(6,38px);gap:8px;justify-content:center;margin:0 0 14px}
 .paints button{width:38px;height:38px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.85),rgba(255,255,255,0) 42%),var(--c,var(--row));display:grid;place-items:center;cursor:pointer}
+#dyeT{margin:0 0 12px}#dyeT:empty{display:none}
+.paints .lock{opacity:.38}.paints .lock::after{content:"";width:16px;height:16px;background:#fff;-webkit-mask:var(--lk) center/contain no-repeat;mask:var(--lk) center/contain no-repeat;--lk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V8a6 6 0 0 1 12 0v2h1v11H5V10zm3 0h6V8a3 3 0 0 0-6 0z'/%3E%3C/svg%3E")}.paints .lock[data-c=white]::after{background:#1b2c4a}
 .paints img{width:28px;height:20px;object-fit:contain}.paints .on{border-color:#fff;box-shadow:0 0 0 3px #ff9a3c}.paints button:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
 #petN{width:100%;box-sizing:border-box;margin:6px 0 8px;padding:9px;text-align:center;font:900 22px Nunito,"Segoe UI",sans-serif;color:var(--ink);background:var(--row);border:1px solid var(--edge);border-radius:14px;user-select:text;-webkit-user-select:text}
 .petList{display:grid;gap:6px;max-height:46vh;overflow:auto;margin-bottom:14px}
@@ -270,7 +272,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 45; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 46; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -310,6 +312,12 @@ const UPS = [
   {id:'t4', name:'Spring water', desc:'Taps also give 4% of your drops per second', cost:3e6, share:.04, ic:'drop', col:'aqua'},
   {id:'g2', name:'Golden hour', desc:'Bubble rush lasts twice as long', cost:8e6, rush:2, ic:'star', col:'orange'},
   {id:'t5', name:'Bubble storm', desc:'Taps also give 6% of your drops per second', cost:4e8, share:.06, ic:'drop', col:'aqua'},
+  // dye = colours for the favourite fish. Bought once, they stay after a release to the sea
+  {id:'dye1', name:'Sunset dyes', desc:'Red, orange and yellow for your favourite fish', cost:2000, dye:['red', 'orange', 'yellow']},
+  {id:'dye2', name:'Lagoon dyes', desc:'Green, turquoise and blue for your favourite fish', cost:5e4, dye:['green', 'sea', 'blue']},
+  {id:'dye3', name:'Flower dyes', desc:'Purple and pink for your favourite fish', cost:1.2e6, dye:['purple', 'pink']},
+  {id:'dye4', name:'Moonlight dyes', desc:'Pearl white and midnight for your favourite fish', cost:6e7, dye:['white', 'black']},
+  {id:'dye5', name:'Rainbow dye', desc:'All colours at once for your favourite fish', cost:4e9, dye:['rainbow']},
 ];
 FISH.forEach(f => TIERS.forEach((t, i) => UPS.push({id:f.id + i, fish:f.id, req:t.req, name:t.n + ' for ' + f.pl.toLowerCase(), desc:f.pl + ' make twice as many drops', cost:f.base * t.m})));
 UPS.sort((a, b) => a.cost - b.cost);
@@ -950,6 +958,7 @@ function bake(f, im, slot = f.id) {
   return baked[slot] = {key, c:out, fw, fh, k:fw / w, r:fh / fw};
 }
 /* ---------- the favourite's own colour ---------- */
+const dyeFor = c => UPS.find(u => u.dye && u.dye.includes(c)); // the upgrade that brings this colour
 const paintOf = p => p && p.k === S.fav && Object.hasOwn(PAINT, p.c || '') ? PAINT[p.c] : null; // only the favourite wears its colour
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function paintMix(g, src, q, w, h) { // quick way with blend modes, fast enough for every frame
@@ -2578,7 +2587,7 @@ function render() {
     const next = UPS.find(u => !hasU(u.id) && !avail.includes(u) && u.fish && (S.fish[u.fish] || 0) > 0);
     const row = (u, got) => {
       const f = u.fish && FISH.find(x => x.id === u.fish);
-      const icon = f ? `<img src="${ICONS[f.id]}" alt="">` : `<div class="orb o-${u.col}">${IC[u.ic]}</div>`;
+      const icon = f ? `<img src="${ICONS[f.id]}" alt="">` : u.dye ? `<div class="orb" style="background:${u.dye[1] ? `conic-gradient(${u.dye.map((c, i) => `${PAINT[c].css} ${i * 360 / u.dye.length}deg ${(i + 1) * 360 / u.dye.length}deg`).join()})` : PAINT[u.dye[0]].css}">${IC.drop}</div>` : `<div class="orb o-${u.col}">${IC[u.ic]}</div>`;
       return `<div class="row${got ? ' got' : ''}">${icon}<div><h3>${u.name}</h3><p>${u.desc}</p></div>${got ? '<span aria-label="Owned">✓</span>' : `<button class="btn" data-u="${u.id}" data-c="${u.cost}"><i>${fmt(u.cost)}</i></button>`}</div>`;
     };
     const got = S.ups.map(id => UPS.find(u => u.id === id)).filter(Boolean).reverse(); // newest first
@@ -2734,8 +2743,8 @@ L.addEventListener('click', e => {
   } else if (b.id === 'bPrestige') {
     const p = pendingPearls();
     const fp = S.fav && findPet(S.fav);
-    ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''}`, 'Release', () => {
-      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, quiet:S.quiet, looks:S.looks};
+    ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''} Fish dyes stay yours.`, 'Release', () => {
+      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => UPS.find(u => u.id === id)?.dye)};
       S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
       toast(`You now have ${S.pearls} pearls`, 1);
     });
@@ -2891,7 +2900,7 @@ function openPet(f, p) {
   if (!p) return;
   petNow = {f, p}; const fav = S.fav === p.k;
   $('petB').innerHTML = `<div class="petPic">${petImg(f)}</div><input id="petN" maxlength="16" aria-label="Name of this fish"><p>${f.name} · ${age(p.b)}<br>♥ ${p.l || 0} ${p.l === 1 ? 'pet' : 'pets'} from you</p>
-    ${fav ? `<div class="paints" role="group" aria-label="Colour">${['', ...Object.keys(PAINT)].map(c => { const on = (paintOf(p) ? p.c : '') === c, n = c ? PAINT[c].name : 'Natural colour'; return `<button data-c="${c}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${n}" title="${n}" ${c ? `style="--c:${PAINT[c].css}"` : ''}>${c ? '' : petImg(f)}</button>`; }).join('')}</div>` : ''}
+    ${fav ? `<div class="paints" role="group" aria-label="Colour">${['', ...Object.keys(PAINT)].map(c => { const on = (paintOf(p) ? p.c : '') === c, open = on || !c || hasU(dyeFor(c).id), n = c ? PAINT[c].name + (open ? '' : ' (locked)') : 'Natural colour'; return `<button data-c="${c}" class="${on ? 'on' : ''}${open ? '' : ' lock'}" aria-pressed="${on}" aria-label="${n}" title="${n}" ${c ? `style="--c:${PAINT[c].css}"` : ''}>${c ? '' : petImg(f)}</button>`; }).join('')}</div><p class="small" id="dyeT" role="status">${Object.keys(PAINT).every(c => hasU(dyeFor(c).id)) ? '' : 'Dyes are in the Upgrades tab. They stay yours forever.'}</p>` : ''}
     <div class="btns"><button class="btn ${fav ? 'orange' : 'aqua'}" data-a="fav">${fav ? '♥ Your favourite' : 'Make favourite'}</button><button class="btn aqua" data-a="close">Done</button></div>
     <p class="small">${fav ? ((p.l || 0) < FAV_PETS ? `It grows a little every time you pet it: ${p.l || 0} of ${FAV_PETS}.` : 'Fully grown, thanks to all your love!') : 'Your favourite gets a colour you choose, is bigger than the others and grows when you pet it.'} It always wears its name, the eel leaves it alone, and it comes back to you after a release to the sea.</p>`;
   $('petN').value = p.n; petPicture(f, p); $('petM').classList.add('on');
@@ -2906,7 +2915,9 @@ function openSpecies(f) {
 $('petM').addEventListener('click', e => {
   const cb = e.target.closest('[data-c]');
   if (cb && petNow) {
-    const {f, p} = petNow, c = cb.dataset.c; if (c) p.c = c; else delete p.c;
+    const {f, p} = petNow, c = cb.dataset.c;
+    if (cb.classList.contains('lock')) { const u = dyeFor(c); sClick(); $('dyeT').textContent = `${PAINT[c].name} comes with "${u.name}" in the Upgrades tab, for ${fmt(u.cost)} drops.`; return; }
+    if (c) p.c = c; else delete p.c;
     const s = sprites.find(s => s.pet === p); if (s) hearts(s, 3);
     sClick(); openPet(f, p); $('petB').querySelector(`[data-c="${c}"]`).focus({preventScroll:true}); save(); return;
   }
