@@ -249,7 +249,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 29; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 30; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1821,13 +1821,41 @@ function updateEel(dt) {
   }
   const e = eel, was = e.x; e.x += dt / e.t; e.zap = Math.max(0, e.zap - dt);
   for (const z of e.zaps) if (was < z && e.x >= z) zapEel();
-  if (e.x > 1) { eel = null; eelT = R(50, 110); }
+  if (e.hunt) huntEel(dt);
+  if (e.x > 1) { eel = null; eelT = R(50, 110); if (e.hunt) endHunt(e); }
+}
+// The summoned eel: bigger, swims through the middle, and takes a few of the fish it touches. Each one pays back exactly what
+// it would cost to buy again. That goes only to S.drops, not to S.total or S.all, so nobody can farm pearls with it.
+const EEL_MIN = 8; // the button shows from this many fish on
+const fishCount = () => FISH.reduce((a, f) => a + (S.fish[f.id] || 0), 0);
+// safe: the favourite, fish the player named, and the last one of a kind
+const eelSafe = s => (S.fish[s.f.id] || 0) < 2 || (s.pet && (s.pet.k === S.fav || !NAMES.includes(s.pet.n)));
+function callEel() {
+  eel = {x:0, dir:Math.random() < .5 ? 1 : -1, z:1.7, y:R(.38, .62), p:R(0, 6), t:12, zap:0, zaps:[.12], hunt:1, left:Math.floor(R(3, 7)), wait:0, got:{}, back:0};
+}
+function huntEel(dt) {
+  const e = eel; e.wait -= dt; if (e.wait > 0 || e.left <= 0) return;
+  const b = eelBody(tNow), s = sprites.find(s => { const [hw, hh] = half(s); return s.x > 0 && s.x < tankW && !eelSafe(s) && b.some(([x, y, r]) => Math.abs(x - s.x) < hw * .6 + r && Math.abs(y - s.y) < hh * .6 + r); });
+  if (!s) return;
+  const f = s.f, list = S.pets[f.id] || [], i = list.indexOf(s.pet);
+  S.fish[f.id]--; const back = fishCost(f); S.drops += back; // the price of the one just lost
+  if (i >= 0) list.splice(i, 1);
+  if (petNow && petNow.p === s.pet) closePet();
+  sprites.splice(sprites.indexOf(s), 1);
+  e.left--; e.wait = .45; e.back += back; e.got[f.id] = (e.got[f.id] || 0) + 1;
+  for (let k = 0; k < 14; k++) { spark(s.x + R(-1, 1) * s.s * .6, s.y + R(-.6, .6) * s.s, 185, R(.5, 1.2)); if (k % 2) bubbles.push({x:s.x + R(-.5, .5) * s.s, y:s.y, r:R(2, 6), vy:R(40, 90), ph:R(0, 6), tiny:1}); }
+  floatText(s.x, s.y, '+' + fmt(back), 1); zapEel(); syncSprites(true); save();
+}
+function endHunt(e) {
+  const got = FISH.filter(f => e.got[f.id]).map(f => e.got[f.id] + ' ' + (e.got[f.id] > 1 ? f.pl : f.name).toLowerCase());
+  toast(got.length ? `The eel took ${got.join(', ')}. You got ${fmt(e.back)} drops back.` : 'The eel swam by and touched nobody.');
+  if (tab === 'fish') render();
 }
 function zapEel() { eel.zap = .7; sZap(); }
 // The points of its body from nose to tail: [x, y, half thickness]. The wave runs back along the body
 function eelBody(t) {
-  const e = eel, L = eelLen(), w = tankW + L * 2, nose = e.dir > 0 ? -L * .5 + e.x * w : tankW + L * .5 - e.x * w, y0 = floorY - unit * e.up + Math.sin(t * .5 * motion + e.p) * unit * .25, pts = [];
-  for (let i = 0; i < EEL_N; i++) { const k = i / (EEL_N - 1); pts.push([nose - e.dir * k * L, y0 + Math.sin(k * 8 - t * 5 * motion + e.p) * unit * (.07 + k * .24), unit * .17 * (k < .12 ? .62 + k * 3.2 : 1 - ((k - .12) / .88) ** 1.7 * .88)]); }
+  const e = eel, z = e.z || 1, L = eelLen() * z, w = tankW + L * 2, nose = e.dir > 0 ? -L * .5 + e.x * w : tankW + L * .5 - e.x * w, y0 = e.hunt ? floorY * (e.y + Math.sin(e.x * 11 + e.p) * .2) : floorY - unit * e.up + Math.sin(t * .5 * motion + e.p) * unit * .25, pts = [];
+  for (let i = 0; i < EEL_N; i++) { const k = i / (EEL_N - 1); pts.push([nose - e.dir * k * L, y0 + Math.sin(k * 8 - t * 5 * motion + e.p) * unit * z * (.07 + k * .24), unit * z * .17 * (k < .12 ? .62 + k * 3.2 : 1 - ((k - .12) / .88) ** 1.7 * .88)]); }
   return pts;
 }
 function drawEel(t, lv = 0) { // lv > 0 = the light pass at night
@@ -2204,7 +2232,7 @@ function render() {
       if (!known) return `<div class="row lock"><img src="${ICONS[f.id]}" alt=""><div><h3>Something is swimming nearby</h3><p>Collect ${fmt(f.base * .6)} drops in total to meet it</p></div><span></span></div>`;
       const each = f.rate * fishMult(f.id) * globalMult();
       return `<div class="row"><img src="${ICONS[f.id]}" alt=""><div><h3>${f.name}${n ? `<span class="cnt">${n}</span><button class="chip" data-p="${f.id}">Names</button>` : ''}</h3><p>${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
-    }).join('');
+    }).join('') + (fishCount() < EEL_MIN ? '' : `<div class="row"><div class="orb o-aqua"><svg viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h5.500L9.500 22 19 9.500h-6z"/></svg></div><div><h3>Summon the eel</h3><p>A light reset: it takes 3 to 6 of the fish it touches, and you get their drops back</p></div><button class="btn aqua" data-eel="1"><i>Call</i></button></div>`);
     refresh();
   } else if (tab === 'ups') {
     const avail = UPS.filter(u => !hasU(u.id) && (u.fish ? (S.fish[u.fish] || 0) >= u.req : S.all >= u.cost * .3));
@@ -2320,6 +2348,12 @@ L.addEventListener('click', e => {
     const [what, id] = b.dataset.tg.split(':'), m = S[what]; m[id] = !m[id];
     if (what === 'quiet' && !m[id] && A.ctx) playLayer(id); else sClick();
     buildScene(); render(); save(); return;
+  }
+  if (b.dataset.eel) {
+    if (eel?.hunt) { toast('The eel is already here'); return; }
+    sClick();
+    ask('Summon the eel?', 'A big electric eel swims through the tank and takes up to 6 of the fish it touches. You get back the drops they cost. Your favourite, fish you named yourself and the last one of each kind are safe.', 'Summon', callEel);
+    return;
   }
   if (b.dataset.f) {
     const f = FISH.find(x => x.id === b.dataset.f);
