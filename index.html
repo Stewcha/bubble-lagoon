@@ -77,6 +77,7 @@ box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 -2px 4px rgba(0,40,100,
 .row img{width:54px;height:36px;object-fit:contain}
 .row h3{margin:0;font-size:16px;font-weight:900;line-height:1.15;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .row p{margin:1px 0 0;font-size:13px;font-weight:700;color:var(--sub);line-height:1.25}
+.row.got{opacity:.55;background:none}.row.got img,.row.got .orb{filter:grayscale(1)}.row.got>span{font-weight:900;font-size:20px;padding-right:14px;color:var(--sub)}
 .row.lock{opacity:.6}.row.lock img{filter:brightness(0) opacity(.35)}
 .cnt{font-size:13px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffb35c,#ff7d12);border-radius:99px;padding:1px 8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
 .orb{width:42px;height:42px;margin:auto;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative;overflow:hidden;box-shadow:inset 0 -4px 8px rgba(0,0,0,.18),0 2px 5px rgba(0,60,120,.3)}
@@ -253,7 +254,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 31; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 32; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -270,6 +271,7 @@ const FISH = [
   {id:'turtle', name:'Sea turtle', pl:'Sea turtles', base:2.6e7, rate:9000, cap:2, size:1.9, speed:30, kind:'turtle'},
   {id:'manta', name:'Manta ray', pl:'Manta rays', base:3.6e8, rate:52000, cap:2, size:2.3, speed:34, kind:'manta'},
   {id:'whale', name:'Glass whale', pl:'Glass whales', base:5.5e9, rate:310000, cap:1, size:3.6, speed:22, kind:'whale'},
+  {id:'salsa', name:'Salsafish', pl:'Salsafish', base:8.5e10, rate:1.9e6, cap:3, size:2.1, speed:26, kind:'salsa', hint:'Something furry is swimming nearby', hello:'Meow? A Salsafish swims into your tank!'}, // the easter egg at the end
 ];
 const GROW = 1.15;
 
@@ -541,6 +543,17 @@ function sTap() {
   tone(R(700, 900), t, {vol:.06, a:.002, d:.12, to:300});
 }
 function sGulp() { if (!A.ctx) return; const t = A.ctx.currentTime; tone(240, t, {vol:.18, a:.005, d:.12, to:110}); tone(900, t + .02, {vol:.03, a:.002, d:.05}); }
+let meowT = 0;
+function sMeow(wait = 0) { // "mi-aou": a voice that rises and falls, with the mouth (the filter) opening and closing, heard through the water
+  if (!A.ctx || A.ctx.currentTime < meowT) return;
+  const c = A.ctx, t = c.currentTime + .02 + wait, d = R(.5, .75), k = R(.9, 1.15), o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+  meowT = t + d * .8; o.type = 'sawtooth';
+  [[0, 480], [.25, 760], [.55, 690], [1, 410]].forEach(([at, f], i) => i ? o.frequency.exponentialRampToValueAtTime(f * k, t + d * at) : o.frequency.setValueAtTime(f * k, t));
+  bp.type = 'bandpass'; bp.Q.value = 2.2; [[0, 900], [.35, 2100], [1, 750]].forEach(([at, f], i) => i ? bp.frequency.exponentialRampToValueAtTime(f, t + d * at) : bp.frequency.setValueAtTime(f, t));
+  vib.frequency.value = 7; vg.gain.value = 12; vib.connect(vg).connect(o.frequency);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + d * .2); g.gain.setValueAtTime(.2, t + d * .55); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(bp).connect(g).connect(farBus()); for (const x of [o, vib]) { x.start(t); x.stop(t + d + .05); }
+}
 function sBuy() { if (!A.ctx) return; const t = A.ctx.currentTime; [72, 76, 79, 84].forEach((m, i) => bell(m, t + i * .07, .1, 1.4)); }
 function sGold() { if (!A.ctx) return; const t = A.ctx.currentTime; [79, 83, 86, 91, 95, 98].forEach((m, i) => bell(m, t + i * .06, .09, 1.8)); }
 function sClick() { if (!A.ctx) return; tone(1800, A.ctx.currentTime, {vol:.05, a:.002, d:.05}); }
@@ -911,6 +924,14 @@ function lin(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); 
 const LAMP = [.52, -.5], DOTS = [[.2, .17], [.08, .21], [-.05, .215], [-.18, .18], [-.29, .11], [.02, -.2], [-.12, -.18], [-.25, -.11]];
 const hueAt = i => Math.round(((tNow * 70 + i * 42) % 360) / 15) * 15 % 360; // steps of 15, so only 24 glow pictures are needed
 const DRAW = {
+  salsa(c, p, o, s) { // half cat, half fish. Every second one is orange
+    const k = catFur((s?.slot || 0) % 2), w = Math.sin(p), put = im => c.drawImage(im, -.8, -.6, 1.6, 1.2);
+    const turn = (im, x, y, a, sx = 1) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(sx, 1); c.translate(-x, -y); put(im); c.restore(); };
+    turn(k.tail, -.38, .02, w * .2, .88 + .12 * Math.cos(p)); turn(k.top, -.12, -.24, w * .07);
+    put(k.body);
+    if (catBlink(p)) for (const [x, y] of CAT_EYES) { c.fillStyle = k.lid; c.beginPath(); c.ellipse(x, y, .062, .055, 0, 0, 7); c.fill(); c.strokeStyle = '#1b1a20'; c.lineWidth = .014; c.beginPath(); c.moveTo(x - .05, y + .012); c.quadraticCurveTo(x, y + .035, x + .05, y + .012); c.stroke(); }
+    turn(k.fin, -.1, .15, .15 + Math.sin(p * .8) * .3);
+  },
   angler(c, p) {
     const w = Math.sin(p) * .1, h0 = hueAt(0), fin = (i, a) => `hsla(${hueAt(i)},95%,70%,${a})`;
     c.lineWidth = .025; c.lineCap = c.lineJoin = 'round';
@@ -1043,6 +1064,67 @@ function drawFishAt(c, f, x, y, s, face, p) {
   DRAW[f.kind](c, p, f.o);
   c.restore();
 }
+/* ---------- Salsafish: its fur is thousands of short strokes, painted once per colour and then only moved ---------- */
+const CAT_EYES = [[.1, -.02], [.325, -.02]], catBlink = p => Math.sin(p * .11) > .985;
+const CAT_COATS = [{top:[98, 102, 118], dark:[40, 43, 56], light:[240, 241, 246], shade:[168, 176, 198], lid:'#a9adba'}, {top:[232, 150, 70], dark:[186, 96, 32], light:[255, 240, 218], shade:[222, 172, 128], lid:'#eeb070'}];
+const catDone = [];
+function catFur(n) {
+  if (catDone[n]) return catDone[n];
+  const K = CAT_COATS[n], Z = 420; let seed = 7 + n;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a);
+  const mixC = (a, b, k) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, k)));
+  const sheet = paint => { const cv = document.createElement('canvas'); cv.width = 1.6 * Z; cv.height = 1.2 * Z; const c = cv.getContext('2d'); c.scale(Z, Z); c.translate(.8, .6); c.lineCap = c.lineJoin = 'round'; paint(c); return cv; };
+  // hair: strokes inside a shape. way(x, y) = direction, col(x, y) = colour. The far ones come first, so they overlap like real fur
+  const hair = (c, num, box, inside, way, col, len, from) => {
+    const list = []; for (let i = 0; i < num * 4 && list.length < num; i++) { const x = rr(box[0], box[2]), y = rr(box[1], box[3]); if (inside(x, y)) list.push([x, y, Math.hypot(x - from[0], y - from[1])]); }
+    for (const [x, y] of list.sort((a, b) => b[2] - a[2])) {
+      const a = way(x, y) + rr(-.35, .35), l = len * rr(.6, 1.3), v = rr(-16, 16), q = col(x, y);
+      c.strokeStyle = `rgba(${q.map(z => Math.max(0, Math.min(255, Math.round(z + v)))).join()},.85)`; c.lineWidth = rr(.006, .013);
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * l * .5, y + Math.sin(a) * l * .5, x + Math.cos(a + .25) * l, y + Math.sin(a + .25) * l); c.stroke();
+    }
+  };
+  const body = (x, y) => (x / .45) ** 2 + ((y - .04) / (.335 + x * .06)) ** 2 < 1;
+  const F = [.215, .05]; // middle of the face
+  const coat = (x, y) => {
+    const up = (.02 - y) / .2 - Math.max(0, x - .05) * .5, d = Math.hypot(x - F[0], (y - F[1]) * 1.15);
+    let q = mixC(K.light, K.top, up); // white belly and cheeks, coloured back
+    const back = x < -.03 ? Math.sin(x * 34 + y * 9) : Math.cos((x - F[0]) * 62); // stripes over the back, and the M on the forehead
+    if (up > .15 && (x < -.03 || y < -.1)) q = mixC(q, K.dark, Math.max(0, back) * up * 1.1);
+    if (y > .14) q = mixC(q, K.shade, (y - .14) / .22 * .8);
+    return d < .1 && y > .04 ? K.light : q;
+  };
+  const tri = (ax, ay, bx, by, cx, cy) => (x, y) => { const s = (px, py, qx, qy) => (x - qx) * (py - qy) - (px - qx) * (y - qy), a = s(ax, ay, bx, by), b = s(bx, by, cx, cy), d = s(cx, cy, ax, ay); return !((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)); };
+  const ear = (c, x, lean) => {
+    const pts = [x - .085, -.2, x + .085, -.2, x + lean, -.385];
+    c.fillStyle = `rgb(${K.top})`; c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(x - .06 + lean * .5, -.32, pts[4], pts[5]); c.quadraticCurveTo(x + .07 + lean * .5, -.3, pts[2], pts[3]); c.fill();
+    hair(c, 260, [x - .12, -.39, x + .12, -.19], tri(...pts), () => -1.57 + lean, () => mixC(K.top, K.dark, rnd() * .6), .04, [x, -.2]);
+    c.fillStyle = 'rgba(240,160,165,.85)'; c.beginPath(); c.moveTo(x - .04, -.215); c.lineTo(x + .045, -.215); c.lineTo(x + lean * .8, -.335); c.fill();
+    hair(c, 40, [x - .05, -.26, x + .05, -.2], () => true, () => -1.57 + lean, () => K.light, .05, [x, -.2]);
+  };
+  const plume = (bx, by, dir, spread, size, num) => sheet(c => { // tail and fins: a fan of long hair
+    for (let i = 0; i < num; i++) { const k = rr(-1, 1), a = dir + k * spread, l = size * (.62 + .38 * Math.abs(k)) * rr(.75, 1.05), q = mixC(i % 7 < 2 ? K.top : K.light, K.shade, rnd() * .7); c.strokeStyle = `rgba(${q.map(Math.round).join()},.8)`; c.lineWidth = rr(.008, .016); const x = bx + rr(-.03, .03), y = by + rr(-.05, .05); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(dir + k * spread * .5) * l * .55, y + Math.sin(dir + k * spread * .5) * l * .55, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+  });
+  return catDone[n] = {lid:K.lid,
+    tail:plume(-.38, .02, Math.PI, .85, .36, 700), top:plume(-.12, -.22, -2.2, .5, .2, 300), fin:plume(-.1, .15, 2.35, .5, .21, 320),
+    body:sheet(c => {
+      ear(c, .06, -.05); ear(c, .33, .05);
+      c.fillStyle = `rgb(${K.shade})`; c.beginPath(); for (let a = 0; a < 6.3; a += .1) { const x = Math.cos(a) * .44; c.lineTo(x, .04 + Math.sin(a) * (.325 + x * .06)); } c.fill();
+      hair(c, 5200, [-.46, -.34, .46, .42], body, (x, y) => Math.atan2((y - F[1]) * .9, x - F[0] - .1 - Math.max(0, .2 - x) * .8), coat, .062, F);
+      for (const sx of [-1, 1]) { c.fillStyle = `rgba(${K.light},.75)`; c.beginPath(); c.ellipse(F[0] + sx * .045, .105, .06, .045, 0, 0, 7); c.fill(); } // muzzle
+      CAT_EYES.forEach(([x, y], i) => {
+        const s = i ? -1 : 1;
+        c.fillStyle = '#17161c'; c.beginPath(); c.ellipse(x, y, .058, .052, 0, 0, 7); c.fill();
+        c.fillStyle = n ? '#d98a1e' : '#8c8f3c'; c.beginPath(); c.ellipse(x, y + .004, .047, .042, 0, 0, 7); c.fill();
+        c.fillStyle = '#0a0a0e'; c.beginPath(); c.ellipse(x + .004, y + .004, .033, .038, 0, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(x + .018, y - .008, .01, 0, 7); c.fill();
+        c.fillStyle = K.lid; c.beginPath(); c.moveTo(x - .07, y - s * .012 - .02); c.lineTo(x + .07, y + s * .012 - .02); c.lineTo(x + .06, y - .065); c.lineTo(x - .06, y - .065); c.fill(); // heavy lids, so it looks grumpy
+        c.strokeStyle = '#1b1a20'; c.lineWidth = .013; c.beginPath(); c.moveTo(x - .06, y - s * .012 - .02); c.lineTo(x + .06, y + s * .012 - .02); c.stroke();
+      });
+      c.fillStyle = '#e58a92'; c.beginPath(); c.moveTo(F[0] - .026, .062); c.lineTo(F[0] + .026, .062); c.quadraticCurveTo(F[0] + .012, .09, F[0], .092); c.quadraticCurveTo(F[0] - .012, .09, F[0] - .026, .062); c.fill();
+      c.strokeStyle = '#4a3a42'; c.lineWidth = .011; c.beginPath(); c.moveTo(F[0], .092); c.lineTo(F[0], .112); c.moveTo(F[0] - .06, .15); c.quadraticCurveTo(F[0] - .04, .112, F[0], .112); c.quadraticCurveTo(F[0] + .04, .112, F[0] + .06, .15); c.stroke(); // not amused
+      c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = .006; for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(F[0] + sx * .07, .1 + i * .018); c.quadraticCurveTo(F[0] + sx * .18, .07 + i * .035, F[0] + sx * .29, .085 + i * .055); c.stroke(); }
+    })};
+}
 const ICONS = {}, DRAWN = {}; // DRAWN = shop pictures of decorations that exist only as code
 function makeDrawn() {
   const mk = fn => { const k = document.createElement('canvas'); k.width = 120; k.height = 80; fn(k.getContext('2d')); return k.toDataURL(); };
@@ -1090,6 +1172,7 @@ function age(b) {
 let tagged = null, tagT = 0, tagBox = null;
 function petFish(s) { // tapped: show its name, and it likes that
   tagged = s; tagT = 5;
+  if (s.f.kind === 'salsa') sMeow();
   if (!s.pet) return;
   s.pet.l = (s.pet.l || 0) + 1;
   hearts(s, s.pet.k === S.fav ? 4 : 1);
@@ -2114,6 +2197,11 @@ function drawNight(t, lv) {
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tiltOf(s) * Math.sign(s.face || 1)); // exactly like the fish itself
       dot(...LAMP, s.s * 1.1, hueAt(0), .6); dot(...LAMP, s.s * .32, hueAt(0), 1); DOTS.forEach(([x, y], i) => dot(x, y, s.s * .2, hueAt(i + 1), .95)); ctx.restore();
     }
+    if (s.f.kind === 'salsa' && !catBlink(s.p)) { // cat eyes shine in the dark
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tiltOf(s) * Math.sign(s.face || 1)); ctx.globalAlpha = .75 * lv;
+      for (const [x, y] of CAT_EYES) { const r = s.s * .13; ctx.drawImage(sparkImg(95), x * s.face * s.s - r, y * s.s - r, r * 2, r * 2); }
+      ctx.restore();
+    }
     if (s.f.kind === 'whale') glow(s.x, s.y, s.s * .7, `rgba(120,200,255,${.18 * lv})`);
   }
   propLights(t, lv);
@@ -2139,7 +2227,7 @@ function draw(t) {
   for (const s of sprites) {
     const tilt = tiltOf(s);
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tilt * Math.sign(s.face || 1));
-    ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) DRAW[s.f.kind](ctx, s.p, s.f.o); ctx.restore();
+    ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) DRAW[s.f.kind](ctx, s.p, s.f.o, s); ctx.restore();
   }
   if (seen('ball') && ball.x) {
     const im = IMGS.ball?.[S.set.ball], r = ballR(), up = Math.max(0, baseF() - r - ball.y) / unit; // height above the ground
@@ -2220,6 +2308,7 @@ function ask(title, msg, ok, cb) {
 $('dlgNo').onclick = () => { $('dlg').classList.remove('on'); sClick(); };
 $('dlgOk').onclick = () => { $('dlg').classList.remove('on'); sClick(); A.dlgCb && A.dlgCb(); };
 
+const sigOf = vis => vis.map(f => f.id + (S.fish[f.id] || 0) + (S.all >= f.base * .6)).join(); // the last part: the very last fish unlocks without a new row under it
 const visibleFish = () => { let shown = []; for (const f of FISH) { shown.push(f); if (!(S.fish[f.id] > 0) && S.all < f.base * .6) break; } return shown; };
 function renderSub() {
   if (tab === 'fish') SUB.innerHTML = `<span>Buy</span><div class="seg">${[1, 10, 'max'].map(m => `<button data-m="${m}" class="${buyMode == m ? 'on' : ''}">${m === 'max' ? 'Max' : '×' + m}</button>`).join('')}</div>`;
@@ -2231,10 +2320,10 @@ function render() {
   renderSub();
   if (tab === 'fish') {
     const vis = visibleFish();
-    fishSig = vis.map(f => f.id + (S.fish[f.id] || 0)).join();
+    fishSig = sigOf(vis);
     L.innerHTML = vis.map(f => {
       const n = S.fish[f.id] || 0, known = n > 0 || f === FISH[0] || S.all >= f.base * .6;
-      if (!known) return `<div class="row lock"><img src="${ICONS[f.id]}" alt=""><div><h3>Something is swimming nearby</h3><p>Collect ${fmt(f.base * .6)} drops in total to meet it</p></div><span></span></div>`;
+      if (!known) return `<div class="row lock"><img src="${ICONS[f.id]}" alt=""><div><h3>${f.hint || 'Something is swimming nearby'}</h3><p>Collect ${fmt(f.base * .6)} drops in total to meet it</p></div><span></span></div>`;
       const each = f.rate * fishMult(f.id) * globalMult();
       return `<div class="row"><img src="${ICONS[f.id]}" alt=""><div><h3>${f.name}${n ? `<span class="cnt">${n}</span><button class="chip" data-p="${f.id}">Names</button>` : ''}</h3><p>${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
     }).join('') + (fishCount() < EEL_MIN ? '' : `<div class="row"><div class="orb o-aqua"><svg viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h5.500L9.500 22 19 9.500h-6z"/></svg></div><div><h3>Summon the eel</h3><p>A light reset: it takes 3 to 6 of the fish it touches, and you get their drops back</p></div><button class="btn aqua" data-eel="1"><i>Call</i></button></div>`);
@@ -2242,12 +2331,15 @@ function render() {
   } else if (tab === 'ups') {
     const avail = UPS.filter(u => !hasU(u.id) && (u.fish ? (S.fish[u.fish] || 0) >= u.req : S.all >= u.cost * .3));
     const next = UPS.find(u => !hasU(u.id) && !avail.includes(u) && u.fish && (S.fish[u.fish] || 0) > 0);
-    L.innerHTML = avail.map(u => {
+    const row = (u, got) => {
       const f = u.fish && FISH.find(x => x.id === u.fish);
       const icon = f ? `<img src="${ICONS[f.id]}" alt="">` : `<div class="orb o-${u.col}">${IC[u.ic]}</div>`;
-      return `<div class="row">${icon}<div><h3>${u.name}</h3><p>${u.desc}</p></div><button class="btn" data-u="${u.id}" data-c="${u.cost}"><i>${fmt(u.cost)}</i></button></div>`;
-    }).join('') + (avail.length ? '' : `<div class="hint">No upgrades right now. Keep collecting drops.</div>`) +
-      (next ? `<div class="hint">Next: own ${next.req} ${FISH.find(x => x.id === next.fish).pl.toLowerCase()} to unlock ${next.name.toLowerCase()}</div>` : '');
+      return `<div class="row${got ? ' got' : ''}">${icon}<div><h3>${u.name}</h3><p>${u.desc}</p></div>${got ? '<span aria-label="Owned">✓</span>' : `<button class="btn" data-u="${u.id}" data-c="${u.cost}"><i>${fmt(u.cost)}</i></button>`}</div>`;
+    };
+    const got = S.ups.map(id => UPS.find(u => u.id === id)).filter(Boolean).reverse(); // newest first
+    L.innerHTML = avail.map(u => row(u)).join('') + (avail.length ? '' : `<div class="hint">No upgrades right now. Keep collecting drops.</div>`) +
+      (next ? `<div class="hint">Next: own ${next.req} ${FISH.find(x => x.id === next.fish).pl.toLowerCase()} to unlock ${next.name.toLowerCase()}</div>` : '') +
+      (got.length ? `<div class="hint">Already yours</div>` + got.map(u => row(u, 1)).join('') : '');
     refresh();
   } else if (tab === 'tank') {
     const icon = d => d.id === 'ball' && BALLS[S.set.ball] && S.set.ball !== 'drawn' ? `<img id="ballIcon" src="assets/balls/${S.set.ball}.webp" alt="">` : pic(DECOR_PIC[d.id]) ? `<img src="${pic(DECOR_PIC[d.id]).src}" alt="">` : DRAWN[d.id] ? `<img src="${DRAWN[d.id]}" alt="">` : `<div class="orb o-green">${IC.leaf}</div>`;
@@ -2367,7 +2459,8 @@ L.addEventListener('click', e => {
     const first = !(S.fish[f.id] > 0);
     S.drops -= c; S.fish[f.id] = (S.fish[f.id] || 0) + n;
     sBuy(); syncSprites(true);
-    if (first) toast(`A ${f.name.toLowerCase()} swims into your tank`);
+    if (first) toast(f.hello || `A ${f.name.toLowerCase()} swims into your tank`, !!f.hello);
+    if (f.kind === 'salsa') sMeow(.6);
     render(); save();
   } else if (b.dataset.u) {
     const u = UPS.find(x => x.id === b.dataset.u);
@@ -2577,7 +2670,7 @@ function hud() {
 let saveT = 0;
 setInterval(() => {
   produce(); hud();
-  if (tab === 'fish' && visibleFish().map(f => f.id + (S.fish[f.id] || 0)).join() !== fishSig) render();
+  if (tab === 'fish' && sigOf(visibleFish()) !== fishSig) render();
   if (artDirty) { artDirty = false; if (tab !== 'lagoon') render(); }
   refresh(); dots(); tickLayers(); bubbling();
   if (zenStart && S.set.sleep && A.ctx) {
