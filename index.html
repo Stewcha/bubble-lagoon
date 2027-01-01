@@ -256,7 +256,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 39; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 40; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1207,6 +1207,14 @@ function drawTags() {
 function bounds(s) { const [hw, hh] = half(s), y0 = Math.min(110, floorY * .3); return {x0:hw, x1:tankW - hw, y0, y1:Math.max(y0 + 10, floorY - hh - 16)}; }
 function newTarget(s) {
   const b = bounds(s);
+  if (s.f.kind === 'jelly') { // jellies are slow, so they keep a goal for long, and choose the emptiest of a few places
+    let best = -1; const others = sprites.filter(o => o !== s && o.f === s.f);
+    for (let i = 0; i < 6; i++) {
+      const x = R(b.x0, Math.max(b.x0 + 1, b.x1)), y = R(b.y0, Math.max(b.y0 + 1, b.y1)), room = Math.min(1e6, ...others.map(o => Math.hypot(o.tx - x, o.ty - y)));
+      if (room > best) { best = room; s.tx = x; s.ty = y; }
+    }
+    s.tt = R(20, 45); return;
+  }
   if (s.f.school && s.lead && s.lead !== s) {
     // each fish has its own place around the leader (a sunflower pattern), so the school never piles up
     const [hw, hh] = half(s), r = Math.sqrt(s.slot), a = s.slot * 2.4, fit = Math.min(1, tankW * .36 / (hw * 1.5 * Math.sqrt(s.n)));
@@ -1266,7 +1274,8 @@ function updateSprites(dt) {
     else if (players.has(s)) { tx = reachX(ball.x); ty = reachY(ball.y); sp *= 2.1; }
     else { s.tt -= dt; if (s.tt < 0 || Math.hypot(tx - s.x, ty - s.y) < 12) newTarget(s); }
     if (s.f.kind === 'jelly') { // jellies drift and pulse upward, then sink
-      s.vy += (Math.sin(s.p * .5) < 0 ? -20 : 8) * dt; s.vy *= .97; s.vx += ((tx - s.x) * .02 - s.vx) * dt;
+      const lim = (v, m) => Math.max(-m, Math.min(m, v)); // the pulse goes up and down equally, the goal decides where it drifts
+      s.vy += ((Math.sin(s.p * .5) < 0 ? -20 : 20) * (unit / 34) + (lim((ty - s.y) * .15, sp * .9) - s.vy) * .9) * dt; s.vx += (lim((tx - s.x) * .1, sp * .9) - s.vx) * dt;
       if (s.y < b.y0) s.vy = Math.abs(s.vy); if (s.y > b.y1) s.vy = -Math.abs(s.vy) - 5;
     } else {
       const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy) || 1, want = Math.min(sp, d * 2);
@@ -1274,6 +1283,7 @@ function updateSprites(dt) {
       s.vx += (dx / d * want - s.vx) * k; s.vy += (dy / d * want * .7 - s.vy) * k;
     }
     if (kinds[s.f.id].length > 1) keepApart(s, kinds[s.f.id], sp * (s.f.school ? 1 : s.f.kind === 'jelly' ? .9 : .5), dt);
+    if (s.f.kind === 'jelly') { const v = Math.hypot(s.vx, s.vy), m = sp * 1.7; if (v > m) { s.vx *= m / v; s.vy *= m / v; } } // never in a hurry
     s.x += s.vx * dt; s.y += s.vy * dt;
     s.y = Math.max(b.y0 - 20, Math.min(b.y1 + 10, s.y));
     if (food && Math.abs(food.x - s.x) > hw * .2) s.fs = Math.sign(food.x - s.x); // mouth towards the food
