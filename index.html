@@ -222,7 +222,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 13; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 14; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -263,18 +263,29 @@ const DECOR = [
   {id:'kelp', name:'Kelp grove', desc:'Tall swaying kelp, +5%', cost:600, pct:5},
   {id:'ball', name:'Beach ball', desc:'Grab it and throw it. Fish love to play, +4%', cost:2000, pct:4},
   {id:'peb', name:'Smooth pebbles', desc:'Glossy river stones, +6%', cost:4000, pct:6},
+  {id:'post', name:"Mooring post", desc:"An old post wrapped in rope, +2%", cost:8000, pct:2},
   {id:'moss', name:'Moss balls', desc:'Soft round moss, +8%', cost:3e4, pct:8},
+  {id:'barrel', name:"Old barrel", desc:"Tap it, something lives inside, +3%", cost:60000, pct:3},
+  {id:'fence', name:"Broken pier", desc:"Planks from a lost harbour, +3%", cost:100000, pct:3},
   {id:'coral', name:'Orange coral', desc:'A warm coral branch, +10%', cost:2.2e5, pct:10},
+  {id:'bottle', name:"Message in a bottle", desc:"Tap it to read a message, +4%", cost:400000, pct:4},
+  {id:'anchor', name:"Rusty anchor", desc:"Heavy and mossy, +4%", cost:900000, pct:4},
   {id:'drift', name:'Driftwood arch', desc:'Fish swim through it, +12%', cost:1.6e6, pct:12},
+  {id:'skull', name:"Captain's skull", desc:"His eyes glow at night, +5%", cost:5e6, pct:5},
   {id:'orb', name:'Glow orb', desc:'Soft light, +15% and 4 more offline hours', cost:1.2e7, pct:15},
+  {id:'wheel', name:"Ship's wheel", desc:"Still steering, somewhere, +6%", cost:2.5e7, pct:6},
   {id:'ship', name:'Pirate ship', desc:'A sunken ship. Tap it for a surprise, +18%', cost:4e7, pct:18},
   {id:'clam', name:'Giant clam', desc:'Opens now and then to show a pearl, +20%', cost:9e7, pct:20},
+  {id:'chest', name:"Treasure chest", desc:"Tap it for gold every 5 minutes, +15%", cost:2.5e8, pct:15},
   {id:'lily', name:'Lily pads', desc:'Sunlit pads on the surface, +25%', cost:7e8, pct:25},
+  {id:'cannon', name:"Ship's cannon", desc:"Tap it to fire bubbles, +10%", cost:2e9, pct:10},
   {id:'aurora', name:'Aurora lights', desc:'Ribbons of light in the water, +30%', cost:6e9, pct:30},
+  {id:'wreckbow', name:"Sunken bow", desc:"The front half of a great ship, +15%", cost:2e10, pct:15},
+  {id:'wreckstern', name:"Captain's cabin", desc:"Its windows light up at night, +20%", cost:1.2e11, pct:20},
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, pos:{}, hide:{}, quiet:{},
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{},
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
@@ -318,6 +329,19 @@ const PIC = {
 };
 // Picture shown in the shop for each decoration
 const DECOR_PIC = {air:'airstone', kelp:'kelp', peb:'pebble2', moss:'moss', coral:'coral', drift:'driftwood', orb:'orb', clam:'clam_top', lily:'lily'};
+// Pirate things: pictures in assets/pirate/, used with every art set. The file name is the decoration's id.
+// w = width in units, x = default place, back = stands behind the plants, lights = [x, y, size, colour] inside the picture (0 to 1), shown at night
+const WARM = '255,190,80', GHOST = '110,255,210';
+const PROPS = {
+  ship:{w:6.4, x:.4, back:1, lights:[[.336, .71, .9, WARM], [.503, .773, .9, WARM], [.645, .79, .7, WARM], [.728, .785, .7, WARM], [.796, .76, .7, WARM]]},
+  wreckbow:{w:5.6, x:.74, back:1, lights:[[.45, .72, 1.1, GHOST]]},
+  wreckstern:{w:4.8, x:.12, back:1, lights:[[.375, .667, 1.2, WARM], [.53, .69, 1.1, WARM], [.64, .68, 1, WARM]]},
+  fence:{w:3.6, x:.28, back:1}, wheel:{w:2.5, x:.84}, anchor:{w:2.4, x:.56}, barrel:{w:2.1, x:.68}, post:{w:1.5, x:.96}, cannon:{w:3, x:.19},
+  chest:{w:3.2, x:.5, lights:[[.42, .4, 1.5, '255,205,70']]},
+  skull:{w:2, x:.36, lights:[[.35, .46, .45, GHOST], [.5, .46, .45, GHOST]]},
+  bottle:{w:2.1, x:.79, lights:[[.45, .55, .8, '150,220,255']]},
+};
+for (const id in PROPS) DECOR_PIC[id] = id;
 
 /* ===================== FORMULAS ===================== */
 const U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
@@ -496,18 +520,29 @@ const LAYERS = {
   ship:{gap:[13, 25], play(t) { bell(67, t, .07, 2.6, A.dec); bell(67, t + .34, .05, 2.6, A.dec); tone(92, t + 1.5, {type:'triangle', vol:.07, a:.3, d:.9, to:70, bus:A.dec}); }}, // ship's bell and a creak
   clam:{gap:[11, 20], play(t) { [0, 2, 4, 1].forEach((k, i) => bell(chordNow[k] + 24, t + i * .11, .035, 2.2, A.dec)); }}, // music box
   lily:{gap:[4, 9], play(t) { for (let i = 0; i < 5; i++) { const f = R(700, 1300); tone(f, t + i * R(.12, .3), {vol:.035, a:.002, d:.08, to:f * 2.1, bus:A.dec}); } }}, // rain on the leaves
+  post:{gap:[24, 50], play(t) { tone(150, t, {type:'triangle', vol:.05, a:.25, d:.5, to:118, bus:A.dec}); }}, // rope creak
+  barrel:{gap:[20, 42], play(t) { tone(240, t, {vol:.08, a:.004, d:.16, to:420, bus:A.dec}); tone(200, t + .2, {vol:.06, a:.004, d:.16, to:360, bus:A.dec}); }}, // bloop
+  fence:{gap:[24, 50], play(t) { tone(300, t, {vol:.06, a:.002, d:.09, to:230, bus:A.dec}); tone(250, t + .3, {vol:.05, a:.002, d:.09, to:200, bus:A.dec}); }},
+  bottle:{gap:[22, 45], play(t) { bell(note(24), t, .03, 1.2, A.dec); bell(note(36), t + .16, .018, 1, A.dec); }}, // glass clink
+  anchor:{gap:[28, 55], play(t) { bell(chordNow[0], t, .08, 3, A.dec); }}, // far iron
+  skull:{gap:[30, 60], play(t) { const f = midi(note(12)); tone(f, t, {vol:.022, a:.9, d:1.8, to:f * 1.06, bus:A.dec}); }}, // ghost whistle
+  wheel:{gap:[24, 48], play(t) { for (let i = 0; i < 5; i++) tone(420 + i * 30, t + i * .11, {vol:.03, a:.001, d:.05, bus:A.dec}); }},
+  chest:{gap:[20, 40], play(t) { for (let i = 0; i < 6; i++) tone(midi(note(36)) * R(.995, 1.005), t + i * R(.05, .1), {vol:.022, a:.001, d:.3, bus:A.dec}); }}, // coins
+  cannon:{gap:[35, 70], play(t) { tone(78, t, {vol:.11, a:.01, d:.9, to:44, bus:A.dec}); }}, // thunder far away
+  wreckbow:{gap:[30, 60], play(t) { tone(110, t, {vol:.07, a:.8, d:1.8, to:82, bus:A.dec}); tone(165, t + .5, {vol:.03, a:.8, d:1.6, to:130, bus:A.dec}); }}, // the hull groans
+  wreckstern:{gap:[28, 55], play(t) { [0, 2, 3, 4, 3, 2].forEach((k, i) => bell(chordNow[k] + 12, t + i * .22, .03, 1.1, A.dec)); }}, // the captain's music box
   aurora:{gap:[14, 24], play(t) { chordNow.slice(1).forEach((m, i) => [-5, 5].forEach(c => tone(midi(m + 12) * 2 ** (c / 1200), t + i * .35, {vol:.02, a:3, d:4.5, bus:A.dec}))); }}, // far choir
 };
 const layerNext = {};
 function playLayer(id) { LAYERS[id].play(A.ctx.currentTime + .02); sparkle(id); }
 function tickLayers() { // called by the 250 ms loop
   if (!A.ctx || A.ctx.state !== 'running') return;
-  const now = A.ctx.currentTime;
+  const now = A.ctx.currentTime, full = Math.max(1, Object.keys(LAYERS).filter(id => hasD(id) && !S.quiet[id]).length / 9); // many decorations: each one waits longer, so it stays calm
   for (const id in LAYERS) {
     if (!hasD(id) || S.quiet[id]) { delete layerNext[id]; continue; }
     const [a, b] = LAYERS[id].gap;
-    if (layerNext[id] == null) layerNext[id] = now + R(1, b);
-    else if (now >= layerNext[id]) { layerNext[id] = now + R(a, b); playLayer(id); }
+    if (layerNext[id] == null) layerNext[id] = now + R(1, b) * full;
+    else if (now >= layerNext[id]) { layerNext[id] = now + R(a, b) * full; playLayer(id); }
   }
 }
 function startMusic() {
@@ -612,20 +647,22 @@ const BUB = bubbleSprite(false), GOLD = bubbleSprite(true);
 /* ---------- picture art ---------- */
 const IMGS = {}; // set id -> {name: loaded Image}
 function loadArt() {
+  if (!IMGS.pirate) fetchPics(Object.keys(PROPS), () => 'assets/pirate/', IMGS.pirate = {});
   const id = S.set.art, A0 = ARTS[id];
   if (!A0 || !A0.dir || IMGS[id]) return;
-  const m = IMGS[id] = {};
-  for (const n of new Set([...ART_FILES, ...A0.plants])) {
-    const im = new Image();
-    im.onload = () => { m[n] = im; if (S.set.art === id && (PIC[n] || Object.values(DECOR_PIC).includes(n))) { makeIcons(); artDirty = true; } };
-    let tries = 0; // a dropped connection would leave one old drawing among the pictures, so try again
+  fetchPics(new Set([...ART_FILES, ...A0.plants]), n => A0.alt?.includes(n) ? A0.altDir : A0.dir, IMGS[id] = {});
+}
+function fetchPics(names, dir, m) {
+  for (const n of names) {
+    const im = new Image(); let tries = 0; // a dropped connection would leave one old drawing among the pictures, so try again
+    im.onload = () => { m[n] = im; if (PIC[n] || Object.values(DECOR_PIC).includes(n)) { makeIcons(); artDirty = true; } };
     im.onerror = () => { if (++tries < 4) setTimeout(() => im.src = im.src.split('?')[0] + '?r=' + tries, 1000 * tries); };
-    im.src = (A0.alt?.includes(n) ? A0.altDir : A0.dir) + n + '.webp';
+    im.src = dir(n) + n + '.webp';
   }
 }
 let artDirty = false; // the 250 ms loop redraws the shop once when new pictures arrive
 // The picture for a name in the chosen set, or undefined (then the classic drawing is used)
-const pic = n => { const m = IMGS[S.set.art]; return m && m[n]; };
+const pic = n => IMGS[S.set.art]?.[n] || IMGS.pirate?.[n];
 // Shrinking a big picture every frame looks jagged, so keep a copy already at screen size
 let small = new Map();
 function sized(im, w) {
@@ -831,7 +868,6 @@ const ICONS = {}, DRAWN = {}; // DRAWN = shop pictures of decorations that exist
 function makeDrawn() {
   const mk = fn => { const k = document.createElement('canvas'); k.width = 120; k.height = 80; fn(k.getContext('2d')); return k.toDataURL(); };
   DRAWN.ball = mk(c => paintBall(c, 60, 40, 34, .4));
-  DRAWN.ship = mk(c => { c.translate(58, 76); c.scale(15.5, 15.5); paintShip(c, 0); });
 }
 function makeIcons() {
   FISH.forEach(f => {
@@ -1033,7 +1069,7 @@ cv.addEventListener('pointerdown', e => {
   if (x > tankW || y > floorY + 40) return;
   S.taps++;
   const hit = fishAt(x, y);
-  if (hit) { if (calm) petFish(hit); } else if (itemAt(x, y)?.k === 'ship') shipSurprise();
+  if (hit) { if (calm) petFish(hit); } else { const o = itemAt(x, y); if (o && ACTS[o.k]) tapProp(o.k); }
   earn(tapVal(), x, y - 14);
   sTap();
   rings.push({x, y, r:6, life:1});
@@ -1064,7 +1100,7 @@ function updateCursor() { // also runs while the mouse is still, because bubbles
   else if (editing) c = itemAt(x, y) ? 'open' : 'arrow';
   else if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12) c = 'open';
   else if ((gold && Math.hypot(x - gold.x, y - gold.y) < gold.r + 22) || (!mini && tagBox && x > tagBox.x0 && x < tagBox.x1 && y > tagBox.y0 && y < tagBox.y1)
-    || bubbles.some(b => !b.tiny && Math.hypot(x - b.x, y - b.y) < b.r + 18) || fishAt(x, y) || itemAt(x, y)?.k === 'ship') c = 'hand';
+    || bubbles.some(b => !b.tiny && Math.hypot(x - b.x, y - b.y) < b.r + 18) || fishAt(x, y) || ACTS[itemAt(x, y)?.k]) c = 'hand';
   if (c !== curNow) { curNow = c; cv.style.cursor = CUR[c]; }
 }
 function fishAt(x, y) { return sprites.filter(s => { const [hw, hh] = half(s); return Math.abs(s.x - x) < Math.max(18, hw * .85) && Math.abs(s.y - y) < Math.max(16, hh * .8); }).pop(); }
@@ -1204,7 +1240,7 @@ const at = (k, def) => (S.pos[k] ?? def) * tankW;
 // Everything that can be moved, with its box on screen. id = the decoration it belongs to
 function items() {
   const u = unit, f = floorY + 12, out = [], add = (k, id, def, w, h, y = f, dx = 0) => out.push({k, id, x:at(k, def), cx:at(k, def) + dx, y, w, h});
-  if (seen('ship')) add('ship', 'ship', .4, u * 6, u * 5);
+  for (const id in PROPS) if (seen(id) && pic(id)) { const w = propW(id); add(id, id, PROPS[id].x, w, w * pic(id).height / pic(id).width); }
   if (pic('rock')) add('rock', '', .76, u * 4.4, u * 2.6);
   scene.plants.forEach((p, i) => add('plant' + i, p.kelp ? 'kelp' : '', p.x, u * (p.kelp ? 3.4 : 2.6), Math.min(p.h * floorY, p.kelp ? 1e4 : u * 3.4), f, p.kelp && pic('kelp') ? u * .55 : 0));
   if (seen('drift')) add('drift', 'drift', .62, u * 5.2, u * 3);
@@ -1238,7 +1274,7 @@ function sparkle(id) { // the small visual that goes with a decoration's sound
   if (id === 'peb' && seen('peb')) { scene.pebbles.slice(0, 3).forEach(p => spark(p.x * tankW, floorY, 190)); return; }
   if (!o) return;
   if (id === 'lily') { for (let i = 0; i < 3; i++) rings.push({x:o.x + R(-o.w, o.w), y:12, r:3, life:1, flat:1}); return; }
-  const hue = {coral:25, moss:100, kelp:110, orb:180, clam:300, drift:45, ship:45, air:195}[id] ?? 190;
+  const hue = {coral:25, moss:100, kelp:110, orb:180, clam:300, drift:45, ship:45, chest:45, wheel:40, skull:160, wreckbow:160, wreckstern:45, air:195}[id] ?? 190;
   for (let i = 0; i < 7; i++) spark(o.cx + R(-.45, .45) * o.w, o.y - R(.2, 1) * o.h, hue);
 }
 let sparks = [];
@@ -1299,39 +1335,46 @@ function paintBall(c, x, y, r, a) {
   c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(x - r * .3, y - r * .55, r * .36, r * .17, -.4, 0, 7); c.fill();
 }
 
-/* ---------- pirate ship (unit space: about 6 wide, stands on y = 0) ---------- */
-function paintShip(c, t) {
-  const wood = lin(c, -2, 0, '#a8703c', '#4a2a16'), dark2 = '#3a2113', sway = Math.sin(t * .6) * .05;
-  c.save(); c.rotate(-.07); c.lineCap = 'round'; c.lineJoin = 'round';
-  // masts and torn sails
-  [[-.9, 3.9], [1, 4.5]].forEach(([x, top], i) => {
-    c.strokeStyle = '#5b3a20'; c.lineWidth = .16; c.beginPath(); c.moveTo(x, -1); c.lineTo(x, -top); c.stroke();
-    c.lineWidth = .1; c.beginPath(); c.moveTo(x - .95, -top + .45); c.lineTo(x + .95, -top + .45); c.stroke();
-    const y0 = -top + .5, y1 = -1.75, b = .28 + sway;
-    c.fillStyle = lin(c, y0, y1, '#fff8e4', '#b9a888'); c.beginPath(); c.moveTo(x - .85, y0); c.lineTo(x + .85, y0);
-    c.quadraticCurveTo(x + .95 + b, (y0 + y1) / 2, x + .8, y1); c.lineTo(x + .45, y1 - .25); c.lineTo(x + .15, y1 + .05); c.lineTo(x - .25, y1 - .3); c.lineTo(x - .75, y1);
-    c.quadraticCurveTo(x - .7 + b, (y0 + y1) / 2, x - .85, y0); c.fill();
-    c.fillStyle = 'rgba(20,60,110,.45)'; c.beginPath(); c.ellipse(x + .35, y0 + .6 + i * .3, .14, .2, .3, 0, 7); c.fill(); // a hole
-    c.strokeStyle = 'rgba(90,70,40,.3)'; c.lineWidth = .03; for (let k = 1; k < 4; k++) { const y = y0 + (y1 - y0) * k / 4; c.beginPath(); c.moveTo(x - .75 + b * .6, y); c.quadraticCurveTo(x, y + .08, x + .85 + b * .6, y); c.stroke(); }
-  });
-  // flag
-  c.fillStyle = '#1b2230'; c.beginPath(); c.moveTo(1, -4.55); c.quadraticCurveTo(1.4, -4.7 + sway * 3, 1.95, -4.5 + sway * 2); c.lineTo(1.9, -4.02 + sway * 2); c.quadraticCurveTo(1.4, -4.2 + sway * 3, 1, -4.05); c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(1.45, -4.38 + sway, .12, 0, 7); c.fill(); c.fillRect(1.38, -4.3 + sway, .14, .1);
-  // hull
-  c.fillStyle = wood; c.beginPath(); c.moveTo(-2.9, -2.1); c.lineTo(-1.75, -2.05); c.lineTo(-1.65, -1.5); c.lineTo(1.9, -1.45); c.lineTo(2.1, -1.8); c.lineTo(3, -2);
-  c.quadraticCurveTo(2.7, -.5, 1.7, .25); c.lineTo(-2, .25); c.quadraticCurveTo(-2.8, -.5, -2.9, -2.1); c.fill();
-  c.save(); c.clip();
-  c.strokeStyle = 'rgba(40,20,8,.45)'; c.lineWidth = .045; for (let y = -1.7; y < .2; y += .3) { c.beginPath(); c.moveTo(-3, y - .05); c.quadraticCurveTo(0, y + .16, 3, y - .1); c.stroke(); }
-  c.fillStyle = 'rgba(95,175,70,.55)'; [[-2.2, 0, .7], [-.6, .2, .9], [1.3, .15, .8]].forEach(([x, y, r]) => { c.beginPath(); c.ellipse(x, y, r, .28, 0, 0, 7); c.fill(); }); // moss
-  c.fillStyle = 'rgba(255,225,170,.28)'; c.beginPath(); c.ellipse(-.1, -1.28, 2.6, .16, .01, 0, 7); c.fill(); // gloss
-  c.restore();
-  c.fillStyle = dark2; c.beginPath(); c.moveTo(.2, -.55); c.lineTo(.55, -.8); c.lineTo(.8, -.5); c.lineTo(1.05, -.55); c.lineTo(.85, -.15); c.lineTo(.4, -.1); c.fill(); // broken planks
-  c.strokeStyle = '#d9a441'; c.lineWidth = .09; c.beginPath(); c.moveTo(-2.95, -2.1); c.lineTo(-1.75, -2.05); c.lineTo(-1.65, -1.5); c.lineTo(1.9, -1.45); c.lineTo(2.1, -1.8); c.lineTo(3.02, -2); c.stroke();
-  for (const x of [-2.15, -1.3, -.45, 1.55]) { // glowing portholes
-    c.fillStyle = '#d9a441'; c.beginPath(); c.arc(x, -.95, .2, 0, 7); c.fill();
-    c.fillStyle = '#ffe79a'; c.beginPath(); c.arc(x, -.95, .13, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(x - .04, -1, .04, 0, 7); c.fill();
+/* ---------- pirate things ---------- */
+const propW = id => PROPS[id].w * unit * (tankW < 600 ? .72 : 1); // phones have less room
+function drawProps(back) {
+  for (const id in PROPS) if (!!PROPS[id].back === back && seen(id) && pic(id)) put(pic(id), at(id, PROPS[id].x), floorY + 12, propW(id));
+}
+function propLights(t, lv) { // called while blending with 'lighter'
+  for (const id in PROPS) {
+    const P = PROPS[id], im = pic(id); if (!P.lights || !im || !seen(id)) continue;
+    const w = propW(id), ph = w * im.height / im.width, x0 = at(id, P.x) - w / 2, y0 = floorY + 12 - ph;
+    P.lights.forEach(([x, y, r, c], i) => { // lantern flicker
+      const f = (.8 + .2 * Math.sin(t * 2.3 * motion + i * 2 + x * 9) * Math.sin(t * 1.1 * motion + i)) * lv, R0 = w / P.w * r;
+      glow(x0 + x * w, y0 + y * ph, R0, `rgba(${c},${.6 * f})`); glow(x0 + x * w, y0 + y * ph, R0 * .4, `rgba(${c},${.7 * f})`);
+    });
   }
-  c.restore();
+}
+const MESSAGES = ['The sea says: you are doing great.', 'Drink some water. The fish do it all day.', 'Ahoy! Whoever reads this gets a good day.', 'X marks the spot. The spot is your couch.', 'Lost: one parrot. Found: peace and quiet.',
+  'Breathe in. Breathe out. Bloop.', 'The captain buried his worries here. You can too.', 'Your fish talked about you. Only nice things.', 'Small waves also reach the shore.', 'Rest is part of the journey, sailor.', 'Goldfish remember for months. They know you.', 'Tomorrow is a new tide.'];
+const actNext = {};
+// What happens when a pirate thing is tapped. Each one rests a moment, so fast clicking stays calm
+const ACTS = {
+  ship:[3, () => shipSurprise()],
+  chest:[2, (x, y, w, h) => {
+    for (let i = 0; i < 20; i++) spark(x + R(-.4, .3) * w, y - h * R(.5, 1.2), 45, R(1, 2.4));
+    if (A.ctx) for (let i = 0; i < 7; i++) tone(R(2400, 4200), A.ctx.currentTime + i * .05, {vol:.05, a:.001, d:.25});
+    if (Date.now() - S.chestT > 3e5) { S.chestT = Date.now(); const v = Math.max(100, baseRate() * 60); earn(v, x, y - h, 1); toast(`The chest held ${fmt(v)} drops`, 1); save(); }
+  }],
+  bottle:[9, (x, y, w, h) => { spark(x, y - h, 195, 2); if (A.ctx) bell(88, A.ctx.currentTime, .08, 1.4); toast(MESSAGES[Math.floor(Math.random() * MESSAGES.length)]); }],
+  cannon:[3, (x, y, w, h) => {
+    if (A.ctx) { const t = A.ctx.currentTime; tone(95, t, {vol:.35, a:.003, d:.5, to:42}); }
+    for (let i = 0; i < 16; i++) bubbles.push({x:x - w * .45 - R(0, 70), y:y - h * .8 - R(-10, 30), r:R(3, 10), vy:R(40, 110), ph:R(0, 6), tiny:1});
+  }],
+  skull:[2, (x, y, w, h) => { if (A.ctx) tone(330, A.ctx.currentTime, {vol:.07, a:.2, d:.9, to:250}); for (let i = 0; i < 6; i++) bubbles.push({x:x - w * .2 + R(-5, 5), y:y - h * .4, r:R(2, 6), vy:R(35, 70), ph:R(0, 6), tiny:1}); }],
+  barrel:[2, (x, y, w, h) => { if (A.ctx) { const t = A.ctx.currentTime; [0, .14].forEach(d => tone(180, t + d, {vol:.2, a:.002, d:.1, to:130})); } for (let i = 0; i < 9; i++) bubbles.push({x:x + R(-.25, .25) * w, y:y - h * .95, r:R(2, 7), vy:R(40, 90), ph:R(0, 6), tiny:1}); }],
+  anchor:[2, (x, y, w, h) => { if (A.ctx) bell(50, A.ctx.currentTime, .16, 2.4); spark(x, y - h * .9, 200, 2); }],
+  wheel:[2, (x, y, w, h) => { if (A.ctx) { const t = A.ctx.currentTime; for (let i = 0; i < 6; i++) tone(500 + i * 40, t + i * .07, {vol:.06, a:.001, d:.05}); } for (let i = 0; i < 12; i++) spark(x + Math.cos(i * .524) * w * .42, y - h * .58 + Math.sin(i * .524) * w * .42, 40, 1 + i * .1); }],
+};
+function tapProp(id) {
+  if (tNow < (actNext[id] || 0)) return;
+  actNext[id] = tNow + ACTS[id][0]; const im = pic(id), w = propW(id);
+  ACTS[id][1](at(id, PROPS[id].x), floorY + 12, w, im ? w * im.height / im.width : w);
 }
 let shipT = 0;
 function shipSurprise() {
@@ -1344,7 +1387,7 @@ function shipSurprise() {
 const orbY = () => floorY - unit * (pic('orb') ? 1.1 : .55); // middle of the glowing ball
 function drawDecor(t) {
   const u = unit;
-  if (seen('ship')) { ctx.save(); ctx.translate(at('ship', .4), floorY + 6); ctx.scale(u, u); paintShip(ctx, t * motion); ctx.restore(); }
+  drawProps(true);
   if (seen('drift') && pic('driftwood')) put(pic('driftwood'), at('drift', .62), floorY + 12, u * 5.4);
   else if (seen('drift')) {
     const x = at('drift', .62), w = u * 4;
@@ -1370,6 +1413,7 @@ function drawDecor(t) {
   }
   // stones and small things stand in front of the grass
   drawPlants(t, false);
+  drawProps(false);
   // the air stones that make the bubble streams
   for (const [i, s0] of scene.streams.entries()) { const sx = at('air' + i, s0); if (pic('airstone')) put(pic('airstone'), sx, floorY + 8, unit * .7); else glossyBall(sx, floorY + 2, u * .22, '#dfe7ee', '#7d8f9f'); }
   if (seen('peb')) for (const [i, p] of scene.pebbles.entries()) {
@@ -1495,7 +1539,7 @@ function drawNight(t, lv) {
     }
     if (s.f.kind === 'whale') glow(s.x, s.y, s.s * .7, `rgba(120,200,255,${.18 * lv})`);
   }
-  if (seen('ship')) for (const [dx, dy] of [[-2.2, .8], [-1.35, .85], [-.5, .9], [1.5, 1.05]]) glow(at('ship', .4) + dx * unit, floorY + 6 - dy * unit, unit * .9, `rgba(255,190,80,${.5 * lv})`);
+  propLights(t, lv);
   if (seen('orb')) glow(at('orb', .46), orbY(), unit * 3.2, `rgba(120,255,235,${.5 * lv})`);
   if (seen('aurora')) glow(tankW * .5, floorY * .25, tankW * .45, `rgba(90,255,180,${.08 * lv})`);
   ctx.globalCompositeOperation = 'source-over';
