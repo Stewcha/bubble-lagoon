@@ -254,7 +254,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 32; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 33; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1514,10 +1514,10 @@ const FAR_SOUND = { // (t, out, call): call = one voice of whaleCall
   whale(t, out, call) { const k = R(.9, 1.1); call(t, [260, 330, 520, 470].map(n => n * k), 3.6, .11); call(t + 4.1, [560, 430, 290].map(n => n * k), 3.2, .1); call(t + 7.6, [300, 410, 350].map(n => n * k), 3, .07); },
   kraken(t, out, call) { call(t, [235, 190, 250, 175], 3.6, .12); call(t + 3.9, [205, 255, 185, 165], 4.2, .11); }, // the deep growl, and an answer
   sub(t, out) { [0, 3.4].forEach((d, i) => { tone(932, t + d, {vol:.16 - i * .05, a:.006, d:2.6, bus:out}); tone(1398, t + d, {vol:.02, a:.006, d:1.2, bus:out}); }); swish(t, .1, 6, 260, 340, out); }, // sonar, and the engine
-  shark(t, out, call) { call(t, [208, 220, 208], 2.6, .08); call(t + 2.9, [220, 247, 196], 3.4, .09); swish(t + 1, .1, 3.5, 260, 620, out); },
-  manta(t, out, call) { swish(t, .14, 3.4, 260, 760, out); swish(t + 3, .11, 3.6, 700, 280, out); call(t + 1.2, [392, 494, 440], 3.4, .05); },
+  shark(t, out, call) { call(t, [208, 220, 208], 2.6, .08); call(t + 2.9, [220, 247, 196], 3.4, .09); swish(t + 1, .045, 3.5, 240, 420, out); },
+  manta(t, out, call) { swish(t, .05, 3.4, 240, 460, out); call(t + .4, [392, 494, 440], 3.4, .08); call(t + 4, [440, 370, 330], 3.6, .06); },
   turtle(t, out) { [330, 294, 392, 330].forEach((f, i) => tone(f, t + i * 1.1, {vol:.1, a:.12, d:1.9, bus:out})); },
-  school(t, out) { for (let i = 0; i < 4; i++) swish(t + i * .55, .22, R(.5, .9), R(700, 1100), R(1400, 2200), out); for (let i = 0; i < 12; i++) tone(R(1100, 2000), t + R(0, 2.4), {vol:.035, a:.004, d:.3, bus:out}); },
+  school(t, out) { for (let i = 0; i < 16; i++) { const f = R(380, 820); tone(f, t + i * .2 + R(0, .12), {vol:.05 * Math.sin((i + 1) / 17 * Math.PI), a:.02, d:.35, to:f * R(1.15, 1.5), bus:out}); } }, // many tiny tails: soft round blips that come and go (noise here sounded like a broom)
   lights(t, out) { [523, 784, 659, 1047].forEach((f, i) => tone(f, t + i * .9, {vol:.08, a:.5, d:2.8, bus:out})); },
 };
 function sFar(id) {
