@@ -137,11 +137,16 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 .grounds button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 .grounds img{position:absolute;left:0;bottom:-1px;width:190%;max-width:none;height:auto}
 .grounds i{position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(180deg,#8796ad,#3a4a63)}
-.balls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:8px}
-.balls button{aspect-ratio:1;padding:2px;border:2px solid transparent;border-radius:50%;background:none;display:grid;place-items:center}
+.grounds em{position:absolute;right:3px;bottom:3px;font:800 11px/1 Nunito,sans-serif;color:#fff;background:rgba(3,30,70,.82);padding:3px 6px;border-radius:9px}
+.lock img{opacity:.75}
+.lock:disabled img{opacity:.4;filter:grayscale(.6)}
+.balls em{font:800 11px/1 Nunito,sans-serif;color:#fff}
+.lock:disabled em{color:#b9cfe6}
+.balls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px;margin-top:8px}
+.balls button{padding:3px 0;border:2px solid transparent;border-radius:14px;background:none;display:grid;justify-items:center;align-content:start;gap:4px}
 .balls button.on{border-color:#ffb35c;box-shadow:0 0 0 2px rgba(255,150,50,.45)}
 .balls button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
-.balls img{width:100%;height:100%;object-fit:contain}
+.balls img{width:36px;height:36px;object-fit:cover}
 .tgls{display:flex;gap:6px}
 .tgl{width:40px;height:40px;border-radius:50%;border:1px solid var(--rowE);background:rgba(90,110,130,.35);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.55}
 .tgl.on{background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
@@ -233,7 +238,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 18; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 19; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -296,7 +301,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{},
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[],
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
@@ -340,14 +345,22 @@ const PIC = {
 const DECOR_PIC = {air:'airstone', kelp:'kelp', peb:'pebble2', moss:'moss', coral:'coral', drift:'driftwood', orb:'orb', clam:'clam_top', lily:'lily'};
 // Grounds: one picture strip each in assets/ground/, repeated across the tank. base = its colour at the bottom edge, used below the strip.
 // 'plain' is the sand drawn in code, which follows the tank style.
+// cost: fixed price, paid once. Looks give no bonus and stay yours after a release to the sea.
 const GROUNDS = {
-  plain:{name:'Plain sand'}, sand:{name:'Soft sand', base:'#E0B066'}, shells:{name:'Shell beach', base:'#E8BB68'}, white:{name:'White reef sand', base:'#D0C6B1'},
-  lagoon:{name:'Quiet lagoon', base:'#CBA266'}, gravel:{name:'Mixed gravel', base:'#A78D63'}, boulders:{name:'Sand and boulders', base:'#B0956C'}, reef:{name:'Coral reef', base:'#C3A06E'},
-  pebbles:{name:'River pebbles', base:'#69696C'}, blue:{name:'Blue gems', base:'#2C70A4'}, moss:{name:'Green moss', base:'#6E831D'}, mossrock:{name:'Mossy rocks', base:'#3C4F4A'},
-  slate:{name:'Slate cliffs', base:'#DDB771'}, darkrock:{name:'Dark rocks', base:'#445556'}, clay:{name:'Red clay', base:'#9C5D34'},
+  plain:{name:'Plain sand', cost:0}, sand:{name:'Soft sand', base:'#E0B066', cost:1500}, shells:{name:'Shell beach', base:'#E8BB68', cost:1e4},
+  gravel:{name:'Mixed gravel', base:'#A78D63', cost:5e4}, lagoon:{name:'Quiet lagoon', base:'#CBA266', cost:2e5}, pebbles:{name:'River pebbles', base:'#69696C', cost:8e5},
+  boulders:{name:'Sand and boulders', base:'#B0956C', cost:3e6}, white:{name:'White reef sand', base:'#D0C6B1', cost:1e7}, moss:{name:'Green moss', base:'#6E831D', cost:4e7},
+  clay:{name:'Red clay', base:'#9C5D34', cost:1e8}, mossrock:{name:'Mossy rocks', base:'#3C4F4A', cost:3e8}, slate:{name:'Slate cliffs', base:'#DDB771', cost:1e9},
+  reef:{name:'Coral reef', base:'#C3A06E', cost:4e9}, darkrock:{name:'Dark rocks', base:'#445556', cost:1.5e10}, blue:{name:'Blue gems', base:'#2C70A4', cost:5e10},
 };
 // Beach balls: one picture each in assets/balls/. 'drawn' is the ball made in code.
-const BALLS = {rainbow:'Rainbow', party:'Party', blue:'Blue', green:'Green', red:'Red', yellow:'Yellow', orange:'Orange', pink:'Pink', turquoise:'Turquoise', purple:'Purple', lime:'Lemon and lime', stars:'Blue stars', drawn:'Simple'};
+const BALLS = {
+  rainbow:{name:'Rainbow', cost:0}, drawn:{name:'Simple', cost:0}, blue:{name:'Blue', cost:5e3}, red:{name:'Red', cost:1.5e4}, green:{name:'Green', cost:4e4},
+  yellow:{name:'Yellow', cost:1e5}, orange:{name:'Orange', cost:2.5e5}, pink:{name:'Pink', cost:6e5}, turquoise:{name:'Turquoise', cost:1.5e6},
+  purple:{name:'Purple', cost:4e6}, lime:{name:'Lemon and lime', cost:1e7}, party:{name:'Party', cost:3e7}, stars:{name:'Blue stars', cost:1e8},
+};
+// S.looks holds 'ground:sand', 'ball:blue' and so on
+const hasLook = (kind, id) => { const o = (kind === 'ground' ? GROUNDS : BALLS)[id]; return !!o && (!o.cost || S.looks.includes(kind + ':' + id)); };
 // Screen filters. px = size of one picture dot, sharp = edge sharpening, levels = shades per colour (0 = all), scan = monitor lines
 const FILTERS = {
   off:{name:'Off'},
@@ -435,6 +448,8 @@ function load(d) {
   // v10: the same for the art, where the mix became the default
   if (!S.set.artChosen || !ARTS[S.set.art]) S.set.art = 'mix';
   if (!FILTERS[S.set.filter] || (S.set.filter === 'off' && !S.set.filterChosen)) S.set.filter = 'retro'; // v17 saved 'off' for everyone without asking
+  // v19: grounds and balls got a price. What an older save was already using stays free for it.
+  if (o && typeof o === 'object' && !o.looks) S.looks = ['ground', 'ball'].filter(k => !hasLook(k, S.set[k])).map(k => k + ':' + S.set[k]);
 }
 
 /* ===================== AUDIO (all synthesized) ===================== */
@@ -1840,10 +1855,12 @@ function render() {
   } else if (tab === 'tank') {
     const icon = d => d.id === 'ball' && BALLS[S.set.ball] && S.set.ball !== 'drawn' ? `<img id="ballIcon" src="assets/balls/${S.set.ball}.webp" alt="">` : pic(DECOR_PIC[d.id]) ? `<img src="${pic(DECOR_PIC[d.id]).src}" alt="">` : DRAWN[d.id] ? `<img src="${DRAWN[d.id]}" alt="">` : `<div class="orb o-green">${IC.leaf}</div>`;
     const mine = DECOR.filter(d => hasD(d.id));
-    const grounds = `<div class="card"><h3>Ground: <span id="gName">${(GROUNDS[S.set.ground] || GROUNDS.plain).name}</span></h3><div class="grounds">${Object.entries(GROUNDS).map(([id, g]) =>
-      `<button data-g="${id}" class="${S.set.ground === id ? 'on' : ''}" title="${g.name}" aria-label="${g.name}">${g.base ? `<img src="assets/ground/${id}.webp" alt="" loading="lazy">` : '<i></i>'}</button>`).join('')}</div></div>`;
-    const balls = !hasD('ball') ? '' : `<div class="card"><h3>Beach ball: <span id="bName">${BALLS[S.set.ball] || BALLS.drawn}</span></h3><div class="balls">${Object.entries(BALLS).map(([id, n]) =>
-      `<button data-ball="${id}" class="${S.set.ball === id ? 'on' : ''}" title="${n}" aria-label="${n} ball"><img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt=""></button>`).join('')}</div></div>`;
+    const look = (kind, table, img) => Object.entries(table).map(([id, o]) => {
+      const mine = hasLook(kind, id);
+      return `<button data-look="${kind}:${id}" ${mine ? '' : `data-c="${o.cost}"`} class="${S.set[kind] === id ? 'on' : ''} ${mine ? '' : 'lock'}" title="${o.name}" aria-label="${o.name}${mine ? '' : ', costs ' + fmt(o.cost)}">${img(id, o)}${mine ? '' : `<em>${fmt(o.cost)}</em>`}</button>`;
+    }).join('');
+    const grounds = `<div class="card"><h3>Ground: ${(GROUNDS[S.set.ground] || GROUNDS.plain).name}</h3><div class="grounds">${look('ground', GROUNDS, (id, g) => g.base ? `<img src="assets/ground/${id}.webp" alt="" loading="lazy">` : '<i></i>')}</div></div>`;
+    const balls = !hasD('ball') ? '' : `<div class="card"><h3>Beach ball: ${(BALLS[S.set.ball] || BALLS.drawn).name}</h3><div class="balls">${look('ball', BALLS, id => `<img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt="">`)}</div></div>`;
     L.innerHTML = grounds + balls + DECOR.map((d, i) => {
       const owned = hasD(d.id), show = owned || i === 0 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
       if (!show || owned) return '';
@@ -1920,12 +1937,15 @@ L.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   audioInit();
   if (b.dataset.p) { sClick(); openSpecies(FISH.find(f => f.id === b.dataset.p)); return; }
-  if (b.dataset.ball) {
-    S.set.ball = b.dataset.ball; loadBall(); sBoing(); save(); render(); return;
-  }
-  if (b.dataset.g) {
-    S.set.ground = b.dataset.g; loadGround(); sClick(); save();
-    L.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); $('gName').textContent = GROUNDS[S.set.ground].name; return;
+  if (b.dataset.look) { // a ground or a beach ball
+    const [kind, id] = b.dataset.look.split(':'), o = (kind === 'ground' ? GROUNDS : BALLS)[id], name = o.name + (kind === 'ball' ? ' ball' : '');
+    const use = () => { S.set[kind] = id; loadGround(); loadBall(); render(); save(); };
+    if (hasLook(kind, id)) { kind === 'ball' ? sBoing() : sClick(); use(); return; }
+    ask(`Buy ${name}?`, `It costs ${fmt(o.cost)} drops, once. It is only for the look, and you keep it after a release to the sea.`, 'Buy', () => {
+      if (S.drops < o.cost || hasLook(kind, id)) return;
+      S.drops -= o.cost; S.looks.push(kind + ':' + id); sBuy(); use(); toast(`${name} is yours`);
+    });
+    return;
   }
   if (b.dataset.tg) { // show or hide a decoration, or its sound
     const [what, id] = b.dataset.tg.split(':'), m = S[what]; m[id] = !m[id];
@@ -1953,7 +1973,7 @@ L.addEventListener('click', e => {
     const p = pendingPearls();
     const fp = S.fav && findPet(S.fav);
     ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''}`, 'Release', () => {
-      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, hide:S.hide, quiet:S.quiet};
+      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, hide:S.hide, quiet:S.quiet, looks:S.looks};
       S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
       toast(`You now have ${S.pearls} pearls`, 1);
     });
@@ -1966,7 +1986,7 @@ L.addEventListener('click', e => {
       ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { load(o); S.last = Date.now(); applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); resize(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
     } catch (err) { toast("That code doesn't look like a Bubble lagoon save"); }
   } else if (b.id === 'bReset') {
-    ask('Start over?', 'This empties the tank and removes your pearls too. It cannot be undone.', 'Start over', () => { const set = S.set; S = fresh(); S.set = set; sprites = []; buildScene(); syncSprites(); render(); save(); });
+    ask('Start over?', 'This empties the tank and removes your pearls too. It cannot be undone.', 'Start over', () => { const set = S.set; S = fresh(); S.set = Object.assign(set, {ground:'plain', ball:'rainbow'}); sprites = []; buildScene(); syncSprites(); render(); save(); });
   }
 });
 L.addEventListener('input', e => {
