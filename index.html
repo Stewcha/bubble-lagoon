@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble lagoon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2336b4ee'/%3E%3Cellipse cx='15' cy='8' rx='9' ry='5' fill='%23fff' opacity='.55'/%3E%3Cpath d='M6 17q8-8 15-1l5-4v10l-5-4q-7 7-15-1z' fill='%23ff8a1f'/%3E%3Ccircle cx='11' cy='16' r='1.3' fill='%23123'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A cozy idle aquarium game in a glossy Frutiger Aero style. Tap the water to make bubbles and drop food, pop rising bubbles, buy fish and decorations that earn drops while you are away, name your fish and pick a favourite, throw a beach ball for them, watch whales, sharks and a submarine pass by in the distance, move decorations, pin a mini window on top while you study, switch the tank lights to evening or night for a dark glowing tank, choose drawn or detailed picture fish, pick one of 15 grounds and 13 beach balls, add a retro screen filter that looks like an old 90s screensaver or monitor, pick a tank style (bright lagoon, deep blue, tropical, sunset or midnight aurora), and turn on Zen mode to leave it running with soft water and bubble sounds. An incremental clicker set in a bright blue tank with green plants and orange fish.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -273,7 +274,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 47; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 48; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1012,8 +1013,12 @@ function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its
     };
     let rim, top, bot; // for glass: how deep inside the fish a dot is, and where the fish starts and ends in every column
     if (q.glass) {
-      const t = canvasOf(w, h), tg = t.getContext('2d'); let n = Math.max(1, Math.round(w / 45)); // a soft copy made by drawing it many times, slightly moved
-      for (let k = 0; k < 16; k++) { tg.globalAlpha = 1 / (k + 1); tg.globalCompositeOperation = 'source-over'; const c2 = canvasOf(w, h), g2 = c2.getContext('2d'); g2.drawImage(im, Math.cos(k * .393) * n * (1 + k % 2), Math.sin(k * .393) * n * (1 + k % 2)); tg.globalCompositeOperation = 'copy'; if (k) { const old = canvasOf(w, h); old.getContext('2d').drawImage(t, 0, 0); tg.globalAlpha = k / (k + 1); tg.drawImage(old, 0, 0); tg.globalCompositeOperation = 'lighter'; tg.globalAlpha = 1 / (k + 1); } tg.drawImage(c2, 0, 0); }
+      // a soft copy: the average of 16 copies, each moved a little
+      const t = canvasOf(w, h), tg = t.getContext('2d'), old = canvasOf(w, h), og = old.getContext('2d'), n = Math.max(1, Math.round(w / 45)); og.globalCompositeOperation = 'copy';
+      for (let k = 0; k < 16; k++) {
+        og.drawImage(t, 0, 0); tg.globalCompositeOperation = 'copy'; tg.globalAlpha = k / (k + 1); tg.drawImage(old, 0, 0);
+        tg.globalCompositeOperation = 'lighter'; tg.globalAlpha = 1 / (k + 1); tg.drawImage(im, Math.cos(k * .393) * n * (1 + k % 2), Math.sin(k * .393) * n * (1 + k % 2));
+      }
       rim = tg.getImageData(0, 0, w, h).data; top = new Int32Array(w).fill(h); bot = new Int32Array(w).fill(-1);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 90) { if (y < top[x]) top[x] = y; bot[x] = y; }
       const soft = a => a.map((v, x) => { let n = 0, sum = 0; for (let j = Math.max(0, x - (w >> 3)); j <= Math.min(w - 1, x + (w >> 3)); j++) if (bot[j] >= 0) { n++; sum += a[j]; } return n ? sum / n : v; }), t2 = soft(top), b2 = soft(bot); top = t2; bot = b2; // one smooth line of shine, not a step at every fin
@@ -1039,11 +1044,16 @@ function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its
   } catch (e) { paintMix(g, im, q, w, h); } // opened as a file, the browser hides the dots from us
   c.src = key; return painted = c;
 }
-const mixA = canvasOf(1, 1), mixB = canvasOf(1, 1);
+const mixA = canvasOf(1, 1), mixB = canvasOf(1, 1), mixed = {}; // mixed = what is on them now: at night the same picture is used twice in a frame
 function drawPainted(s, q) { // fish drawn in code: painted on the side first, then coloured
-  const n = Math.ceil(3 * s.s * DPR / 16) * 16, a = mixA.getContext('2d'), b = mixB.getContext('2d');
-  mixA.width = mixA.height = mixB.width = mixB.height = n; // this also wipes them
-  a.scale(n / 3, n / 3); a.translate(1.5, 1.5); DRAW[s.f.kind](a, s.p, s.f.o, s); paintMix(b, mixA, q, n, n, [.31, .68, .4, .6]);
+  const n = Math.ceil(3 * s.s * DPR / 16) * 16;
+  if (mixed.s !== s || mixed.q !== q || mixed.t !== tNow || mixed.n !== n) {
+    Object.assign(mixed, {s, q, t:tNow, n});
+    const a = mixA.getContext('2d'), b = mixB.getContext('2d');
+    if (mixA.width !== n) mixA.width = mixA.height = mixB.width = mixB.height = n;
+    a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, n, n); a.scale(n / 3, n / 3); a.translate(1.5, 1.5);
+    a.save(); DRAW[s.f.kind](a, s.p, s.f.o, s); a.restore(); paintMix(b, mixA, q, n, n, [.31, .68, .4, .6]);
+  }
   ctx.drawImage(mixB, -1.5, -1.5, 3, 3);
   if (s.f.kind === 'angler') anglerLights(ctx); // its lights keep running through all colours
 }
@@ -2465,7 +2475,7 @@ function favLight(s, t, a) { // the favourite's light: a soft cloud, and little 
   const q = glowOf(s.pet); if (!q) return;
   const hue = q.hue ?? t * 40 * motion % 360, [hw, hh] = half(s), beat = .85 + .15 * Math.sin(t * 1.7 * motion), r = Math.max(hw, hh) * 2.1;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  { ctx.globalAlpha = .62 * a * beat; ctx.drawImage(sparkImg(hue), s.x - r, s.y - r, r * 2, r * 2); }
+  ctx.globalAlpha = .62 * a * beat; ctx.drawImage(sparkImg(hue), s.x - r, s.y - r, r * 2, r * 2);
   for (let i = 0; i < 6; i++) {
     const w = t * (.7 + i * .06) * motion + i * 1.05, z = unit * .2 * (1 + .35 * Math.sin(t * 2.3 + i * 2)), x = s.x + Math.cos(w) * hw * 1.25, y = s.y + Math.sin(w * 1.3 + i) * (hh + unit * .25);
     ctx.globalAlpha = a * (.6 + .4 * Math.sin(w * 2 + i)); ctx.drawImage(sparkImg(q.hue == null ? hue + i * 40 : hue), x - z, y - z, z * 2, z * 2);
@@ -2804,7 +2814,7 @@ L.addEventListener('click', e => {
     const p = pendingPearls();
     const fp = S.fav && findPet(S.fav);
     ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''} Fish dyes and lights stay yours.`, 'Release', () => {
-      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
+      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
       S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
       toast(`You now have ${S.pearls} pearls`, 1);
     });
