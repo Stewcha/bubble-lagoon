@@ -145,7 +145,7 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 #bLight[data-ph=night]{background:linear-gradient(180deg,#a9b4ff,#4a55c8 50%,#2f379c 51%,#5a66d8)}
 #bLight em{position:absolute;right:-3px;bottom:-3px;z-index:2;width:17px;height:17px;border-radius:50%;background:#fff;color:#14508a;font:900 11px/17px Nunito,sans-serif;text-align:center}
 .chip{font:900 12px/1 inherit;font-family:inherit;color:var(--ink);background:var(--g2);border:1px solid var(--edge);border-radius:99px;padding:4px 9px;cursor:pointer}
-.moveB{display:flex;gap:6px}.moveB .chip{font-size:14px;padding:9px 14px;color:#fff;border:0;background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));white-space:nowrap}.moveB .chip.on{background:linear-gradient(180deg,#ffb35c,#ff7d12)}
+.moveB{display:flex;gap:6px;flex-wrap:wrap}.moveB .chip{font-size:14px;padding:9px 14px;color:#fff;border:0;background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));white-space:nowrap}.moveB .chip.on{background:linear-gradient(180deg,#ffb35c,#ff7d12)}
 .grounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .grounds button{height:44px;padding:0;border-radius:12px;border:2px solid var(--rowE);overflow:hidden;position:relative;background:linear-gradient(180deg,#3fb4ea,#0d5fa6)}
 .backs button{height:58px}.grounds.backs img{left:0;top:auto;bottom:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;opacity:.8}
@@ -291,7 +291,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.54'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.55'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -2277,6 +2277,15 @@ function shuffleTank() {
     for (let i = 0; i < 3; i++) spark(best * tankW + R(-.4, .4) * o.w, o.y - R(.1, .9) * o.h, 190);
   }
 }
+// New random sizes. Big things like the ship only get a little bigger, so the plants and corals stay the stars of the tank
+function shuffleSizes() {
+  for (const o of items()) {
+    if (o.id === 'lily') continue; // lilies have their own fixed sizes
+    const big = o.w / sizeOf(o.k) > unit * 3.6 && !/^(plant|coral)/.test(o.k), n = Math.round(R(.65, big ? 1.15 : 1.5) * 100) / 100;
+    if (Math.abs(n - 1) < .04) delete S.size[o.k]; else S.size[o.k] = n;
+    for (let i = 0; i < 3; i++) spark(o.cx + R(-.4, .4) * o.w, o.y - R(.1, .9) * o.h, 190);
+  }
+}
 // The smallest thing under the finger wins, so a moss ball in front of the ship can still be picked
 const itemsAt = (x, y) => items().filter(o => Math.abs(x - o.cx) < Math.max(18, o.w / 2) && y < o.y + 12 && y > o.y - Math.max(30, o.h)).sort((a, b) => a.w * a.h - b.w * b.h), itemAt = (x, y) => itemsAt(x, y)[0];
 function sparkle(id) { // the small visual that goes with a decoration's sound
@@ -2963,7 +2972,7 @@ const pageBar = (pages, now) => `<div class="seg wide">${Object.entries(pages).m
 function renderSub() {
   if (tab === 'fish') SUB.innerHTML = `<span>Buy</span><div class="seg">${[1, 10, 'max'].map(m => `<button data-m="${m}" class="${buyMode == m ? 'on' : ''}">${m === 'max' ? 'Max' : '×' + m}</button>`).join('')}</div>`;
   else if (tab === 'ups') SUB.innerHTML = `<span>${S.ups.length} of ${UPS.length} upgrades owned</span>`;
-  else if (tab === 'tank') SUB.innerHTML = pageBar(TANK_PAGES, tankPage) + `<span>${editing ? 'Drag to move' : `Bonus on everything: +${DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0)}%`}</span><div class="moveB"><button class="chip ${editing ? 'on' : ''}" data-e="move">${editing ? 'Done' : 'Move things'}</button>${editing ? '<button class="chip" data-e="shuffle">Shuffle</button><button class="chip" data-e="reset">Put back</button>' : ''}</div>`;
+  else if (tab === 'tank') SUB.innerHTML = pageBar(TANK_PAGES, tankPage) + `<span>${editing ? 'Drag to move' : `Bonus on everything: +${DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0)}%`}</span><div class="moveB"><button class="chip ${editing ? 'on' : ''}" data-e="move">${editing ? 'Done' : 'Move things'}</button>${editing ? '<button class="chip" data-e="shuffle">Random places</button><button class="chip" data-e="sizes">Random sizes</button><button class="chip" data-e="reset">Put back</button>' : ''}</div>`;
   else SUB.innerHTML = pageBar(PAGES, page);
 }
 function render() {
@@ -3196,6 +3205,7 @@ SUB.addEventListener('click', e => {
   const pg = e.target.closest('[data-pg]')?.dataset.pg; if (pg) { audioInit(); if (tab === 'tank') tankPage = pg; else page = pg; sClick(); render(); L.scrollTop = 0; return; }
   const m = e.target.closest('[data-e]')?.dataset.e;
   if (m === 'move') { if (mini) { toast('Bring the tank back first'); return; } editing = !editing; drag = null; sClick(); if (editing) toast('Drag things left or right. Tap one to change its size or layer.'); save(); renderSub(); return; }
+  if (m === 'sizes') { shuffleSizes(); if (A.ctx) sBuy(); save(); return; }
   if (m === 'shuffle') { shuffleTank(); if (A.ctx) sBuy(); save(); return; }
   if (m === 'reset') { S.pos = {}; S.z = {}; S.size = {}; sClick(); save(); return; }
   const b = e.target.closest('[data-m]'); if (!b) return; buyMode = b.dataset.m === 'max' ? 'max' : +b.dataset.m; sClick(); render(); });
