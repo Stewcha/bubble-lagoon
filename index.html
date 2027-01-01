@@ -254,7 +254,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 33; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 34; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -323,7 +323,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[],
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false,
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
@@ -2419,10 +2419,11 @@ function refresh() {
   for (const b of L.querySelectorAll('[data-c]')) b.disabled = S.drops < +b.dataset.c;
 }
 function dots() {
+  if (tab === 'lagoon' && pendingPearls() > 0) S.sawSea = true; // pearls are almost always waiting, so this dot is only a hint for the very first time
   const can = {
     ups:UPS.some(u => !hasU(u.id) && S.drops >= u.cost && (u.fish ? (S.fish[u.fish] || 0) >= u.req : true)),
     tank:DECOR.some(d => !hasD(d.id) && S.drops >= d.cost) || S.drops >= STONE_COST[stones()],
-    lagoon:pendingPearls() > 0,
+    lagoon:!S.sawSea && !S.pearls && pendingPearls() > 0,
   };
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('dot', !!can[t.dataset.t] && t.dataset.t !== tab));
 }
