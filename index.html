@@ -222,7 +222,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 14; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 15; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -313,11 +313,9 @@ const PAL_DARK = {water:['#0e4f86', '#073566', '#021a3d'], sand:['#5f6f86', '#50
 // Art sets: 'classic' is drawn in code (DRAW below). The others are folders of pictures, one file per thing.
 // To add a set: put the same file names in a new folder and add a line here.
 const ARTS = {
-  classic:{name:'Classic (drawn)'},
-  set1:{name:'Pictures 1', dir:'assets/set1/', plants:['grass']},
-  set2:{name:'Pictures 2', dir:'assets/set2/', plants:['plant1', 'grass', 'plant2', 'plant3']},
+  classic:{name:'Classic art'},
   // everything from set1, except the names in alt, which come from altDir. Move names in or out of alt to change the mix.
-  mix:{name:'Mix of 1 and 2', dir:'assets/set1/', plants:['plant1', 'grass', 'plant2', 'plant3'], altDir:'assets/set2/',
+  mix:{name:'Retro look', dir:'assets/set1/', plants:['plant1', 'grass', 'plant2', 'plant3'], altDir:'assets/set2/',
     alt:['kelp', 'grass', 'plant1', 'plant2', 'plant3', 'lily', 'flower', 'bubble']},
 };
 const ART_FILES = ['guppy', 'tetra', 'gold', 'angel', 'puffer', 'jelly', 'turtle', 'manta', 'whale', 'airstone', 'kelp', 'pebble1', 'pebble2', 'pebble3',
@@ -1694,8 +1692,8 @@ function render() {
         <label class="sl">Style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">Colours of the water, sand and glass. Deep blue is the default. Auto picks bright or deep blue from your device's light or dark setting.</p></div>
       <div class="card"><h3>Fish and decoration art</h3>
-        <label class="sl">Art<select id="artT">${Object.entries(ARTS).map(([v, a]) => `<option value="${v}" ${s.art === v ? 'selected' : ''}>${a.name}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Classic is the simple drawn look. The picture sets have detailed, glossy fish, plants and stones.</p></div>
+        <label class="sl">Art<select id="artT">${Object.entries(ARTS).reverse().map(([v, a]) => `<option value="${v}" ${s.art === v ? 'selected' : ''}>${a.name}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Retro look has detailed, glossy fish, plants and stones, like an old aquarium screensaver. Classic art is the simple drawn look.</p></div>
       <div class="card"><h3>Tank lights</h3>
         <label class="sl">Lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">At night the tank goes dark and the plankton, jellies and glow orb shine. Auto is day from 7:00, evening from 18:00 and night from 21:00. The lamp button switches quickly.</p></div>
