@@ -147,6 +147,13 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 .balls button.on{border-color:#ffb35c;box-shadow:0 0 0 2px rgba(255,150,50,.45)}
 .balls button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 .balls img{width:36px;height:36px;object-fit:cover}
+.stones{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.stones span{height:38px;border-radius:12px;display:grid;place-items:end center;padding-bottom:4px;background:rgba(3,30,70,.25);position:relative}
+.stones img{width:22px;opacity:.28;filter:grayscale(1)}
+.stones i{width:18px;height:14px;border-radius:50%;background:#8fa3b5;opacity:.35}
+.stones .on{background:linear-gradient(180deg,rgba(120,210,255,.45),rgba(20,110,190,.35))}
+.stones .on img,.stones .on i{opacity:1;filter:none}
+.stones .on::before{content:'';position:absolute;top:5px;width:6px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:5px 5px 0 -1px rgba(255,255,255,.55)}
 .tgls{display:flex;gap:6px}
 .tgl{width:40px;height:40px;border-radius:50%;border:1px solid var(--rowE);background:rgba(90,110,130,.35);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.55}
 .tgl.on{background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
@@ -238,7 +245,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 21; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 22; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -303,7 +310,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[],
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0,
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
@@ -400,6 +407,10 @@ const hasU = id => S.ups.includes(id), hasD = id => S.decor.includes(id);
 const seen = id => hasD(id) && !S.hide[id]; // owned and not hidden by the player. Hidden ones still give their bonus
 // Pearls: +5% each for the first 50, then a square root. In a straight line, players with many pearls could buy everything in 5 minutes.
 const PEARL_SOFT = 50;
+// Air stones: the tank starts with one, each next one adds a bubble stream and its own voice in the bubbling sound.
+// The second one is the 'air' decoration from older versions, S.stones counts from there.
+const STONE_COST = [0, 60, 1500, 4e4, 1.5e6, 8e7], STONE_X = [.5, .18, .78, .34, .64, .93];
+const stones = () => hasD('air') ? Math.max(2, S.stones) : 1;
 const pearlMult = (p = S.pearls) => p <= PEARL_SOFT ? 1 + p * .05 : (1 + PEARL_SOFT * .05) * Math.sqrt(p / PEARL_SOFT);
 const fishMult = id => { let m = 1; for (let i = 0; i < 4; i++) if (hasU(id + i)) m *= 2; return m; };
 const globalMult = () => (1 + DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0) / 100) * pearlMult();
@@ -451,6 +462,7 @@ function load(d) {
   // v10: the same for the art, where the mix became the default
   if (!S.set.artChosen || !ARTS[S.set.art]) S.set.art = 'mix';
   if (!FILTERS[S.set.filter] || (S.set.filter === 'off' && !S.set.filterChosen)) S.set.filter = 'retro'; // v17 saved 'off' for everyone without asking
+  if (hasD('air') && !S.stones) S.stones = 3; // v22: before, 'air' was three stones at once
   // v19: grounds and balls got a price. What an older save was already using stays free for it.
   if (o && typeof o === 'object' && !o.looks) S.looks = ['ground', 'ball'].filter(k => !hasLook(k, S.set[k])).map(k => k + ':' + S.set[k]);
 }
@@ -534,7 +546,7 @@ function startAmbience() {
   const hum = c.createOscillator(), hg = c.createGain(); hum.frequency.value = 58; hg.gain.value = .012; hum.connect(hg).connect(A.amb); hum.start();
   // bubbler gurgle: bursts of tiny pops, quieter than the ones you make
   const gurgle = () => {
-    const t = c.currentTime, n = 2 + Math.floor(Math.random() * (hasD('air') && !S.quiet.air ? 7 : 4));
+    const t = c.currentTime, n = 2 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) { const f = R(500, 1400); tone(f, t + i * R(.03, .09), {vol:R(.01, .03), a:.002, d:.05, to:f * 1.8, bus:A.amb}); }
     setTimeout(gurgle, R(500, 2200));
   };
@@ -580,7 +592,25 @@ const LAYERS = {
   wreckstern:{gap:[28, 55], play(t) { [0, 2, 3, 4, 3, 2].forEach((k, i) => bell(chordNow[k] + 12, t + i * .22, .03, 1.1, A.dec)); }}, // the captain's music box
   aurora:{gap:[14, 24], play(t) { chordNow.slice(1).forEach((m, i) => [-5, 5].forEach(c => tone(midi(m + 12) * 2 ** (c / 1200), t + i * .35, {vol:.02, a:3, d:4.5, bus:A.dec}))); }}, // far choir
 };
+// The bubbling of the air stones, all the time. Real bubbles ring like tiny bells: a short tone that slides up a little.
+// Every stone has its own pitch, so each new one makes the sound fuller and not only louder.
+const STONE_HZ = [620, 430, 820, 540, 1050, 350];
+let airNext = 0;
+function bubbling() { // called by the 250 ms loop, plans the sound a little ahead
+  if (!A.ctx || A.ctx.state !== 'running' || S.quiet.air) return;
+  const now = A.ctx.currentTime, n = stones(), until = now + (document.hidden ? 1.3 : .45); // hidden tabs are only woken once a second
+  if (airNext < now) airNext = now + .02;
+  while (airNext < until) {
+    const i = Math.floor(Math.random() * n), f = STONE_HZ[i] * R(.75, 1.5);
+    tone(f, airNext, {vol:R(.014, .05) * (Math.random() < .12 ? 1.8 : 1), a:.003, d:R(.035, .09), to:f * R(1.25, 1.7), bus:A.dec});
+    airNext += -Math.log(1 - Math.random()) / (2 + n * 4.5); // random gaps, like rain
+  }
+}
 const layerNext = {};
+function stoneSound() { // a new stone starts to bubble
+  if (!A.ctx) return; const t = A.ctx.currentTime;
+  for (let i = 0; i < 16; i++) { const f = 300 * 2 ** (i / 9) * R(.9, 1.1); tone(f, t + i * .045, {vol:.11, a:.003, d:.08, to:f * 1.9}); }
+}
 function playLayer(id) { LAYERS[id].play(A.ctx.currentTime + .02); sparkle(id); }
 function tickLayers() { // called by the 250 ms loop
   if (!A.ctx || A.ctx.state !== 'running') return;
@@ -733,7 +763,7 @@ function buildScene() {
   scene = {
     plants,
     rocks: Array.from({length:5}, (_, i) => ({x:i / 4 + (r() - .5) * .1, w:.18 + r() * .14, h:.08 + r() * .08})),
-    streams: seen('air') ? [.18, .5, .78] : [.4],
+    streams: STONE_X.slice(0, S.hide.air ? 1 : stones()),
     pebbles: Array.from({length:14}, () => ({x:r(), w:.6 + r() * .9, c:['#b8c9d6', '#e8eef2', '#9bb0c0', '#ffd3a8', '#d4e7c6'][Math.floor(r() * 5)]})),
     moss: [.33, .37, .7],
     clamOpen: 0,
@@ -1251,16 +1281,20 @@ function update(dt) {
   // rising bubbles from air stones
   streamT -= dt;
   if (streamT <= 0) {
-    streamT = hasD('air') ? R(.25, .7) : R(.8, 1.6);
+    streamT = R(.5, 1.5) / (.4 + .65 * scene.streams.length); // about 1 bubble a second with one stone, more than 4 with six
     const si = Math.floor(Math.random() * scene.streams.length), sx = at('air' + si, scene.streams[si]);
     const im = pic('airstone'), br = R(5, 12) * (unit / 34), top = baseF() - unit * (im ? .7 * im.height / im.width : .42);
     bubbles.push({x:sx + R(-2, 2), y:top - br * .8, r:br, vy:R(45, 75), ph:R(0, 6)});
+  }
+  for (const [i, s0] of scene.streams.entries()) if (Math.random() < dt * 1.3) { // fine bubbles in between, only for the look
+    const im = pic('airstone');
+    bubbles.push({x:at('air' + i, s0) + R(-.14, .14) * unit, y:baseF() - unit * (im ? .7 * im.height / im.width : .42), r:R(1.5, 3.5) * (unit / 34), vy:R(70, 105), ph:R(0, 6), tiny:1});
   }
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i]; b.y -= b.vy * dt; b.ph += dt * 3; b.x += Math.sin(b.ph) * dt * 14;
     if (b.y < 8 + b.r) { bubbles.splice(i, 1); if (!b.tiny) rings.push({x:b.x, y:10, r:b.r * .6, life:.6, flat:1}); }
   }
-  if (bubbles.length > 160) bubbles.splice(0, bubbles.length - 160);
+  if (bubbles.length > 260) bubbles.splice(0, bubbles.length - 260);
   for (let i = foods.length - 1; i >= 0; i--) {
     const f = foods[i]; f.ph += dt * 2;
     if (f.y < floorY - 6) { f.y += f.vy * dt; f.x += Math.sin(f.ph) * dt * 10; } else { f.life -= dt; if (f.life < 0) foods.splice(i, 1); }
@@ -1305,13 +1339,24 @@ function updateFar(dt) {
   for (let i = far.length - 1; i >= 0; i--) { // x goes from 0 (just outside one side) to 1 (outside the other side)
     const f = far[i], was = f.x; if (was < 0) { f.x = 0; continue; }
     f.x += dt / FAR[f.id].t; if (f.x > 1) far.splice(i, 1);
-    if (was < .3 && f.x >= .3) sFar(f.id);
+    for (const at of [.1, .42, .74]) if (was < at && f.x >= at) sFar(f.id); // once when it comes into view, then twice more
   }
 }
-function sFar(id) { // very quiet, from far away
-  if (!A.ctx) return; const t = A.ctx.currentTime;
-  if (id === 'whale') { tone(150, t, {vol:.035, a:1.1, d:2.6, to:235, bus:A.dec}); tone(240, t + 2.6, {vol:.028, a:.9, d:3, to:130, bus:A.dec}); }
-  if (id === 'sub') [0, .55, 1.1].forEach((d, i) => tone(932, t + d, {vol:.026 / (1 + i * 1.6), a:.006, d:1.5, bus:A.dec})); // sonar ping and its echo
+// One call of a whale: a voice that glides through a few notes, with a slow tremble and a long echo.
+// Around 250 to 600 Hz, because laptop and phone speakers can hardly play anything lower.
+function whaleCall(c, out, t, notes, len, vol) {
+  const o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter(), d = c.createDelay(1), fb = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+  o.type = 'sine'; o2.type = 'triangle'; g2.gain.value = .35; lp.type = 'lowpass'; lp.frequency.value = 1400; d.delayTime.value = .42; fb.gain.value = .45; vib.frequency.value = 4.6; vg.gain.value = 5;
+  [o, o2].forEach((x, k) => { x.frequency.setValueAtTime(notes[0] * (k + 1), t); notes.forEach((n, i) => i && x.frequency.exponentialRampToValueAtTime(n * (k + 1), t + len * i / (notes.length - 1))); vg.connect(x.frequency); });
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .3); g.gain.setValueAtTime(vol, t + len * .6); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  vib.connect(vg); o.connect(g); o2.connect(g2).connect(g); g.connect(lp); lp.connect(out); lp.connect(d); d.connect(fb).connect(d); fb.connect(out);
+  for (const x of [o, o2, vib]) { x.start(t); x.stop(t + len + .1); }
+  o.onended = () => setTimeout(() => { fb.disconnect(); d.disconnect(); }, 5000); // let the echo ring out first
+}
+function sFar(id) { // soft, from far away
+  if (!A.ctx) return; const t = A.ctx.currentTime + .05;
+  if (id === 'whale') { const k = R(.9, 1.1); whaleCall(A.ctx, A.dec, t, [260 * k, 330 * k, 520 * k, 470 * k], 2.8, .11); whaleCall(A.ctx, A.dec, t + 3.3, [560 * k, 430 * k, 290 * k], 2.4, .09); }
+  if (id === 'sub') [0, .6, 1.2].forEach((d, i) => tone(932, t + d, {vol:.075 / (1 + i * 1.6), a:.006, d:1.5, bus:A.dec})); // sonar ping and its echo
 }
 const farAt = (f, t) => { const w = FAR[f.id].w * unit, x = -w * .6 + f.x * (W + w * 1.2); return {w, x:f.dir > 0 ? x : W - x, y:floorY * f.y + Math.sin(t * .35 * motion + f.p) * unit * .3}; };
 function drawFar(t, lv, night) { // night = the second pass, drawn as light over the dark tank
@@ -1942,8 +1987,12 @@ function render() {
     }).join('');
     const grounds = `<div class="card"><h3>Ground: ${(GROUNDS[S.set.ground] || GROUNDS.plain).name}</h3><div class="grounds">${look('ground', GROUNDS, (id, g) => g.base ? `<img src="assets/ground/${id}.webp" alt="" loading="lazy">` : '<i></i>')}</div></div>`;
     const balls = !hasD('ball') ? '' : `<div class="card"><h3>Beach ball: ${(BALLS[S.set.ball] || BALLS.drawn).name}</h3><div class="balls">${look('ball', BALLS, id => `<img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt="">`)}</div></div>`;
-    L.innerHTML = grounds + balls + DECOR.map((d, i) => {
-      const owned = hasD(d.id), show = owned || i === 0 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
+    const n = stones(), st = pic('airstone')?.src;
+    const air = `<div class="card"><div class="row" style="background:none;border:0;padding:0">${icon(DECOR[0])}<div><h3>Air stones: ${n} of ${STONE_COST.length}</h3><p>${n < STONE_COST.length ? 'One more stream of bubbles to pop, and a fuller bubbling sound' : 'All stones are bubbling'}</p></div>${n < STONE_COST.length ? `<button class="btn" data-air="1" data-c="${STONE_COST[n]}"><i>${fmt(STONE_COST[n])}</i></button>` : ''}</div>
+      <div class="stones">${STONE_COST.map((_, i) => `<span class="${i < n ? 'on' : ''}">${st ? `<img src="${st}" alt="">` : '<i></i>'}</span>`).join('')}</div></div>`;
+    L.innerHTML = air + grounds + balls + DECOR.map((d, i) => {
+      if (d.id === 'air') return ''; // has its own card
+      const owned = hasD(d.id), show = owned || i < 2 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
       if (!show || owned) return '';
       return `<div class="row">${icon(d)}<div><h3>${d.name}</h3><p>${d.desc}</p></div><button class="btn" data-d="${d.id}" data-c="${d.cost}"><i>${fmt(d.cost)}</i></button></div>`;
     }).join('') + (mine.length ? `<div class="hint">In your tank. Switch the look or the sound of each one on or off. The bonus always stays.</div>` + mine.map(d => {
@@ -2008,7 +2057,7 @@ function refresh() {
 function dots() {
   const can = {
     ups:UPS.some(u => !hasU(u.id) && S.drops >= u.cost && (u.fish ? (S.fish[u.fish] || 0) >= u.req : true)),
-    tank:DECOR.some(d => !hasD(d.id) && S.drops >= d.cost),
+    tank:DECOR.some(d => !hasD(d.id) && S.drops >= d.cost) || S.drops >= STONE_COST[stones()],
     lagoon:pendingPearls() > 0,
   };
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('dot', !!can[t.dataset.t] && t.dataset.t !== tab));
@@ -2046,6 +2095,10 @@ L.addEventListener('click', e => {
     const u = UPS.find(x => x.id === b.dataset.u);
     if (S.drops < u.cost) return;
     S.drops -= u.cost; S.ups.push(u.id); sBuy(); render(); save();
+  } else if (b.dataset.air) {
+    const n = stones(), c = STONE_COST[n]; if (!c || S.drops < c) return;
+    S.drops -= c; if (!hasD('air')) S.decor.push('air'); S.stones = n + 1; delete S.hide.air;
+    sBuy(); stoneSound(); buildScene(); toast(`Air stone ${n + 1} is bubbling`); render(); save();
   } else if (b.dataset.d) {
     const d = DECOR.find(x => x.id === b.dataset.d);
     if (S.drops < d.cost) return;
@@ -2208,7 +2261,7 @@ setInterval(() => {
   produce(); hud();
   if (tab === 'fish' && visibleFish().map(f => f.id + (S.fish[f.id] || 0)).join() !== fishSig) render();
   if (artDirty) { artDirty = false; if (tab !== 'lagoon') render(); }
-  refresh(); dots(); tickLayers();
+  refresh(); dots(); tickLayers(); bubbling();
   if (zenStart && S.set.sleep && A.ctx) {
     const past = (Date.now() - zenStart) / 60000 - S.set.sleep;
     const f = past <= 0 ? 1 : Math.max(0, 1 - past / 3); // fade over 3 minutes
