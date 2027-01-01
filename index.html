@@ -114,6 +114,12 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 
 .modal{position:fixed;inset:0;display:none;place-items:center;padding:20px;background:rgba(0,40,80,.25)}
 .modal.on{display:grid}
+#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,#1c6fb4 0,#0a3a78 45%,#031a3e 100%);opacity:0;transition:opacity .7s;pointer-events:none}
+#splash.loading::before{opacity:1}#splash>.glass{position:relative}
+#loadBox{display:none}#splash.loading #loadBox{display:block}#splash.loading .btns,#splash.loading #away{display:none}
+.loadBar{height:18px;border-radius:99px;overflow:hidden;border:1px solid rgba(255,255,255,.45);background:rgba(0,30,70,.45);box-shadow:inset 0 2px 5px rgba(0,20,50,.5)}
+.loadBar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#d5f6ff 0%,#4cc6f7 48%,#159be0 52%,#6fe0ff 100%);transition:width .25s}
+.modal #loadTxt{margin:8px 0 0;font-size:14px}
 .modal .glass{width:min(100%,400px);padding:22px 20px 18px;text-align:center}
 .modal h2{margin:0 0 6px;font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,90,160,.45),0 0 22px rgba(120,220,255,.9)}
 .modal h4{margin:0 0 8px;font-size:22px;font-weight:900}
@@ -230,12 +236,13 @@ body.collapsed #panel{height:auto;bottom:auto}
 <button class="orbBtn" id="wake" aria-label="Leave Zen mode"><svg viewBox="0 0 24 24"><path d="M12 4a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0V5a1 1 0 0 1 1-1zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm7 2h2a1 1 0 0 1 0 2h-2a1 1 0 0 1 0-2zM3 11h2a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2zm9 6a1 1 0 0 1 1 1v1a1 1 0 0 1-2 0v-1a1 1 0 0 1 1-1z"/></svg></button>
 <button class="orbBtn" id="wakeFull" aria-label="Leave full screen" title="Leave full screen (F)"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
-<div class="modal on" id="splash">
+<div class="modal on loading" id="splash">
   <div class="glass">
     <div class="logo"><svg viewBox="0 0 24 24"><path d="M2 12c3-4 7-6 11-6 3 0 5.5 1.5 7 3l2-3v12l-2-3c-1.5 1.5-4 3-7 3-4 0-8-2-11-6zm13-1.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg></div>
     <h2>Bubble lagoon</h2>
     <p>Tap the water, pop the bubbles, and grow a calm little tank that keeps going while you rest.</p>
     <div class="away" id="away" hidden></div>
+    <div id="loadBox"><div class="loadBar"><i id="loadBar"></i></div><p id="loadTxt" role="status">Filling the tank with water</p></div>
     <div class="btns"><button class="btn aqua" id="dive">Dive in</button></div>
   </div>
 </div>
@@ -256,7 +263,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 40; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 41; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -326,7 +333,7 @@ const DECOR = [
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
   pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{},
-  set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow'}});
+  set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
@@ -824,11 +831,26 @@ function loadArt() {
   if (!A0 || !A0.dir || IMGS[id]) return;
   fetchPics(new Set([...ART_FILES, ...A0.plants]), n => A0.alt?.includes(n) ? A0.altDir : A0.dir, IMGS[id] = {});
 }
+// The start window counts everything that is asked for before the game begins
+const loading = {on:true, all:0, done:0};
+function loadStep() {
+  if (!loading.on) return;
+  const k = loading.all ? loading.done / loading.all : 0;
+  $('loadBar').style.width = Math.round(k * 100) + '%';
+  $('loadTxt').textContent = k < .35 ? 'Filling the tank with water' : k < .7 ? 'Planting the seaweed' : 'Waking up the fish';
+  if (loading.all && loading.done >= loading.all) { loading.on = false; setTimeout(loadDone, 250); }
+}
+function loadDone() { loading.on = false; $('splash').classList.remove('loading'); }
+function waitFor() { // call it when something starts loading, and the function it returns when that is ready
+  if (!loading.on) return () => {};
+  loading.all++; let once = false; return () => { if (!once) { once = true; loading.done++; loadStep(); } };
+}
 function fetchPics(names, dir, m) {
   for (const n of names) {
+    const ready = waitFor();
     const im = new Image(); let tries = 0; // a dropped connection would leave one old drawing among the pictures, so try again
-    im.onload = () => { m[n] = im; if (PIC[n] || Object.values(DECOR_PIC).includes(n)) { makeIcons(); artDirty = true; } };
-    im.onerror = () => { if (++tries < 4) setTimeout(() => im.src = im.src.split('?')[0] + '?r=' + tries, 1000 * tries); };
+    im.onload = () => { m[n] = im; if (PIC[n] || Object.values(DECOR_PIC).includes(n)) { makeIcons(); artDirty = true; } ready(); };
+    im.onerror = () => { if (++tries < 4) setTimeout(() => im.src = im.src.split('?')[0] + '?r=' + tries, 1000 * tries); else ready(); };
     im.src = dir(n) + n + '.webp';
   }
 }
@@ -1394,6 +1416,58 @@ const CUR = {
 let mouse = null, curNow = '';
 cv.addEventListener('pointermove', e => { mouse = e.pointerType === 'mouse' ? {x:e.clientX, y:e.clientY} : null; });
 cv.addEventListener('pointerleave', () => mouse = null);
+
+/* ---------- the wake: a fast mouse or finger leaves a trail in the water, with a soft low whoosh ---------- */
+const WAKE_MIN = 750, WAKE_LIFE = .9; // slower than this (pixels per second) leaves the water calm
+const wake = {pts:[], x:0, y:0, t:0, v:0, blip:0};
+cv.addEventListener('pointermove', e => {
+  const x = e.clientX, y = e.clientY, now = performance.now(), dt = (now - wake.t) / 1000, dx = x - wake.x, dy = y - wake.y, d = Math.hypot(dx, dy);
+  const busy = S.set.wake === 'off' || editing || drag || ball.held || crab.held || x > tankW || y > floorY + 30;
+  if (!busy && dt < .004) return; // several events at once: wait for the next one
+  const fresh = dt > .12; wake.x = x; wake.y = y; wake.t = now;
+  if (busy || fresh) { wake.v = busy ? 0 : wake.v; wake.cut = 1; return; }
+  wake.v += (d / dt - wake.v) * Math.min(1, dt * 14);
+  if (wake.v < WAKE_MIN || d < 3) { wake.cut = 1; return; }
+  const k = Math.min(1, (wake.v - WAKE_MIN) / 2600);
+  wake.pts.push({x, y, nx:-dy / d, ny:dx / d, k, life:1, cut:wake.cut}); wake.cut = 0; if (wake.pts.length > 90) wake.pts.shift();
+  if (Math.random() < .25 + k * .5 && bubbles.length < 200) bubbles.push({x:x + R(-8, 8), y:y + R(-8, 8), r:R(1.5, 3 + k * 3), vy:R(25, 60), ph:R(0, 6), tiny:1});
+  for (const s of sprites) if (Math.hypot(s.x - x, s.y - y) < unit * 2.2) { s.vx += dx / d * 26 * k; s.vy += dy / d * 16 * k; } // the water takes small fish along a little
+});
+function updateWake(dt) {
+  for (const p of wake.pts) p.life -= dt / WAKE_LIFE;
+  while (wake.pts.length && wake.pts[0].life <= 0) wake.pts.shift();
+  if (performance.now() - wake.t > 60) wake.v *= Math.exp(-dt * 9);
+  const k = Math.max(0, Math.min(1, (wake.v - WAKE_MIN) / 2600));
+  if (A.ctx) wakeSound(S.set.wake === 'on' ? k : 0, dt);
+}
+function drawWake() { // two soft wavy lines that drift apart behind the pointer, like behind a little boat, with lighter water between them
+  const P = wake.pts; if (P.length < 3) return;
+  const t = tNow * 5, side = (p, i, sd) => { const o = ((3 + (1 - p.life) * unit * 1.2) * (.5 + p.k * .8) + Math.sin(i * .8 + t) * (1 - p.life) * 5) * sd; return [p.x + p.nx * o, p.y + p.ny * o]; };
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'butt';
+  for (let i = 1; i < P.length - 1; i++) {
+    const p = P[i], q = P[i - 1], n = P[i + 1]; if (p.cut || n.cut) continue;
+    const al = p.life ** 1.6 * (.3 + p.k * .7), [L, M] = [-1, 1].map(sd => { const c = side(p, i, sd); return [mid(side(q, i - 1, sd), c), c, mid(c, side(n, i + 1, sd))]; }); // start, bend and end of this bit of curve
+    ctx.fillStyle = `rgba(120,200,255,${al * .13})`; ctx.beginPath(); ctx.moveTo(...L[0]); ctx.quadraticCurveTo(...L[1], ...L[2]); ctx.lineTo(...M[2]); ctx.quadraticCurveTo(...M[1], ...M[0]); ctx.fill();
+    for (const [w, c] of [[5, .12], [1.6, .42]]) { ctx.lineWidth = w * (.5 + p.life); ctx.strokeStyle = `rgba(185,235,255,${al * c})`; for (const e of [L, M]) { ctx.beginPath(); ctx.moveTo(...e[0]); ctx.quadraticCurveTo(...e[1], ...e[2]); ctx.stroke(); } }
+  }
+  ctx.restore();
+}
+function wakeSound(k, dt) { // dark noise only (below about 500 Hz), because bright noise sounds like a broom, plus small bubble blips. It comes from the side where the mouse is
+  const c = A.ctx, t = c.currentTime; let w = A.wake;
+  if (!w) {
+    if (k <= 0) return;
+    const len = c.sampleRate * 3, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); let low = 0; for (let i = 0; i < len; i++) { low += (Math.random() * 2 - 1 - low) * .06; d[i] = low * 4; }
+    for (let i = 0; i < 4000; i++) d[i] = d[i] * i / 4000 + d[len - 4000 + i] * (1 - i / 4000); // a loop without a click
+    const src = c.createBufferSource(), l1 = c.createBiquadFilter(), l2 = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+    src.buffer = b; src.loop = true; src.loopEnd = (len - 4000) / c.sampleRate; l1.type = l2.type = 'lowpass'; l1.Q.value = 1.6; g.gain.value = 0;
+    src.connect(l1).connect(l2).connect(g).connect(pan).connect(A.sfx); src.start(); w = A.wake = {l1, l2, g, pan};
+  }
+  w.g.gain.setTargetAtTime(k * .34, t, k > 0 ? .07 : .22); if (k > 0) { clearTimeout(w.off); w.off = setTimeout(() => w.g.gain.setTargetAtTime(0, c.currentTime, .15), 300); } // also fades when the tab is hidden and the drawing stops
+  for (const l of [w.l1, w.l2]) l.frequency.setTargetAtTime(220 + k * 300, t, .1);
+  if (w.pan.pan) w.pan.pan.setTargetAtTime(Math.max(-.7, Math.min(.7, (wake.x / tankW - .5) * 1.6)), t, .08);
+  wake.blip -= dt * k; if (k > .05 && wake.blip < 0) { wake.blip = R(.03, .1); const f = R(320, 720); tone(f, t, {vol:.03 + k * .03, a:.004, d:.07, to:f * 1.7}); }
+}
 function updateCursor() { // also runs while the mouse is still, because bubbles and fish move under it
   if (!mouse) return;
   const {x, y} = mouse; let c = 'arrow';
@@ -1450,6 +1524,7 @@ function update(dt) {
   updateFar(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
   updateBall(dt);
   updateSprites(dt);
+  updateWake(dt);
   tagT -= dt;
   for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life -= dt; s.y -= s.v * dt; if (s.life <= 0) sparks.splice(i, 1); }
   // rising bubbles from air stones
@@ -2296,6 +2371,7 @@ function draw(t) {
     else paintBall(ctx, ball.x, ball.y, r, ball.a);
   }
   drawCritters();
+  drawWake();
   for (const b of bubbles) ctx.drawImage(bub, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
   drawLilies(t);
   lightNow += (lightTarget() - lightNow) * .02; // lights fade slowly, like a real lamp timer
@@ -2449,6 +2525,9 @@ function render() {
       <div class="card"><h3>Screen filter</h3>
         <label class="sl">Filter<select id="filterT">${Object.entries(FILTERS).map(([v, f]) => `<option value="${v}" ${s.filter === v ? 'selected' : ''}>${f.name}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">Crisp edges sharpens everything. Old screensaver has chunky dots and few colours, like a 90s computer. Old monitor adds screen lines.</p></div>
+      <div class="card"><h3>Water trail</h3>
+        <label class="sl">Trail<select id="wakeT">${[['on', 'With sound'], ['quiet', 'Without sound'], ['off', 'Off']].map(([v, l]) => `<option value="${v}" ${s.wake === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Move the mouse or your finger quickly through the water and it leaves a wake.</p></div>
       <div class="card"><h3>Tank lights</h3>
         <label class="sl">Lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">At night the tank goes dark and the plankton, jellies and glow orb shine. Auto is day from 7:00, evening from 18:00 and night from 21:00. The lamp button switches quickly.</p></div>
@@ -2572,6 +2651,7 @@ L.addEventListener('change', e => {
   if (e.target.id === 'capT') { S.set.cap = +e.target.value; syncSprites(true); save(); }
   if (e.target.id === 'lightT') { S.set.light = e.target.value; save(); }
   if (e.target.id === 'artT') { S.set.art = e.target.value; S.set.artChosen = true; loadArt(); makeIcons(); sClick(); save(); }
+  if (e.target.id === 'wakeT') { S.set.wake = e.target.value; sClick(); save(); }
   if (e.target.id === 'filterT') { S.set.filter = e.target.value; S.set.filterChosen = true; resize(); sClick(); save(); }
   if (e.target.id === 'styleT') { S.set.style = e.target.value; S.set.styleChosen = true; applyStyle(); sClick(); save(); }
 });
@@ -2658,7 +2738,7 @@ document.addEventListener('keydown', e => {
 function moveTank(win) { // win = the mini window, or null to come back to the page
   const ow = tankW, oh = floorY; mini = win;
   if (win) win.document.body.append(cv); else document.body.insertBefore(cv, $('sheen'));
-  document.body.classList.toggle('mini', !!win); drag = null; ball.held = null; crab.held = null; crab.h = 0; editing = false;
+  document.body.classList.toggle('mini', !!win); drag = null; wake.pts = []; ball.held = null; crab.held = null; crab.h = 0; editing = false;
   resize(); floorY = floorT;
   const kx = tankW / ow, ky = floorY / oh;
   for (const list of [sprites, bubbles, foods, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= kx; o.y *= ky; }
@@ -2758,8 +2838,11 @@ function start(d) {
     $('away').hidden = false;
     $('away').textContent = `While you were away${h || m ? ` (${h ? h + 'h ' : ''}${m}m)` : ''}, your fish made ${fmt(got)} drops.`;
   }
+  const begin = waitFor(), font = waitFor(); // begin keeps the count open until everything has been asked for
+  document.fonts?.ready ? document.fonts.ready.then(font, font) : font();
+  setTimeout(loadDone, 1e4); // with a bad connection the game starts anyway, and the missing pictures come later
   applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); makeDrawn(); resize(); syncSprites(); soundIcon(); render(); hud();
-  startLoop();
+  startLoop(); begin();
   window.claude?.hot?.snapshot?.(() => S);
 }
 $('dive').onclick = () => {
