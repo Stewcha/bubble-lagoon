@@ -274,7 +274,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 49; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 50; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -766,7 +766,7 @@ let mainDPR = 1, dotN = 1, sceneC = null, sceneCtx = null, GLF = null;
 const filterNow = () => S.set.filter !== 'off' && FILTERS[S.set.filter] || null;
 function sizeFilter() {
   const f = filterNow();
-  if (!f) { DPR = mainDPR; return; }
+  if (!f) { DPR = mainDPR; dotN = 1; return; }
   dotN = Math.max(1, Math.round((mini ? .5 : f.px) * mainDPR)); DPR = mainDPR / dotN; // dots are whole screen pixels, so they all have the same size; fish in the mini window are too small for big dots
   if (!sceneC) { sceneC = document.createElement('canvas'); sceneCtx = sceneC.getContext('2d'); }
   sceneC.width = Math.ceil(cv.width / dotN); sceneC.height = Math.ceil(cv.height / dotN);
@@ -814,10 +814,20 @@ function makeGL() {
   c.addEventListener('webglcontextlost', () => { GLF = null; }); // made again on the next frame
   return G;
 }
-function startFilter() { if (filterNow() && sceneCtx) ctx = sceneCtx; }
+// With the filter off the tank is drawn straight to the page. Only while the water moves it goes through the shader too, which then changes nothing but the waves
+const PLAIN = {sharp:0, levels:0, scan:0};
+function startFilter() {
+  if (!filterNow()) {
+    if (!waves.on || GLF?.bad) return;
+    if (!sceneC) { sceneC = document.createElement('canvas'); sceneCtx = sceneC.getContext('2d'); }
+    if (sceneC.width !== cv.width || sceneC.height !== cv.height) { sceneC.width = cv.width; sceneC.height = cv.height; }
+    sceneCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  if (sceneCtx) ctx = sceneCtx;
+}
 function endFilter() {
   if (ctx === mainCtx) return;
-  const f = filterNow(); ctx = mainCtx; GLF = GLF || makeGL();
+  const f = filterNow() || PLAIN; ctx = mainCtx; GLF = GLF || makeGL();
   let out = sceneC; // without WebGL there are still the big dots
   if (!GLF.bad) {
     const {c, gl, u} = GLF, k = f.scan ? dotN : 1, w = sceneC.width * k, h = sceneC.height * k;
@@ -1565,7 +1575,7 @@ cv.addEventListener('pointerleave', () => mouse = null);
 /* ---------- the wake: a fast mouse or finger pushes the water, with a soft low whoosh ---------- */
 // A small water simulation: a grid of heights, where every cell follows its neighbours. The filter's shader bends the picture with it.
 const CELL = 8, waves = {on:false, w:0, h:0, a:null, b:null, pic:null, acc:0};
-const wavesOK = () => !!filterNow() && !GLF?.bad; // without the filter there are simple lines instead (drawWake)
+const wavesOK = () => !GLF?.bad; // without WebGL there are simple lines instead (drawWake)
 function pushWater(x0, y0, x1, y1, k) {
   const w = Math.ceil(W / CELL), h = Math.ceil(H / CELL);
   if (w !== waves.w || h !== waves.h) Object.assign(waves, {w, h, a:new Float32Array(w * h), b:new Float32Array(w * h), pic:new Uint8Array(w * h)});
