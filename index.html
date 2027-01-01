@@ -191,7 +191,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 8; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 9; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -271,6 +271,9 @@ const ARTS = {
   classic:{name:'Classic (drawn)'},
   set1:{name:'Pictures 1', dir:'assets/set1/', plants:['grass']},
   set2:{name:'Pictures 2', dir:'assets/set2/', plants:['plant1', 'grass', 'plant2', 'plant3']},
+  // everything from set1, except the names in alt, which come from altDir. Move names in or out of alt to change the mix.
+  mix:{name:'Mix of 1 and 2', dir:'assets/set1/', plants:['plant1', 'grass', 'plant2', 'plant3'], altDir:'assets/set2/',
+    alt:['kelp', 'grass', 'plant1', 'plant2', 'plant3', 'lily', 'flower', 'clam_top', 'clam_bottom', 'pearl', 'bubble']},
 };
 const ART_FILES = ['guppy', 'tetra', 'gold', 'angel', 'puffer', 'jelly', 'turtle', 'manta', 'whale', 'airstone', 'kelp', 'pebble1', 'pebble2', 'pebble3',
   'moss', 'coral', 'driftwood', 'orb', 'clam_top', 'clam_bottom', 'pearl', 'lily', 'flower', 'grass', 'rock', 'bubble', 'goldbubble'];
@@ -531,7 +534,9 @@ function loadArt() {
   for (const n of new Set([...ART_FILES, ...A0.plants])) {
     const im = new Image();
     im.onload = () => { m[n] = im; if (S.set.art === id && (PIC[n] || Object.values(DECOR_PIC).includes(n))) { makeIcons(); artDirty = true; } };
-    im.src = A0.dir + n + '.webp';
+    let tries = 0; // a dropped connection would leave one old drawing among the pictures, so try again
+    im.onerror = () => { if (++tries < 4) setTimeout(() => im.src = im.src.split('?')[0] + '?r=' + tries, 1000 * tries); };
+    im.src = (A0.alt?.includes(n) ? A0.altDir : A0.dir) + n + '.webp';
   }
 }
 let artDirty = false; // the 250 ms loop redraws the shop once when new pictures arrive
