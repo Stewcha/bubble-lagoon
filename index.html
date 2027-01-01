@@ -222,7 +222,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 11; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 12; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 
 /* ===================== GAME DATA ===================== */
@@ -884,7 +884,7 @@ function drawTags() {
   if (document.body.classList.contains('zen')) return;
   const tag = (s, full) => {
     if (!s.pet) return;
-    const fav = s.pet.k === S.fav, a = (fav ? '♥ ' : '') + s.pet.n, b = full ? age(s.pet.b) + (mini ? '' : ' · tap for more') : '';
+    const fav = s.pet.k === S.fav, a = (fav ? '♥ ' : '') + s.pet.n, b = full ? age(s.pet.b) + (mini ? '' : ' · hold for more') : '';
     ctx.textAlign = 'center'; ctx.font = '900 14px Nunito, "Segoe UI", sans-serif'; let w = ctx.measureText(a).width;
     ctx.font = '700 11px Nunito, "Segoe UI", sans-serif'; if (b) w = Math.max(w, ctx.measureText(b).width);
     w += 20; const h = b ? 36 : 21, x = Math.max(w / 2 + 4, Math.min(tankW - w / 2 - 4, s.x)), y = Math.max(6, s.y - half(s)[1] - h - 8);
@@ -1015,7 +1015,11 @@ cv.addEventListener('pointerdown', e => {
   if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12) {
     ball.held = {x, y, t:performance.now(), vx:0, vy:0}; cv.setPointerCapture(e.pointerId); sClick(); return;
   }
-  if (!mini && tagBox && x > tagBox.x0 && x < tagBox.x1 && y > tagBox.y0 && y < tagBox.y1) { openPet(tagBox.s.f, tagBox.s.pet); return; }
+  // A fish card opens only by holding, never by clicking: people click fast, and fish swim under the cursor
+  const calm = performance.now() - lastTap > 600; lastTap = performance.now();
+  const onTag = tagBox && x > tagBox.x0 && x < tagBox.x1 && y > tagBox.y0 && y < tagBox.y1, held = onTag ? tagBox.s : fishAt(x, y);
+  clearTimeout(hold.t);
+  if (held && !mini) { hold.x = x; hold.y = y; hold.t = setTimeout(() => { sClick(); openPet(held.f, held.pet); }, 500); }
   if (gold && Math.hypot(x - gold.x, y - gold.y) < gold.r + 22) { catchGold(); return; }
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i];
@@ -1029,7 +1033,7 @@ cv.addEventListener('pointerdown', e => {
   if (x > tankW || y > floorY + 40) return;
   S.taps++;
   const hit = fishAt(x, y);
-  if (hit) petFish(hit); else if (itemAt(x, y)?.k === 'ship') shipSurprise();
+  if (hit) { if (calm) petFish(hit); } else if (itemAt(x, y)?.k === 'ship') shipSurprise();
   earn(tapVal(), x, y - 14);
   sTap();
   rings.push({x, y, r:6, life:1});
@@ -1038,6 +1042,9 @@ cv.addEventListener('pointerdown', e => {
   for (const s of sprites) { const d = Math.hypot(s.x - x, s.y - y); if (d < 70 && !foods.length) { s.vx += (s.x - x) / d * 120; s.vy += (s.y - y) / d * 80; } }
 });
 
+let lastTap = 0;
+const hold = {t:0, x:0, y:0};
+cv.addEventListener('contextmenu', e => e.preventDefault()); // a long press on phones would open a menu
 let editing = false, drag = null;
 // Cursor over the tank: a hand on things you can tap, a grabbing hand for the ball and for moving decorations
 const CUR = {
@@ -1063,6 +1070,7 @@ function updateCursor() { // also runs while the mouse is still, because bubbles
 function fishAt(x, y) { return sprites.filter(s => { const [hw, hh] = half(s); return Math.abs(s.x - x) < Math.max(18, hw * .85) && Math.abs(s.y - y) < Math.max(16, hh * .8); }).pop(); }
 cv.addEventListener('pointermove', e => {
   const x = e.clientX, y = e.clientY;
+  if (Math.hypot(x - hold.x, y - hold.y) > 14) clearTimeout(hold.t);
   if (drag) { S.pos[drag.k] = Math.max(.02, Math.min(.98, (x - drag.off) / tankW)); return; }
   const b = ball.held; if (!b) return;
   const now = performance.now(), dt = Math.max(.004, (now - b.t) / 1000), r = ballR();
@@ -1070,6 +1078,7 @@ cv.addEventListener('pointermove', e => {
   ball.x = Math.max(r, Math.min(tankW - r, x)); ball.y = Math.max(r, Math.min(floorY + 6 - r, y));
 });
 function letGo() {
+  clearTimeout(hold.t);
   if (drag) { drag = null; save(); }
   const b = ball.held; if (!b) return;
   ball.held = null;
