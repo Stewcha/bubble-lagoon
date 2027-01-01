@@ -148,11 +148,14 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 .balls button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 .balls img{width:36px;height:36px;object-fit:cover}
 .stones{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
-.stones span{height:38px;border-radius:12px;display:grid;place-items:end center;padding-bottom:4px;background:rgba(3,30,70,.25);position:relative}
+.stones button{height:38px;border:2px solid transparent;border-radius:12px;display:grid;place-items:end center;padding-bottom:4px;background:rgba(3,30,70,.25);position:relative}
 .stones img{width:22px;opacity:.28;filter:grayscale(1)}
 .stones i{width:18px;height:14px;border-radius:50%;background:#8fa3b5;opacity:.35}
 .stones .on{background:linear-gradient(180deg,rgba(120,210,255,.45),rgba(20,110,190,.35))}
 .stones .on img,.stones .on i{opacity:1;filter:none}
+.stones .off{border-color:rgba(190,220,255,.35);border-style:dashed}
+.stones .off img,.stones .off i{opacity:.6}
+.stones button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 .stones .on::before{content:'';position:absolute;top:5px;width:6px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:5px 5px 0 -1px rgba(255,255,255,.55)}
 .tgls{display:flex;gap:6px}
 .tgl{width:40px;height:40px;border-radius:50%;border:1px solid var(--rowE);background:rgba(90,110,130,.35);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.55}
@@ -245,7 +248,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 23; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 24; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -313,7 +316,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0,
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[],
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
@@ -415,6 +418,7 @@ const PEARL_SOFT = 50;
 // The second one is the 'air' decoration from older versions, S.stones counts from there.
 const STONE_COST = [0, 60, 1500, 4e4, 1.5e6, 8e7], STONE_X = [.5, .18, .78, .34, .64, .93];
 const stones = () => hasD('air') ? Math.max(2, S.stones) : 1;
+const stonesOn = () => STONE_X.map((x, i) => i).slice(0, stones()).filter(i => !S.stoneOff.includes(i)); // the player can switch each one off
 const pearlMult = (p = S.pearls) => p <= PEARL_SOFT ? 1 + p * .05 : (1 + PEARL_SOFT * .05) * Math.sqrt(p / PEARL_SOFT);
 const fishMult = id => { let m = 1; for (let i = 0; i < 4; i++) if (hasU(id + i)) m *= 2; return m; };
 const globalMult = () => (1 + DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0) / 100) * pearlMult();
@@ -604,10 +608,11 @@ const STONE_HZ = [620, 430, 820, 540, 1050, 350];
 let airNext = 0;
 function bubbling() { // called by the 250 ms loop, plans the sound a little ahead
   if (!A.ctx || A.ctx.state !== 'running' || S.quiet.air) return;
-  const now = A.ctx.currentTime, n = stones(), until = now + (document.hidden ? 1.3 : .45); // hidden tabs are only woken once a second
+  const now = A.ctx.currentTime, on = stonesOn(), n = on.length, until = now + (document.hidden ? 1.3 : .45); // hidden tabs are only woken once a second
+  if (!n) return;
   if (airNext < now) airNext = now + .02;
   while (airNext < until) {
-    const i = Math.floor(Math.random() * n), f = STONE_HZ[i] * R(.75, 1.5);
+    const f = STONE_HZ[pick(on)] * R(.75, 1.5);
     tone(f, airNext, {vol:R(.014, .05) * (Math.random() < .12 ? 1.8 : 1), a:.003, d:R(.035, .09), to:f * R(1.25, 1.7), bus:A.dec});
     airNext += -Math.log(1 - Math.random()) / (2 + n * 4.5); // random gaps, like rain
   }
@@ -769,7 +774,7 @@ function buildScene() {
   scene = {
     plants,
     rocks: Array.from({length:5}, (_, i) => ({x:i / 4 + (r() - .5) * .1, w:.18 + r() * .14, h:.08 + r() * .08})),
-    streams: STONE_X.slice(0, S.hide.air ? 1 : stones()),
+    streams: stonesOn().slice(0, S.hide.air ? 1 : 6).map(i => [i, STONE_X[i]]), // [number of the stone, its place]
     pebbles: Array.from({length:14}, () => ({x:r(), w:.6 + r() * .9, c:['#b8c9d6', '#e8eef2', '#9bb0c0', '#ffd3a8', '#d4e7c6'][Math.floor(r() * 5)]})),
     moss: [.33, .37, .7],
     clamOpen: 0,
@@ -1309,13 +1314,13 @@ function update(dt) {
   for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life -= dt; s.y -= s.v * dt; if (s.life <= 0) sparks.splice(i, 1); }
   // rising bubbles from air stones
   streamT -= dt;
-  if (streamT <= 0) {
+  if (streamT <= 0 && scene.streams.length) {
     streamT = R(.5, 1.5) / (.4 + .65 * scene.streams.length); // about 1 bubble a second with one stone, more than 4 with six
-    const si = Math.floor(Math.random() * scene.streams.length), sx = at('air' + si, scene.streams[si]);
+    const [si, s0] = pick(scene.streams), sx = at('air' + si, s0);
     const im = pic('airstone'), br = R(5, 12) * (unit / 34), top = baseF() - unit * (im ? .7 * im.height / im.width : .42);
     bubbles.push({x:sx + R(-2, 2), y:top - br * .8, r:br, vy:R(45, 75), ph:R(0, 6)});
   }
-  for (const [i, s0] of scene.streams.entries()) if (Math.random() < dt * 1.3) { // fine bubbles in between, only for the look
+  for (const [i, s0] of scene.streams) if (Math.random() < dt * 1.3) { // fine bubbles in between, only for the look
     const im = pic('airstone');
     bubbles.push({x:at('air' + i, s0) + R(-.14, .14) * unit, y:baseF() - unit * (im ? .7 * im.height / im.width : .42), r:R(1.5, 3.5) * (unit / 34), vy:R(70, 105), ph:R(0, 6), tiny:1});
   }
@@ -1594,7 +1599,7 @@ function items() {
   if (seen('moss')) scene.moss.forEach((m, i) => add('moss' + i, 'moss', m, u * 1.1, u * 1.1, F));
   if (seen('orb')) add('orb', 'orb', .46, u * 1.8, u * 2.1, F);
   if (seen('clam')) add('clam', 'clam', .24, u * 2.3, u * 1.8, F);
-  scene.streams.forEach((s, i) => add('air' + i, 'air', s, u * .9, u, F));
+  scene.streams.forEach(([i, s]) => add('air' + i, 'air', s, u * .9, u, F));
   if (seen('lily')) LILIES.forEach(([x, s], i) => add('lily' + i, 'lily', x, u * 2.4 * s, u, u * .8, 0, ''));
   return out;
 }
@@ -1832,7 +1837,7 @@ function drawDecor(t) {
   drawLip(t, BACK); shadows(false);
   drawProps(false);
   // the air stones that make the bubble streams
-  for (const [i, s0] of scene.streams.entries()) { const sx = at('air' + i, s0); if (pic('airstone')) put(pic('airstone'), sx, baseF(), unit * .7); else glossyBall(sx, baseF() - u * .2, u * .22, '#dfe7ee', '#7d8f9f'); }
+  for (const [i, s0] of scene.streams) { const sx = at('air' + i, s0); if (pic('airstone')) put(pic('airstone'), sx, baseF(), unit * .7); else glossyBall(sx, baseF() - u * .2, u * .22, '#dfe7ee', '#7d8f9f'); }
   if (seen('moss')) scene.moss.forEach((m, i) => pic('moss') ? put(pic('moss'), at('moss' + i, m), baseF(), u * (.95 + i * .14)) : glossyBall(at('moss' + i, m), baseF() - u * .36, u * (.38 + i * .06), '#a8ec72', '#2b7c2a'));
   if (seen('orb')) {
     const x = at('orb', .46), y = orbY(), r = u * .55, pulse = .6 + .4 * Math.sin(t * .8 * motion);
@@ -2108,7 +2113,8 @@ function render() {
     const balls = !hasD('ball') ? '' : `<div class="card"><h3>Beach ball: ${(BALLS[S.set.ball] || BALLS.drawn).name}</h3><div class="balls">${look('ball', BALLS, id => `<img src="${id === 'drawn' ? DRAWN.ball : `assets/balls/${id}.webp`}" alt="">`)}</div></div>`;
     const n = stones(), st = pic('airstone')?.src;
     const air = `<div class="card"><div class="row" style="background:none;border:0;padding:0">${icon(DECOR[0])}<div><h3>Air stones: ${n} of ${STONE_COST.length}</h3><p>${n < STONE_COST.length ? 'One more stream of bubbles to pop, and a fuller bubbling sound' : 'All stones are bubbling'}</p></div>${n < STONE_COST.length ? `<button class="btn" data-air="1" data-c="${STONE_COST[n]}"><i>${fmt(STONE_COST[n])}</i></button>` : ''}</div>
-      <div class="stones">${STONE_COST.map((_, i) => `<span class="${i < n ? 'on' : ''}">${st ? `<img src="${st}" alt="">` : '<i></i>'}</span>`).join('')}</div></div>`;
+      <div class="stones">${STONE_COST.map((_, i) => { const on = i < n && !S.stoneOff.includes(i); return `<button data-stone="${i}" class="${on ? 'on' : i < n ? 'off' : ''}" ${i < n ? '' : 'disabled'} aria-pressed="${on}" aria-label="Air stone ${i + 1}" title="${i < n ? (on ? 'Switch off' : 'Switch on') : 'Not bought yet'}">${st ? `<img src="${st}" alt="">` : '<i></i>'}</button>`; }).join('')}</div>
+      <p style="margin-top:6px">Tap a stone to switch it on or off.</p></div>`;
     L.innerHTML = air + grounds + balls + DECOR.map((d, i) => {
       if (d.id === 'air') return ''; // has its own card
       const owned = hasD(d.id), show = owned || i < 2 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
@@ -2214,6 +2220,10 @@ L.addEventListener('click', e => {
     const u = UPS.find(x => x.id === b.dataset.u);
     if (S.drops < u.cost) return;
     S.drops -= u.cost; S.ups.push(u.id); sBuy(); render(); save();
+  } else if (b.dataset.stone) {
+    const i = +b.dataset.stone, on = S.stoneOff.includes(i);
+    S.stoneOff = on ? S.stoneOff.filter(x => x !== i) : [...S.stoneOff, i];
+    on ? stoneSound() : sClick(); buildScene(); render(); save();
   } else if (b.dataset.air) {
     const n = stones(), c = STONE_COST[n]; if (!c || S.drops < c) return;
     S.drops -= c; if (!hasD('air')) S.decor.push('air'); S.stones = n + 1; delete S.hide.air;
