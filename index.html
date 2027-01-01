@@ -248,7 +248,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 24; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 25; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -612,8 +612,9 @@ function bubbling() { // called by the 250 ms loop, plans the sound a little ahe
   if (!n) return;
   if (airNext < now) airNext = now + .02;
   while (airNext < until) {
-    const f = STONE_HZ[pick(on)] * R(.75, 1.5);
-    tone(f, airNext, {vol:R(.014, .05) * (Math.random() < .12 ? 1.8 : 1), a:.003, d:R(.035, .09), to:f * R(1.25, 1.7), bus:A.dec});
+    const big = Math.random() < .025 * (n - 1), grow = 1 + .11 * (n - 1); // every extra stone: a little louder, and more often a big deep blub
+    const f = big ? R(270, 380) : STONE_HZ[pick(on)] * R(.75, 1.5);
+    tone(f, airNext, {vol:R(.014, .05) * grow * (big ? 1.5 : Math.random() < .12 ? 1.8 : 1), a:.003, d:big ? R(.11, .17) : R(.035, .09), to:f * R(1.25, 1.7), bus:A.dec});
     airNext += -Math.log(1 - Math.random()) / (2 + n * 4.5); // random gaps, like rain
   }
 }
