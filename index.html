@@ -180,6 +180,7 @@ body.mini #miniNote{display:flex}
 .paints button{width:38px;height:38px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.85),rgba(255,255,255,0) 42%),var(--c,var(--row));display:grid;place-items:center;cursor:pointer}
 #dyeT{margin:0 0 12px}#dyeT:empty{display:none}
 .paints .lock{opacity:.38}.paints .lock::after{content:"";width:16px;height:16px;background:#fff;-webkit-mask:var(--lk) center/contain no-repeat;mask:var(--lk) center/contain no-repeat;--lk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V8a6 6 0 0 1 12 0v2h1v11H5V10zm3 0h6V8a3 3 0 0 0-6 0z'/%3E%3C/svg%3E")}.paints .lock[data-c=white]::after{background:#1b2c4a}
+.paints{color:#fff;font-weight:900}.paints .lit{box-shadow:0 0 12px 2px rgba(255,255,255,.45)}.paints .lit.on{box-shadow:0 0 0 3px #ff9a3c,0 0 16px 5px rgba(255,255,255,.6)}
 .paints img{width:28px;height:20px;object-fit:contain}.paints .on{border-color:#fff;box-shadow:0 0 0 3px #ff9a3c}.paints button:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
 #petN{width:100%;box-sizing:border-box;margin:6px 0 8px;padding:9px;text-align:center;font:900 22px Nunito,"Segoe UI",sans-serif;color:var(--ink);background:var(--row);border:1px solid var(--edge);border-radius:14px;user-select:text;-webkit-user-select:text}
 .petList{display:grid;gap:6px;max-height:46vh;overflow:auto;margin-bottom:14px}
@@ -272,7 +273,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 46; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 47; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -297,7 +298,15 @@ const PAINT = {
   red:{name:'Red', h:356, css:'#ee2f3c'}, orange:{name:'Orange', h:24, css:'#ff8420'}, yellow:{name:'Yellow', h:49, css:'#ffd426'}, green:{name:'Green', h:125, css:'#3ccb55'},
   sea:{name:'Turquoise', h:174, css:'#22d3c5'}, blue:{name:'Blue', h:214, css:'#2f86ff'}, purple:{name:'Purple', h:272, css:'#9a4dff'}, pink:{name:'Pink', h:326, css:'#ff66b8', up:.36},
   white:{name:'Pearl white', css:'#f4f8ff', sat:.15, up:.72}, black:{name:'Midnight', css:'#2b3148', sat:.42, dim:.68}, rainbow:{name:'Rainbow', css:'conic-gradient(#ff4d4d,#ffd93d,#4ddb6b,#3db8ff,#a45cff,#ff4d4d)'},
+  // tropical ones have two colours. how: bands = white stripes, down = from back to belly, along = from tail to head, tail = only the tail is different
+  clown:{name:'Clownfish', how:'bands', two:[{h:18}, {sat:.1, up:.85}], css:'linear-gradient(90deg,#ff7a1f 30%,#fff 30% 45%,#ff7a1f 45% 62%,#fff 62% 77%,#ff7a1f 77%)'},
+  parrot:{name:'Parrotfish', how:'down', two:[{h:172}, {h:322, up:.2}], css:'linear-gradient(#22d3c5 35%,#ff5fb4 70%)'},
+  sunrise:{name:'Sunrise', how:'along', two:[{h:318}, {h:46}], css:'linear-gradient(90deg,#ff3fa8 20%,#ffcf2e 80%)'},
+  royal:{name:'Royal tang', how:'tail', two:[{h:50}, {h:226}], css:'linear-gradient(90deg,#ffd426 34%,#2a50ff 42%)'},
+  glass:{name:'Aero glass', h:196, glass:true, css:'linear-gradient(rgba(255,255,255,.95),rgba(190,235,255,.55) 48%,rgba(40,160,235,.45) 50%,rgba(150,240,255,.9))'}, // see-through, bright edges, glossy top half
 };
+// Lights for the favourite, saved as g in its pet entry. hue undefined = it changes all the time
+const GLOWS = {firefly:{name:'Firefly light', hue:45, css:'#ffd76a'}, moon:{name:'Moon light', hue:210, css:'#a9d4ff'}, neon:{name:'Neon light', hue:315, css:'#ff5fd2'}, aurora:{name:'Aurora light', css:'conic-gradient(#5dffb0,#5dc8ff,#b47dff,#ff7dd0,#5dffb0)'}};
 
 // Per-fish upgrades: double that fish's output once you own enough of them.
 const TIERS = [{n:'Warm lamp',req:10,m:12},{n:'Fresh greens',req:25,m:90},{n:'Crystal filter',req:50,m:700},{n:'Lullaby hum',req:100,m:8000}];
@@ -318,6 +327,11 @@ const UPS = [
   {id:'dye3', name:'Flower dyes', desc:'Purple and pink for your favourite fish', cost:1.2e6, dye:['purple', 'pink']},
   {id:'dye4', name:'Moonlight dyes', desc:'Pearl white and midnight for your favourite fish', cost:6e7, dye:['white', 'black']},
   {id:'dye5', name:'Rainbow dye', desc:'All colours at once for your favourite fish', cost:4e9, dye:['rainbow']},
+  {id:'dye6', name:'Tropical dyes', desc:'Clownfish stripes and sunrise for your favourite fish', cost:1.5e7, dye:['clown', 'sunrise']},
+  {id:'dye7', name:'Coral reef dyes', desc:'Parrotfish and royal tang for your favourite fish', cost:5e8, dye:['parrot', 'royal']},
+  {id:'dye8', name:'Aero glass skin', desc:'Glossy, see-through glass for your favourite fish', cost:1e8, dye:['glass']},
+  {id:'glow1', name:'Little lights', desc:'Firefly and moon light around your favourite fish', cost:3e5, glow:['firefly', 'moon'], ic:'star', col:'orange'},
+  {id:'glow2', name:'Magic lights', desc:'Neon and aurora light around your favourite fish', cost:1.5e9, glow:['neon', 'aurora'], ic:'star', col:'pearl'},
 ];
 FISH.forEach(f => TIERS.forEach((t, i) => UPS.push({id:f.id + i, fish:f.id, req:t.req, name:t.n + ' for ' + f.pl.toLowerCase(), desc:f.pl + ' make twice as many drops', cost:f.base * t.m})));
 UPS.sort((a, b) => a.cost - b.cost);
@@ -958,15 +972,26 @@ function bake(f, im, slot = f.id) {
   return baked[slot] = {key, c:out, fw, fh, k:fw / w, r:fh / fw};
 }
 /* ---------- the favourite's own colour ---------- */
-const dyeFor = c => UPS.find(u => u.dye && u.dye.includes(c)); // the upgrade that brings this colour
+const dyeFor = c => UPS.find(u => (u.dye || u.glow)?.includes(c)); // the upgrade that brings this colour or light
+const glowOf = p => p && p.k === S.fav && Object.hasOwn(GLOWS, p.g || '') ? GLOWS[p.g] : null;
 const paintOf = p => p && p.k === S.fav && Object.hasOwn(PAINT, p.c || '') ? PAINT[p.c] : null; // only the favourite wears its colour
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function paintMix(g, src, q, w, h) { // quick way with blend modes, fast enough for every frame
+const BANDS = [.36, .57, .76], bandAt = k => Math.max(...BANDS.map(b => 1 - Math.abs(k - b) / .05)); // over 0 = inside a white stripe
+function paintMix(g, src, q, w, h, [x0, x1, y0, y1] = [0, 1, 0, 1]) { // x0 to y1 = where the fish is on the canvas, // quick way with blend modes, fast enough for every frame
   g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
-  let fill = q.css;
-  if (!q.h && !q.sat) { fill = g.createLinearGradient(w * .2, 0, w * .8, 0); for (let i = 0; i <= 6; i++) fill.addColorStop(i / 6, `hsl(${i * 50},95%,60%)`); }
+  let fill = q.glass ? 'hsl(196,100%,58%)' : q.css;
+  if (q.two && q.how !== 'bands') {
+    fill = q.how === 'down' ? g.createLinearGradient(0, h * y0, 0, h * y1) : g.createLinearGradient(w * x0, 0, w * x1, 0);
+    const [a, b] = q.two.map(t => `hsl(${t.h},95%,${t.up ? 68 : 55}%)`), [m, n] = q.how === 'tail' ? [.32, .4] : [.2, .8]; fill.addColorStop(m, a); fill.addColorStop(n, b);
+  } else if (q.two) fill = `hsl(${q.two[0].h},95%,55%)`;
+  else if (!q.h && !q.sat) { fill = g.createLinearGradient(w * .2, 0, w * .8, 0); for (let i = 0; i <= 6; i++) fill.addColorStop(i / 6, `hsl(${i * 50},95%,60%)`); }
   g.globalCompositeOperation = 'color'; g.globalAlpha = .88; g.fillStyle = q.sat ? '#8f96a8' : fill; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
   if (q.sat) { g.globalCompositeOperation = q.up ? 'screen' : 'multiply'; g.fillStyle = q.up ? '#7d828c' : '#7078a0'; g.fillRect(0, 0, w, h); }
+  if (q.how === 'bands') { g.globalCompositeOperation = 'screen'; g.fillStyle = '#c4ccd8'; for (const b of BANDS) g.fillRect(w * (x0 + (x1 - x0) * (b - .04)), 0, w * (x1 - x0) * .08, h); }
+  if (q.glass) { // the shine on the top half, then a bit see-through
+    const s = g.createLinearGradient(0, h * y0, 0, h * y1); [[0, .75], [.46, .35], [.48, 0], [.75, 0], [1, .4]].forEach(([k, a]) => s.addColorStop(k, `rgba(235,250,255,${a})`));
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
+  }
   g.globalCompositeOperation = 'destination-in'; g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-over'; // only where the fish is
 }
 let painted = {};
@@ -977,15 +1002,38 @@ function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its
     const D = g.getImageData(0, 0, w, h), d = D.data, hsl = (r, g, b) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), C = M - m, l = (M + m) / 2; return [C ? 60 * (M === r ? (g - b) / C : M === g ? 2 + (b - r) / C : 4 + (r - g) / C) : 0, C ? C / (1 - Math.abs(2 * l - 1) + 1e-6) : 0, l]; };
     let X = 0, Y = 0; for (let i = 0; i < d.length; i += 16) { const [a, s] = hsl(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255), k = s * d[i + 3]; X += Math.cos(a * Math.PI / 180) * k; Y += Math.sin(a * Math.PI / 180) * k; }
     const main = Math.atan2(Y, X) * 180 / Math.PI;
-    for (let i = 0; i < d.length; i += 4) {
-      if (!d[i + 3]) continue;
-      let [a, s, l] = hsl(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+    const dye = (q, a, s, l, x) => { // one dot in one colour
       const off = ((a - main + 540) % 360) - 180; // how far this dot is from the fish's main colour: a little of that stays, so it is not flat
       if (q.sat) { a = 225; s *= q.sat; if (q.dim) l *= q.dim; }
-      else { a = (q.h ?? i / 4 % w / w * 300) + off * .14; s = Math.min(1, .42 + s * .58); }
+      else { a = (q.h ?? x * 300) + off * .14; s = Math.min(1, .42 + s * .58); }
       if (q.up) l += (1 - l) * q.up * Math.min(1, Math.max(0, l - .08) * 4); // lighter, but the eye stays dark
       a = ((a % 360) + 360) % 360; const k = s * Math.min(l, 1 - l), f = n => { const t = (n + a / 30) % 12; return (l - k * Math.max(-1, Math.min(t - 3, 9 - t, 1))) * 255; };
-      d[i] = f(0); d[i + 1] = f(8); d[i + 2] = f(4);
+      return [f(0), f(8), f(4)];
+    };
+    let rim, top, bot; // for glass: how deep inside the fish a dot is, and where the fish starts and ends in every column
+    if (q.glass) {
+      const t = canvasOf(w, h), tg = t.getContext('2d'); let n = Math.max(1, Math.round(w / 45)); // a soft copy made by drawing it many times, slightly moved
+      for (let k = 0; k < 16; k++) { tg.globalAlpha = 1 / (k + 1); tg.globalCompositeOperation = 'source-over'; const c2 = canvasOf(w, h), g2 = c2.getContext('2d'); g2.drawImage(im, Math.cos(k * .393) * n * (1 + k % 2), Math.sin(k * .393) * n * (1 + k % 2)); tg.globalCompositeOperation = 'copy'; if (k) { const old = canvasOf(w, h); old.getContext('2d').drawImage(t, 0, 0); tg.globalAlpha = k / (k + 1); tg.drawImage(old, 0, 0); tg.globalCompositeOperation = 'lighter'; tg.globalAlpha = 1 / (k + 1); } tg.drawImage(c2, 0, 0); }
+      rim = tg.getImageData(0, 0, w, h).data; top = new Int32Array(w).fill(h); bot = new Int32Array(w).fill(-1);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 90) { if (y < top[x]) top[x] = y; bot[x] = y; }
+      const soft = a => a.map((v, x) => { let n = 0, sum = 0; for (let j = Math.max(0, x - (w >> 3)); j <= Math.min(w - 1, x + (w >> 3)); j++) if (bot[j] >= 0) { n++; sum += a[j]; } return n ? sum / n : v; }), t2 = soft(top), b2 = soft(bot); top = t2; bot = b2; // one smooth line of shine, not a step at every fin
+    }
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const [a, s, l] = hsl(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255), x = i / 4 % w / w, y = Math.floor(i / 4 / w) / h;
+      let o;
+      if (q.two) {
+        const bent = x + Math.sin(y * 5 + .6) * .03, z = q.how === 'bands' ? bandAt(bent) * 5 : q.how === 'down' ? (y - .38) / .26 : q.how === 'tail' ? (bent - .36) / .06 : (x - .15) / .7, m = Math.max(0, Math.min(1, z));
+        const A = dye(q.two[0], a, s, l, x), B = dye(q.two[1], a, s, l, x), edge = q.how === 'bands' ? 1 - .6 * Math.max(0, 1 - Math.abs(z) / 1.1) : 1; // stripes get a thin dark edge
+        o = A.map((v, j) => (v + (B[j] - v) * m) * edge);
+      } else o = dye(q, a, s, l, x);
+      if (q.glass && l > .16) { // dark dots are the eye and the outline, they stay
+        const X = i / 4 % w, Y = Math.floor(i / 4 / w), k = (Y - top[X]) / Math.max(1, bot[X] - top[X]), edge = Math.max(0, Math.min(1, (1 - rim[i + 3] / 255) * 2.2));
+        const shine = k < .44 ? .78 - Math.max(0, k) * .9 : 0, low = Math.max(0, Math.min(1, (k - .5) * 1.7)), white = Math.min(1, Math.max(shine, edge * .95, (l - .7) * 2.4));
+        const base = [20 + low * 110, 150 + low * 95, 245]; // clear blue that gets lighter towards the belly, like the buttons
+        o = o.map((v, j) => { v = v * .35 + base[j] * .65; return v + (255 - v) * white; }); d[i + 3] *= Math.min(1, .58 + white * .42);
+      }
+      d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
     }
     g.putImageData(D, 0, 0);
   } catch (e) { paintMix(g, im, q, w, h); } // opened as a file, the browser hides the dots from us
@@ -995,7 +1043,7 @@ const mixA = canvasOf(1, 1), mixB = canvasOf(1, 1);
 function drawPainted(s, q) { // fish drawn in code: painted on the side first, then coloured
   const n = Math.ceil(3 * s.s * DPR / 16) * 16, a = mixA.getContext('2d'), b = mixB.getContext('2d');
   mixA.width = mixA.height = mixB.width = mixB.height = n; // this also wipes them
-  a.scale(n / 3, n / 3); a.translate(1.5, 1.5); DRAW[s.f.kind](a, s.p, s.f.o, s); paintMix(b, mixA, q, n, n);
+  a.scale(n / 3, n / 3); a.translate(1.5, 1.5); DRAW[s.f.kind](a, s.p, s.f.o, s); paintMix(b, mixA, q, n, n, [.31, .68, .4, .6]);
   ctx.drawImage(mixB, -1.5, -1.5, 3, 3);
   if (s.f.kind === 'angler') anglerLights(ctx); // its lights keep running through all colours
 }
@@ -2409,6 +2457,21 @@ function magicJelly(s, t, lv) { // called while blending with 'lighter'
 }
 // Darken the whole tank, then add back only the things that glow, so night feels lit from inside.
 const tiltOf = s => s.f.kind === 'jelly' ? 0 : Math.max(-.35, Math.min(.35, Math.atan2(s.vy, Math.abs(s.vx) + 20))); // fish point a little up or down where they swim
+function drawOne(s) {
+  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tiltOf(s) * Math.sign(s.face || 1));
+  ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) { const q = paintOf(s.pet); q ? drawPainted(s, q) : DRAW[s.f.kind](ctx, s.p, s.f.o, s); } ctx.restore();
+}
+function favLight(s, t, a) { // the favourite's light: a soft cloud, and little lights that swim around it. Used behind the fish by day, and again at night over the dark water
+  const q = glowOf(s.pet); if (!q) return;
+  const hue = q.hue ?? t * 40 * motion % 360, [hw, hh] = half(s), beat = .85 + .15 * Math.sin(t * 1.7 * motion), r = Math.max(hw, hh) * 2.1;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  { ctx.globalAlpha = .62 * a * beat; ctx.drawImage(sparkImg(hue), s.x - r, s.y - r, r * 2, r * 2); }
+  for (let i = 0; i < 6; i++) {
+    const w = t * (.7 + i * .06) * motion + i * 1.05, z = unit * .2 * (1 + .35 * Math.sin(t * 2.3 + i * 2)), x = s.x + Math.cos(w) * hw * 1.25, y = s.y + Math.sin(w * 1.3 + i) * (hh + unit * .25);
+    ctx.globalAlpha = a * (.6 + .4 * Math.sin(w * 2 + i)); ctx.drawImage(sparkImg(q.hue == null ? hue + i * 40 : hue), x - z, y - z, z * 2, z * 2);
+  }
+  ctx.restore();
+}
 function drawNight(t, lv) {
   if (lv < .01) return;
   const eve = Math.max(0, 1 - Math.abs(lv - LIGHTS.eve) / .35);
@@ -2433,6 +2496,7 @@ function drawNight(t, lv) {
   });
   for (const s of sprites) {
     if (s.f.kind === 'jelly') magicJelly(s, t, lv);
+    if (glowOf(s.pet)) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; drawOne(s); ctx.restore(); favLight(s, t, lv * .7); } // it is lit by its own light, so the night does not darken it
     if (s.f.id === 'tetra') { // neon stripe: a wide soft halo, then a bright line along the body
       const hw = half(s)[0], a = (.75 + .25 * Math.sin(t * 1.6 * motion + s.p * .2)) * lv;
       const q = paintOf(s.pet)?.h; // a coloured favourite glows in its own colour
@@ -2474,11 +2538,7 @@ function draw(t) {
   drawDecor(t, list); // draws the grass too
   drawEel(t);
   for (const f of foods) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3.2, 0, 7); ctx.fill(); }
-  for (const s of sprites) {
-    const tilt = tiltOf(s);
-    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tilt * Math.sign(s.face || 1));
-    ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) { const q = paintOf(s.pet); q ? drawPainted(s, q) : DRAW[s.f.kind](ctx, s.p, s.f.o, s); } ctx.restore();
-  }
+  for (const s of sprites) { favLight(s, t, .75); drawOne(s); }
   if (seen('ball') && ball.x) {
     const im = IMGS.ball?.[S.set.ball], r = ballR(), up = Math.max(0, baseF() - r - ball.y) / unit; // height above the ground
     if (up < 4) shadow(ball.x, baseF(), r * (2 + up * .5), .6 * (1 - up / 4));
@@ -2587,7 +2647,7 @@ function render() {
     const next = UPS.find(u => !hasU(u.id) && !avail.includes(u) && u.fish && (S.fish[u.fish] || 0) > 0);
     const row = (u, got) => {
       const f = u.fish && FISH.find(x => x.id === u.fish);
-      const icon = f ? `<img src="${ICONS[f.id]}" alt="">` : u.dye ? `<div class="orb" style="background:${u.dye[1] ? `conic-gradient(${u.dye.map((c, i) => `${PAINT[c].css} ${i * 360 / u.dye.length}deg ${(i + 1) * 360 / u.dye.length}deg`).join()})` : PAINT[u.dye[0]].css}">${IC.drop}</div>` : `<div class="orb o-${u.col}">${IC[u.ic]}</div>`;
+      const icon = f ? `<img src="${ICONS[f.id]}" alt="">` : u.dye ? `<div class="orb" style="background:${PAINT[u.dye[0]].css.includes('gradient') ? PAINT[u.dye[0]].css : u.dye[1] ? `conic-gradient(${u.dye.map((c, i) => `${PAINT[c].css} ${i * 360 / u.dye.length}deg ${(i + 1) * 360 / u.dye.length}deg`).join()})` : PAINT[u.dye[0]].css}">${IC.drop}</div>` : `<div class="orb o-${u.col}">${IC[u.ic]}</div>`;
       return `<div class="row${got ? ' got' : ''}">${icon}<div><h3>${u.name}</h3><p>${u.desc}</p></div>${got ? '<span aria-label="Owned">✓</span>' : `<button class="btn" data-u="${u.id}" data-c="${u.cost}"><i>${fmt(u.cost)}</i></button>`}</div>`;
     };
     const got = S.ups.map(id => UPS.find(u => u.id === id)).filter(Boolean).reverse(); // newest first
@@ -2743,8 +2803,8 @@ L.addEventListener('click', e => {
   } else if (b.id === 'bPrestige') {
     const p = pendingPearls();
     const fp = S.fav && findPet(S.fav);
-    ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''} Fish dyes stay yours.`, 'Release', () => {
-      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => UPS.find(u => u.id === id)?.dye)};
+    ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''} Fish dyes and lights stay yours.`, 'Release', () => {
+      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
       S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
       toast(`You now have ${S.pearls} pearls`, 1);
     });
@@ -2891,18 +2951,25 @@ function petPicture(f, p) { // its picture in the card, in its own colour
   const im = pic(f.id), c = canvasOf(300, 200), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
   if (im) { const k = Math.min(300 / im.width, 200 / im.height), t = paintPic(im, q); g.drawImage(t, 150 - im.width * k / 2, 100 - im.height * k / 2, im.width * k, im.height * k); }
   else {
-    const a = canvasOf(300, 200), ic = $('petB').querySelector('.petPic img'), go = () => { a.getContext('2d').drawImage(ic, 0, 0, 300, 200); paintMix(g, a, q, 300, 200); };
+    const a = canvasOf(300, 200), ic = $('petB').querySelector('.petPic img'), go = () => { a.getContext('2d').drawImage(ic, 0, 0, 300, 200); paintMix(g, a, q, 300, 200, [.06, .94, .2, .8]); };
     ic.decode().then(go, () => {});
   }
   $('petB').querySelector('.petPic').append(c); $('petB').querySelector('.petPic img').style.display = 'none';
+}
+// A row of round buttons for the favourite. key = the field in the pet entry: c = colour, g = light
+function swatches(key, table, now, none, face) {
+  return `<div class="paints" role="group" aria-label="${key === 'c' ? 'Colour' : 'Light'}">${['', ...Object.keys(table)].map(c => {
+    const on = now === c, open = on || !c || hasU(dyeFor(c).id), n = c ? table[c].name + (open ? '' : ' (locked)') : none;
+    return `<button data-${key}="${c}" class="${on ? 'on' : ''}${open ? '' : ' lock'}${key === 'g' && c ? ' lit' : ''}" aria-pressed="${on}" aria-label="${n}" title="${n}" ${c ? `style="--c:${table[c].css}"` : ''}>${c ? '' : face}</button>`;
+  }).join('')}</div>`;
 }
 function openPet(f, p) {
   if (!p) return;
   petNow = {f, p}; const fav = S.fav === p.k;
   $('petB').innerHTML = `<div class="petPic">${petImg(f)}</div><input id="petN" maxlength="16" aria-label="Name of this fish"><p>${f.name} · ${age(p.b)}<br>♥ ${p.l || 0} ${p.l === 1 ? 'pet' : 'pets'} from you</p>
-    ${fav ? `<div class="paints" role="group" aria-label="Colour">${['', ...Object.keys(PAINT)].map(c => { const on = (paintOf(p) ? p.c : '') === c, open = on || !c || hasU(dyeFor(c).id), n = c ? PAINT[c].name + (open ? '' : ' (locked)') : 'Natural colour'; return `<button data-c="${c}" class="${on ? 'on' : ''}${open ? '' : ' lock'}" aria-pressed="${on}" aria-label="${n}" title="${n}" ${c ? `style="--c:${PAINT[c].css}"` : ''}>${c ? '' : petImg(f)}</button>`; }).join('')}</div><p class="small" id="dyeT" role="status">${Object.keys(PAINT).every(c => hasU(dyeFor(c).id)) ? '' : 'Dyes are in the Upgrades tab. They stay yours forever.'}</p>` : ''}
+    ${fav ? swatches('c', PAINT, paintOf(p) ? p.c : '', 'Natural colour', petImg(f)) + swatches('g', GLOWS, glowOf(p) ? p.g : '', 'No light', '✕') + `<p class="small" id="dyeT" role="status">${[...Object.keys(PAINT), ...Object.keys(GLOWS)].every(c => hasU(dyeFor(c).id)) ? '' : 'Dyes and lights are in the Upgrades tab. They stay yours forever.'}</p>` : ''}
     <div class="btns"><button class="btn ${fav ? 'orange' : 'aqua'}" data-a="fav">${fav ? '♥ Your favourite' : 'Make favourite'}</button><button class="btn aqua" data-a="close">Done</button></div>
-    <p class="small">${fav ? ((p.l || 0) < FAV_PETS ? `It grows a little every time you pet it: ${p.l || 0} of ${FAV_PETS}.` : 'Fully grown, thanks to all your love!') : 'Your favourite gets a colour you choose, is bigger than the others and grows when you pet it.'} It always wears its name, the eel leaves it alone, and it comes back to you after a release to the sea.</p>`;
+    <p class="small">${fav ? ((p.l || 0) < FAV_PETS ? `It grows a little every time you pet it: ${p.l || 0} of ${FAV_PETS}.` : 'Fully grown, thanks to all your love!') : 'Your favourite gets a colour and a light you choose, is bigger than the others and grows when you pet it.'} It always wears its name, the eel leaves it alone, and it comes back to you after a release to the sea.</p>`;
   $('petN').value = p.n; petPicture(f, p); $('petM').classList.add('on');
 }
 function openSpecies(f) {
@@ -2913,13 +2980,13 @@ function openSpecies(f) {
   $('petM').classList.add('on');
 }
 $('petM').addEventListener('click', e => {
-  const cb = e.target.closest('[data-c]');
+  const cb = e.target.closest('[data-c],[data-g]');
   if (cb && petNow) {
-    const {f, p} = petNow, c = cb.dataset.c;
-    if (cb.classList.contains('lock')) { const u = dyeFor(c); sClick(); $('dyeT').textContent = `${PAINT[c].name} comes with "${u.name}" in the Upgrades tab, for ${fmt(u.cost)} drops.`; return; }
-    if (c) p.c = c; else delete p.c;
+    const {f, p} = petNow, key = cb.dataset.g != null ? 'g' : 'c', c = cb.dataset[key];
+    if (cb.classList.contains('lock')) { const u = dyeFor(c); sClick(); $('dyeT').textContent = `${(PAINT[c] || GLOWS[c]).name} comes with "${u.name}" in the Upgrades tab, for ${fmt(u.cost)} drops.`; return; }
+    if (c) p[key] = c; else delete p[key];
     const s = sprites.find(s => s.pet === p); if (s) hearts(s, 3);
-    sClick(); openPet(f, p); $('petB').querySelector(`[data-c="${c}"]`).focus({preventScroll:true}); save(); return;
+    sClick(); openPet(f, p); $('petB').querySelector(`[data-${key}="${c}"]`).focus({preventScroll:true}); save(); return;
   }
   const a = e.target === $('petM') ? 'close' : e.target.closest('[data-a]')?.dataset.a; if (!a) return;
   sClick();
