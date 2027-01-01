@@ -249,7 +249,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 28; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 29; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1324,7 +1324,7 @@ function update(dt) {
     const k = tankW / was;
     for (const list of [sprites, bubbles, foods, rings, sparks, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= k; if (o.tx) o.tx *= k; }
   }
-  updateFar(dt); updateCrab(dt); updateStars(dt);
+  updateFar(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
   updateBall(dt);
   updateSprites(dt);
   tagT -= dt;
@@ -1797,15 +1797,75 @@ function drawCritters() {
 // What is under the pointer: 'crab', one of the stars, or nothing
 function critterAt(x, y) {
   if (seen('crab') && Math.abs(x - crab.x * tankW) < crabS() * 1.5 && y > crabY() - crab.h - crabS() * 1.9 && y < crabY() - crab.h + 8) return 'crab';
+  if (eel) { const b = eelBody(tNow); if (b.some(([bx, by]) => Math.hypot(x - bx, y - by) < unit * .45)) return 'eel'; }
   return seen('star') && stars.find(s => { const p = starAt(s); return Math.hypot(x - p.x, y - p.y) < unit * .55; });
 }
 const critterT = new Map(); // each one has its own short pause
 function tapCritter(c) {
   if (tNow < (critterT.get(c) || 0)) return; critterT.set(c, tNow + .9);
-  if (c === 'crab') {
+  if (c === 'eel') zapEel();
+  else if (c === 'crab') {
     crab.wave = 1.6; if (A.ctx) LAYERS.crab.play(A.ctx.currentTime + .02);
     for (let i = 0; i < 5; i++) bubbles.push({x:crab.x * tankW + R(-6, 6), y:crabY() - crab.h - crabS() * 1.1, r:R(2, 5), vy:R(35, 70), ph:R(0, 6), tiny:1});
   } else { const p = starAt(c); if (A.ctx) bell(note(24), A.ctx.currentTime, .06, 1.4); for (let i = 0; i < 10; i++) spark(p.x + R(-.6, .6) * unit, p.y - R(0, .8) * unit, c.hue); }
+}
+
+/* ---------- electric eel: a small visitor that slips by low over the ground now and then ---------- */
+let eel = null, eelT = R(25, 50);
+const EEL_N = 34, eelLen = () => unit * 3.3;
+function updateEel(dt) {
+  if (!eel) {
+    eelT -= dt; if (eelT > 0) return;
+    // zaps = where on its way it crackles. About every third eel stays quiet
+    eel = {x:0, dir:Math.random() < .5 ? 1 : -1, up:R(1.1, 2.6), p:R(0, 6), t:R(20, 28), zap:0, zaps:Math.random() < .33 ? [] : Array.from({length:pick([1, 2, 2, 3])}, () => R(.15, .85))};
+  }
+  const e = eel, was = e.x; e.x += dt / e.t; e.zap = Math.max(0, e.zap - dt);
+  for (const z of e.zaps) if (was < z && e.x >= z) zapEel();
+  if (e.x > 1) { eel = null; eelT = R(50, 110); }
+}
+function zapEel() { eel.zap = .7; sZap(); }
+// The points of its body from nose to tail: [x, y, half thickness]. The wave runs back along the body
+function eelBody(t) {
+  const e = eel, L = eelLen(), w = tankW + L * 2, nose = e.dir > 0 ? -L * .5 + e.x * w : tankW + L * .5 - e.x * w, y0 = floorY - unit * e.up + Math.sin(t * .5 * motion + e.p) * unit * .25, pts = [];
+  for (let i = 0; i < EEL_N; i++) { const k = i / (EEL_N - 1); pts.push([nose - e.dir * k * L, y0 + Math.sin(k * 8 - t * 5 * motion + e.p) * unit * (.07 + k * .24), unit * .17 * (k < .12 ? .62 + k * 3.2 : 1 - ((k - .12) / .88) ** 1.7 * .88)]); }
+  return pts;
+}
+function drawEel(t, lv = 0) { // lv > 0 = the light pass at night
+  if (!eel) return;
+  const b = eelBody(t), e = eel, f = Math.max(0, e.zap / .7), on = e.zap > 0 && Math.sin(t * 55) > -.5;
+  const line = (off, width, col) => { ctx.strokeStyle = col; ctx.lineWidth = width; ctx.beginPath(); b.forEach(([x, y, r], i) => i ? ctx.lineTo(x, y + off * r) : ctx.moveTo(x, y + off * r)); ctx.stroke(); };
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  if (!lv) {
+    line(1.15, unit * .1, 'rgba(70,190,200,.5)'); // the long fin under the belly
+    for (const [grow, col] of [[unit * .035, '#0a2530'], [0, '#1f6f7c']]) { ctx.fillStyle = col; for (let i = 0; i < b.length - 1; i++) for (const k of [0, .5]) { const p = b[i], q = b[i + 1]; ctx.beginPath(); ctx.arc(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k + grow, 0, 7); ctx.fill(); } }
+    line(.5, unit * .07, 'rgba(255,214,110,.85)'); line(-.45, unit * .045, 'rgba(190,255,250,.55)');
+    const [x, y, r] = b[2]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y - r * .25, r * .36, 0, 7); ctx.fill(); ctx.fillStyle = '#071820'; ctx.beginPath(); ctx.arc(x + e.dir * r * .1, y - r * .25, r * .2, 0, 7); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  const a = lv || 1;
+  for (let i = 3; i < b.length; i += 5) { const r = unit * (.2 + f * .45), [x, y] = b[i]; ctx.globalAlpha = a * (.28 + .2 * Math.sin(t * 4 - i) + f * .5); ctx.drawImage(sparkImg(180), x - r, y - r, r * 2, r * 2); } // little lamps along the side
+  if (on) { // lightning that jumps from one part of the body to another
+    ctx.globalAlpha = a;
+    for (let n = 0; n < 3; n++) {
+      const i = Math.floor(R(1, b.length - 12)), j = i + Math.floor(R(6, 11)), side = Math.random() < .5 ? -1 : 1, pts = [];
+      for (let s = 0; s <= 6; s++) { const k = s / 6, [x0, y0] = b[i], [x1, y1] = b[j]; pts.push([x0 + (x1 - x0) * k + R(-.07, .07) * unit, y0 + (y1 - y0) * k + side * Math.sin(k * Math.PI) * unit * .55 + R(-.1, .1) * unit]); }
+      for (const [w, col] of [[unit * .11, 'rgba(70,170,255,.35)'], [unit * .035, 'rgba(225,250,255,.95)']]) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); pts.forEach(([x, y], s) => s ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+    }
+  }
+  ctx.restore();
+}
+function sZap() { // two or three short buzzes: a rough hum that only keeps its middle part, chopped very fast, with tiny crackles
+  if (!A.ctx) return;
+  const c = A.ctx, out = farBus(), t0 = c.currentTime + .02, hum = R(105, 130);
+  for (let i = 0, t = t0; i < pick([2, 3]); i++) {
+    const d = R(.14, .3), o = c.createOscillator(), bp = c.createBiquadFilter(), chop = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(hum, t); o.frequency.linearRampToValueAtTime(hum * 1.12, t + d); bp.type = 'bandpass'; bp.Q.value = .9; bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(1700, t + d);
+    chop.gain.value = .55; lfo.type = 'square'; lfo.frequency.value = 34; lg.gain.value = .45; lfo.connect(lg).connect(chop.gain);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .015); g.gain.setValueAtTime(.16, t + d * .6); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(bp).connect(chop).connect(g).connect(out); for (const x of [o, lfo]) { x.start(t); x.stop(t + d + .03); }
+    for (let k = 0; k < 4; k++) tone(R(2600, 4800), t + R(0, d), {type:'triangle', vol:R(.015, .035), a:.001, d:.018, bus:out});
+    t += d + R(.05, .14);
+  }
 }
 
 /* ---------- pirate things ---------- */
@@ -1995,7 +2055,7 @@ function drawNight(t, lv) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY * .55);
   }
   ctx.globalCompositeOperation = 'lighter';
-  drawFar(t, lv, true);
+  drawFar(t, lv, true); drawEel(t, lv);
   // moonbeam
   const mx = tankW * .66 + Math.sin(t * .05 * motion) * 20, sk = floorY * .3;
   const mg = ctx.createLinearGradient(0, 0, 0, floorY);
@@ -2041,6 +2101,7 @@ function draw(t) {
   drawPlants(t, true);
   drawSand(t);
   drawDecor(t); // draws the grass too
+  drawEel(t);
   for (const f of foods) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3.2, 0, 7); ctx.fill(); }
   for (const s of sprites) {
     const tilt = tiltOf(s);
