@@ -4,6 +4,6 @@ A cozy idle aquarium game in a glossy Frutiger Aero style. Tap the water, pop bu
 
 **Play:** https://stewcha.github.io/bubble-lagoon/
 
-The whole game is a single `index.html` file: no build step, no libraries, and every sound is synthesized with Web Audio. Your progress is saved in your browser (localStorage). To move it to another browser, use **Copy save** / **Load pasted** in the Lagoon tab.
+The game is one `index.html` file plus the optional picture art in `assets/`: no build step, no libraries, and every sound is synthesized with Web Audio. Your progress is saved in your browser (localStorage). To move it to another browser, use **Copy save** / **Load pasted** in the Lagoon tab.
 
 Older versions are kept in `versions/`.
