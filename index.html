@@ -203,6 +203,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 <div id="tools">
   <button class="orbBtn" id="bSound" aria-label="Sound on or off"></button>
   <button class="orbBtn" id="bLight" aria-label="Tank lights"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></button>
+  <button class="orbBtn" id="bFull" aria-label="Full screen" title="Full screen (F)"></button>
   <button class="orbBtn" id="bMini" aria-label="Mini window that stays on top" title="Mini window"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v5h-2V6H4v12h6v2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm9 9h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"/></svg></button>
   <button class="orbBtn" id="bZen" aria-label="Zen mode" title="Zen mode"><svg viewBox="0 0 24 24"><path d="M4 9h8l-8 10h8M14 4h6l-6 7h6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
@@ -248,7 +249,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 27; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 28; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -2358,6 +2359,25 @@ function zen(on) {
   if (on) { navigator.wakeLock?.request('screen').then(l => wakeLock = l, () => {}); toast('Zen mode. The fish keep earning.'); }
   else { wakeLock?.release?.(); wakeLock = null; }
 }
+/* ---------- full screen ---------- */
+const root = document.documentElement, fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function fullIcon() {
+  const on = fullOn(), b = $('bFull');
+  b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  b.title = on ? 'Leave full screen (F)' : 'Full screen (F)'; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+}
+function toggleFull() {
+  const go = fullOn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+  go?.catch?.(() => toast('Full screen is not allowed here. Try F11.'));
+}
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bFull').style.display = 'none'; // for example on iPhones
+$('bFull').onclick = () => { audioInit(); sClick(); toggleFull(); };
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { fullIcon(); if (!mini) resize(); });
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if ($('bFull').style.display !== 'none') toggleFull();
+});
+fullIcon();
 $('bZen').onclick = () => { audioInit(); zen(true); };
 $('wake').onclick = () => zen(false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('zen')) zen(false); });
