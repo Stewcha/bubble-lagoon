@@ -176,6 +176,9 @@ button,select,input[type=range],#grab,.tab{cursor:url("data:image/svg+xml,%3Csvg
 button:disabled{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fff%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23c9f1ff%27%2F%3E%3Cstop%20offset%3D%27.52%27%20stop-color%3D%27%236fd0fa%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23d8f6ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%27url(%23g)%27%20stroke%3D%27%230a5a9c%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M4%203l17%2014-8%20.8%204.600%208.600-4%202-4.400-8.800L4%2025z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 4 3,auto!important}
 input:not([type=range]),textarea{cursor:text}
 body.zen #wake{display:grid}
+#wakeFull{position:fixed;right:70px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;opacity:.4}
+#wakeFull:hover,#wakeFull:focus-visible{opacity:1}
+body.zen.full #wakeFull{display:grid}
 body.zen #hud,body.zen #panel,body.zen #tools,body.zen #toasts{opacity:0;pointer-events:none}
 body.zen #panel *{pointer-events:none}
 
@@ -222,6 +225,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 
 <div id="toasts"></div>
 <button class="orbBtn" id="wake" aria-label="Leave Zen mode"><svg viewBox="0 0 24 24"><path d="M12 4a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0V5a1 1 0 0 1 1-1zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm7 2h2a1 1 0 0 1 0 2h-2a1 1 0 0 1 0-2zM3 11h2a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2zm9 6a1 1 0 0 1 1 1v1a1 1 0 0 1-2 0v-1a1 1 0 0 1 1-1z"/></svg></button>
+<button class="orbBtn" id="wakeFull" aria-label="Leave full screen" title="Leave full screen (F)"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
 <div class="modal on" id="splash">
   <div class="glass">
@@ -249,7 +253,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 30; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 31; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1816,8 +1820,8 @@ const EEL_N = 34, eelLen = () => unit * 3.3;
 function updateEel(dt) {
   if (!eel) {
     eelT -= dt; if (eelT > 0) return;
-    // zaps = where on its way it crackles. About every third eel stays quiet
-    eel = {x:0, dir:Math.random() < .5 ? 1 : -1, up:R(1.1, 2.6), p:R(0, 6), t:R(20, 28), zap:0, zaps:Math.random() < .33 ? [] : Array.from({length:pick([1, 2, 2, 3])}, () => R(.15, .85))};
+    // zaps = where on its way it crackles: it swims in quietly and waits until it is near the middle. About every third eel stays quiet
+    eel = {x:0, dir:Math.random() < .5 ? 1 : -1, up:R(1.1, 2.6), p:R(0, 6), t:R(20, 28), zap:0, zaps:Math.random() < .33 ? [] : Array.from({length:pick([1, 2, 2, 3])}, () => R(.4, .72))};
   }
   const e = eel, was = e.x; e.x += dt / e.t; e.zap = Math.max(0, e.zap - dt);
   for (const z of e.zaps) if (was < z && e.x >= z) zapEel();
@@ -1830,11 +1834,12 @@ const EEL_MIN = 8; // the button shows from this many fish on
 const fishCount = () => FISH.reduce((a, f) => a + (S.fish[f.id] || 0), 0);
 // safe: the favourite, fish the player named, and the last one of a kind
 const eelSafe = s => (S.fish[s.f.id] || 0) < 2 || (s.pet && (s.pet.k === S.fav || !NAMES.includes(s.pet.n)));
+const HUNT_FROM = .36; // it comes in calmly, and only charges up and hunts from here on
 function callEel() {
-  eel = {x:0, dir:Math.random() < .5 ? 1 : -1, z:1.7, y:R(.38, .62), p:R(0, 6), t:12, zap:0, zaps:[.12], hunt:1, left:Math.floor(R(3, 7)), wait:0, got:{}, back:0};
+  eel = {x:0, dir:Math.random() < .5 ? 1 : -1, z:1.7, y:R(.38, .62), p:R(0, 6), t:12, zap:0, zaps:[HUNT_FROM], hunt:1, left:Math.floor(R(3, 7)), wait:0, got:{}, back:0};
 }
 function huntEel(dt) {
-  const e = eel; e.wait -= dt; if (e.wait > 0 || e.left <= 0) return;
+  const e = eel; e.wait -= dt; if (e.x < HUNT_FROM + .03 || e.wait > 0 || e.left <= 0) return;
   const b = eelBody(tNow), s = sprites.find(s => { const [hw, hh] = half(s); return s.x > 0 && s.x < tankW && !eelSafe(s) && b.some(([x, y, r]) => Math.abs(x - s.x) < hw * .6 + r && Math.abs(y - s.y) < hh * .6 + r); });
   if (!s) return;
   const f = s.f, list = S.pets[f.id] || [], i = list.indexOf(s.pet);
@@ -2456,15 +2461,28 @@ function zen(on) {
 }
 /* ---------- full screen ---------- */
 const root = document.documentElement, fullOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+// Full screen made with F11 belongs to the browser: the page can see it only through this media query, and is not allowed to end it
+const fullMq = matchMedia('(display-mode: fullscreen)'), byF11 = () => fullMq.matches && !fullOn();
+const sayF11 = () => { if (document.body.classList.contains('zen')) zen(false); toast('Press F11 to leave full screen (on some laptops Fn + F11)', 1); };
 function fullIcon() {
-  const on = fullOn(), b = $('bFull');
+  const on = fullOn() || byF11(), b = $('bFull');
+  document.body.classList.toggle('full', on);
   b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   b.title = on ? 'Leave full screen (F)' : 'Full screen (F)'; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
 }
 function toggleFull() {
-  const go = fullOn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
-  go?.catch?.(() => toast('Full screen is not allowed here. Try F11.'));
+  if (fullOn()) { leaveFull(); return; }
+  if (byF11()) { sayF11(); return; }
+  const go = (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+  go?.catch?.(() => toast('Your browser did not allow full screen here'));
 }
+function leaveFull() {
+  const go = (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  go?.catch?.(() => {});
+  setTimeout(() => { fullIcon(); if (fullOn()) toast('Press Esc to leave full screen', 1); else if (byF11()) sayF11(); }, 900); // F11 was on before the button
+}
+$('wakeFull').onclick = () => { sClick(); toggleFull(); };
+fullMq.addEventListener?.('change', fullIcon);
 if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bFull').style.display = 'none'; // for example on iPhones
 $('bFull').onclick = () => { audioInit(); sClick(); toggleFull(); };
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { fullIcon(); if (!mini) resize(); });
@@ -2475,7 +2493,11 @@ document.addEventListener('keydown', e => {
 fullIcon();
 $('bZen').onclick = () => { audioInit(); zen(true); };
 $('wake').onclick = () => zen(false);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('zen')) zen(false); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (fullOn()) leaveFull(); // most browsers do this by themselves
+  else if (document.body.classList.contains('zen')) zen(false);
+});
 
 /* ---------- mini window: a small tank that stays on top of other programs ---------- */
 function moveTank(win) { // win = the mini window, or null to come back to the page
