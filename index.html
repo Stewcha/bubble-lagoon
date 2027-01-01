@@ -274,7 +274,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 50; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 51; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -360,7 +360,7 @@ const DECOR = [
   {id:'ship', name:'Pirate ship', desc:'A sunken ship. Tap it for a surprise, +18%', cost:4e7, pct:18},
   {id:'clam', name:'Giant clam', desc:'Opens now and then to show a pearl, +20%', cost:9e7, pct:20},
   {id:'chest', name:"Treasure chest", desc:"Tap it for gold every 5 minutes, +15%", cost:2.5e8, pct:15},
-  {id:'lily', name:'Lily pads', desc:'Sunlit pads on the surface, +25%', cost:7e8, pct:25},
+  {id:'lily', name:'Lily pads', desc:'Sunlit pads on the surface you can pull down, +25%', cost:7e8, pct:25},
   {id:'cannon', name:"Ship's cannon", desc:"Tap it to fire bubbles, +10%", cost:2e9, pct:10},
   {id:'aurora', name:'Aurora lights', desc:'Ribbons of light in the water, +30%', cost:6e9, pct:30},
   {id:'wreckbow', name:"Sunken bow", desc:"The front half of a great ship, +15%", cost:2e10, pct:15},
@@ -1459,7 +1459,8 @@ function updateSprites(dt) {
       const k = Math.min(1, dt * (food ? 3 : 1.4));
       s.vx += (dx / d * want - s.vx) * k; s.vy += (dy / d * want * .7 - s.vy) * k;
     }
-    if (kinds[s.f.id].length > 1) keepApart(s, kinds[s.f.id], sp * (s.f.school ? 1 : s.f.kind === 'jelly' ? .9 : .5), dt);
+    // the leader of a school is never pushed: its followers could hold it in a corner, and then the whole school stays there
+    if (kinds[s.f.id].length > 1 && !(s.f.school && s.lead === s)) keepApart(s, kinds[s.f.id], sp * (s.f.school ? 1 : s.f.kind === 'jelly' ? .9 : .5), dt);
     if (s.f.kind === 'jelly') { const v = Math.hypot(s.vx, s.vy), m = sp * 1.7; if (v > m) { s.vx *= m / v; s.vy *= m / v; } } // never in a hurry
     s.x += s.vx * dt; s.y += s.vy * dt;
     s.y = Math.max(b.y0 - 20, Math.min(b.y1 + 10, s.y));
@@ -1529,6 +1530,10 @@ cv.addEventListener('pointerdown', e => {
       earn(popVal(), b.x, b.y - 10); sPop(true); return;
     }
   }
+  const pad = lilyAt(x, y);
+  if (pad >= 0) { // pulled under water. Let go without moving = a tap like anywhere else in the water
+    clearTimeout(hold.t); const l = lilies[pad]; lilyHeld = {i:pad, x, y, moved:false}; l.g = Math.max(-.8, Math.min(.8, (x - lilyX(pad) - l.x) / lilyR(pad))); cv.setPointerCapture(e.pointerId); return;
+  }
   if (critterAt(x, y) === 'crab') { // taken in the hand. Let go without moving = just a tap
     clearTimeout(hold.t); crab.held = {x, y, dx:x - crab.x * tankW, dy:y - (crabY() - crab.h), moved:false}; cv.setPointerCapture(e.pointerId); return;
   }
@@ -1540,10 +1545,13 @@ cv.addEventListener('pointerdown', e => {
   sTap();
   rings.push({x, y, r:6, life:1});
   for (let i = 0; i < 4; i++) bubbles.push({x:x + R(-8, 8), y:y + R(-4, 4), r:R(2, 5), vy:R(40, 80), ph:R(0, 6), tiny:1});
-  if (foods.length < 14) { const f = {x, y:Math.min(y, floorY - 6), vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'}; foods.push(f); wake.food = {f, x0:x, y0:y}; }
+  dropFood(x, y);
   for (const s of sprites) { const d = Math.hypot(s.x - x, s.y - y); if (d < 70 && !foods.length) { s.vx += (s.x - x) / d * 120; s.vy += (s.y - y) / d * 80; } }
 });
 
+function dropFood(x, y) {
+  if (foods.length < 14) { const f = {x, y:Math.min(y, floorY - 6), vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'}; foods.push(f); wake.food = {f, x0:x, y0:y}; }
+}
 let lastTap = 0;
 const hold = {t:0, x:0, y:0};
 cv.addEventListener('contextmenu', e => e.preventDefault()); // a long press on phones would open a menu
@@ -1607,7 +1615,7 @@ cv.addEventListener('pointermove', e => {
   // if it turns out to be a swipe, that bit of food is taken away again
   const swipe = e.pointerType === 'touch' && wake.food && Math.hypot(x - wake.food.x0, y - wake.food.y0) > 60;
   if (swipe) { const i = foods.indexOf(wake.food.f); if (i >= 0) foods.splice(i, 1); }
-  const busy = S.set.wake === 'off' || foods.length > 0 || (!swipe && now - lastTap < 700) || editing || drag || ball.held || crab.held || x > tankW || y > floorY + 30;
+  const busy = S.set.wake === 'off' || foods.length > 0 || (!swipe && now - lastTap < 700) || editing || drag || ball.held || crab.held || lilyHeld || x > tankW || y > floorY + 30;
   if (!busy && dt < .004) return; // several events at once: wait for the next one
   const fresh = dt > .12; wake.x = x; wake.y = y; wake.t = now;
   if (busy || fresh) { wake.v = busy ? 0 : wake.v; wake.cut = 1; return; }
@@ -1659,9 +1667,9 @@ function updateCursor() { // also runs while the mouse is still, because bubbles
   if (!mouse) return;
   const {x, y} = mouse; let c = 'arrow';
   if (document.body.classList.contains('zen')) c = 'arrow';
-  else if (drag || ball.held || crab.held) c = 'fist';
+  else if (drag || ball.held || crab.held || lilyHeld) c = 'fist';
   else if (editing) c = itemAt(x, y) ? 'open' : 'arrow';
-  else if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12 || critterAt(x, y) === 'crab') c = 'open';
+  else if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12 || critterAt(x, y) === 'crab' || lilyAt(x, y) >= 0) c = 'open';
   else if ((gold && Math.hypot(x - gold.x, y - gold.y) < gold.r + 22) || (!mini && tagBox && x > tagBox.x0 && x < tagBox.x1 && y > tagBox.y0 && y < tagBox.y1)
     || bubbles.some(b => !b.tiny && Math.hypot(x - b.x, y - b.y) < b.r + 18) || fishAt(x, y) || critterAt(x, y) || ACTS[itemAt(x, y)?.k]) c = 'hand';
   if (c !== curNow) { curNow = c; cv.style.cursor = CUR[c]; }
@@ -1671,6 +1679,7 @@ cv.addEventListener('pointermove', e => {
   const x = e.clientX, y = e.clientY;
   if (Math.hypot(x - hold.x, y - hold.y) > 14) clearTimeout(hold.t);
   if (drag) { if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 6) return; drag.moved = 1; S.pos[drag.k] = Math.max(.02, Math.min(.98, (x - drag.off) / tankW)); return; }
+  if (lilyHeld) { pullLily(x, y); return; }
   const cr = crab.held;
   if (cr) {
     if (!cr.moved && Math.hypot(x - cr.x, y - cr.y) > 6) { cr.moved = true; if (A.ctx) tone(420, A.ctx.currentTime, {vol:.12, a:.003, d:.12, to:640}); }
@@ -1685,6 +1694,7 @@ cv.addEventListener('pointermove', e => {
 function letGo() {
   clearTimeout(hold.t);
   if (drag) { if (!drag.moved && drag.next) picked = drag.next; drag = null; save(); }
+  if (lilyHeld) { dropLily(); return; }
   const cr = crab.held;
   if (cr) {
     crab.held = null; crab.v = 0;
@@ -1709,7 +1719,7 @@ function update(dt) {
     for (const list of [sprites, bubbles, foods, rings, sparks, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= k; if (o.tx) o.tx *= k; }
   }
   updateFar(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
-  updateBall(dt);
+  updateBall(dt); updateLilies(dt);
   updateSprites(dt);
   updateWake(dt);
   tagT -= dt;
@@ -2430,20 +2440,83 @@ function drawDecor(t, list) {
   }
 }
 const LILIES = [[.15, 1], [.33, .75], [.7, 1.1], [.84, .7]];
+// You can pull a pad under water: it bends around your finger, and when you let go it floats up again by itself
+// y = how deep, x = pulled sideways, b = bend (+ the middle hangs lower, - the edges hang lower), g = where you hold it (-1 to 1)
+const lilies = LILIES.map(() => ({x:0, y:0, vx:0, vy:0, b:0, g:0, up:true}));
+let lilyHeld = null;
+const lilyX = i => at('lily' + i, LILIES[i][0]) + Math.sin(tNow * .2 * motion + i) * 8, lilyR = i => unit * 1.1 * LILIES[i][1];
+function lilyAt(x, y) {
+  if (!seen('lily')) return -1;
+  return LILIES.findIndex((_, i) => { const l = lilies[i], r = lilyR(i); return Math.abs(x - lilyX(i) - l.x) < r && Math.abs(y - 12 - l.y) < Math.max(14, r * .35); });
+}
+function pullLily(x, y) {
+  const q = lilyHeld; if (!q.moved && Math.hypot(x - q.x, y - q.y) < 6) return;
+  if (!q.moved) { q.moved = true; if (A.ctx) tone(330, A.ctx.currentTime, {vol:.1, a:.01, d:.22, to:210}); }
+  const soft = (v, m) => m * Math.tanh(v / m); // the further, the harder it pulls back, like a rubber band
+  q.tx = soft(x - q.x, unit * 2.2); q.ty = Math.max(-4, soft(y - q.y, Math.min(unit * 6, floorY * .45)));
+}
+function dropLily() {
+  const q = lilyHeld, l = lilies[q.i]; lilyHeld = null;
+  if (q.moved) { if (A.ctx) tone(200, A.ctx.currentTime, {vol:.1, a:.004, d:.2, to:480}); return; }
+  S.taps++; earn(tapVal(), q.x, q.y + 14); sTap(); rings.push({x:q.x, y:q.y, r:6, life:1}); dropFood(q.x, q.y); l.vy += 90;
+}
+function updateLilies(dt) {
+  lilies.forEach((l, i) => {
+    const q = lilyHeld && lilyHeld.i === i && lilyHeld.moved ? lilyHeld : null, r = lilyR(i);
+    if (!q && !l.x && !l.y && !l.vy && !l.b) return;
+    for (let n = Math.ceil(dt * 60), d = dt / n; n > 0; n--) {
+      if (q) { const k = Math.min(1, d * 14), ox = l.x, oy = l.y; l.x += (q.tx - l.x) * k; l.y += (q.ty - l.y) * k; l.vx = (l.x - ox) / d; l.vy = (l.y - oy) / d; }
+      else { // water lifts it, and above the surface its weight brings it back soon
+        l.vy += (-l.y * (l.y > 0 ? 17 : 190) - l.vy * (l.y > 0 ? 3.6 : 7)) * d; l.vx += (-l.x * 30 - l.vx * 6) * d; l.x += l.vx * d; l.y += l.vy * d;
+      }
+      const to = q ? Math.max(0, Math.min(l.y, r * .9)) : Math.max(-r * .35, Math.min(r * .35, l.vy * .09));
+      l.b += (to - l.b) * Math.min(1, d * (q ? 16 : 9));
+    }
+    if (l.y > r * .6) { l.up = false; if (Math.random() < dt * 9) bubbles.push({x:lilyX(i) + l.x + R(-r, r) * .8, y:12 + l.y, r:R(1.5, 3.5), vy:R(35, 70), ph:R(0, 6), tiny:1}); }
+    else if (!l.up && l.y <= 0) { // it breaks through the surface: a small splash
+      l.up = true; const x = lilyX(i) + l.x, k = Math.min(1, -l.vy / 300);
+      for (let n = 0; n < 3; n++) rings.push({x:x + R(-r, r) * .5, y:12, r:r * (.3 + n * .3), life:1, flat:1});
+      if (S.set.wake !== 'off' && wavesOK()) pushWater(x - r * .7, 20, x + r * .7, 20, .25 + k * .3);
+      if (A.ctx) { const c = A.ctx.currentTime; tone(300, c, {vol:.08 + k * .08, a:.003, d:.14, to:760}); tone(520, c + .07, {vol:.05, a:.003, d:.1, to:1050}); }
+    }
+    if (!q && Math.abs(l.y) < .15 && Math.abs(l.vy) < 2 && Math.abs(l.x) < .15 && Math.abs(l.vx) < 2 && Math.abs(l.b) < .2) l.x = l.y = l.vx = l.vy = l.b = 0;
+  });
+}
+const lilyDy = (l, u) => l.y - l.b + l.b * Math.exp(-(((u - l.g) * 1.5) ** 2)); // how deep the pad is at u (-1 = left edge, 1 = right edge)
+function bentPad(im, l, x, top, w, h) { // the picture in thin slices, each one lower or higher and slanted, so together they make a smooth curve
+  const n = 28, c = sized(im, w * zoomK), nar = 1 - Math.min(.3, Math.abs(l.b) / w * .55), gx = x + l.g * w / 2, px = u => gx + (u - l.g) * w / 2 * nar;
+  for (let i = 0; i < n; i++) {
+    const u0 = i / n * 2 - 1, u1 = (i + 1) / n * 2 - 1, x0 = px(u0), x1 = px(u1), y0 = lilyDy(l, u0), sw = c.width / n, more = i < n - 1 ? 1.35 : 1; // a little overlap, so no gaps show
+    ctx.save(); ctx.transform(1, (lilyDy(l, u1) - y0) / (x1 - x0), 0, 1, x0, top + y0);
+    ctx.drawImage(c, i * sw, 0, Math.min(sw * more, c.width - i * sw), c.height, 0, 0, (x1 - x0) * more, h); ctx.restore();
+  }
+}
+let padC = null; // the drawn pad of the classic look as a picture, only needed while it bends
+function classicPad() {
+  if (padC) return padC;
+  const c = padC = canvasOf(320, 76); c.src = 'pad'; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 76); q.addColorStop(0, '#b8f07a'); q.addColorStop(1, '#3d9a35');
+  g.fillStyle = q; g.beginPath(); g.moveTo(160, 38); g.ellipse(160, 38, 158, 35, 0, .25, Math.PI * 2 - .25); g.closePath(); g.fill();
+  return c;
+}
 function drawLilies(t) {
   if (!seen('lily')) return;
-  LILIES.forEach(([fx, s], i) => {
-    const x = at('lily' + i, fx) + Math.sin(t * .2 * motion + i) * 8, r = unit * 1.1 * s;
+  LILIES.forEach(([, s], i) => {
+    const l = lilies[i], x = lilyX(i) + l.x, r = lilyR(i), bent = l.x || l.y || l.b, fl = bent ? lilyDy(l, -.3) : 0; // fl = how deep the flower sits
+    const st = Math.min(110, unit * 2.6) * s, y0 = 12 + (bent ? lilyDy(l, 0) : 0), y1 = st + l.y * .55; // the stem gets slack when the pad goes down
     ctx.strokeStyle = 'rgba(80,160,70,.5)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x, 12); const st = Math.min(110, unit * 2.6) * s; ctx.quadraticCurveTo(x + 10, st * .55, x - 6, st); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.quadraticCurveTo(x + 10 + l.y * .12, y0 + (y1 - y0) * .55, x - 6 - l.x * .3, Math.max(y1, y0 + st * .75)); ctx.stroke();
     if (pic('lily')) {
-      const im = pic('lily'), w = r * 2.2; put(im, x, 12 + w * im.height / im.width * .6, w);
-      if (i === 2 && pic('flower')) put(pic('flower'), x - r * .3, 20, unit * 1.1);
+      const im = pic('lily'), w = r * 2.2, h = w * im.height / im.width;
+      if (bent) bentPad(im, l, x, 12 - h * .4, w, h); else put(im, x, 12 + h * .6, w);
+      if (i === 2 && pic('flower')) put(pic('flower'), x - r * .3, 20 + fl, unit * 1.1);
       return;
     }
-    const g = ctx.createLinearGradient(0, 4, 0, 20); g.addColorStop(0, '#b8f07a'); g.addColorStop(1, '#3d9a35');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 12); ctx.ellipse(x, 12, r, r * .22, 0, .25, Math.PI * 2 - .25); ctx.closePath(); ctx.fill();
-    if (i === 2) { ctx.fillStyle = '#ffb07a'; ctx.beginPath(); ctx.arc(x - r * .3, 6, unit * .22, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3e6'; ctx.beginPath(); ctx.arc(x - r * .3, 4, unit * .1, 0, 7); ctx.fill(); }
+    if (bent) bentPad(classicPad(), l, x, 12 - r * .24, r * 2.02, r * .48);
+    else {
+      const g = ctx.createLinearGradient(0, 4, 0, 20); g.addColorStop(0, '#b8f07a'); g.addColorStop(1, '#3d9a35');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 12); ctx.ellipse(x, 12, r, r * .22, 0, .25, Math.PI * 2 - .25); ctx.closePath(); ctx.fill();
+    }
+    if (i === 2) { ctx.fillStyle = '#ffb07a'; ctx.beginPath(); ctx.arc(x - r * .3, 6 + fl, unit * .22, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3e6'; ctx.beginPath(); ctx.arc(x - r * .3, 4 + fl, unit * .1, 0, 7); ctx.fill(); }
   });
 }
 /* ---------- tank lights: day, evening, night ---------- */
@@ -2944,7 +3017,7 @@ document.addEventListener('keydown', e => {
 function moveTank(win) { // win = the mini window, or null to come back to the page
   const ow = tankW, oh = floorY; mini = win;
   if (win) win.document.body.append(cv); else document.body.insertBefore(cv, $('sheen'));
-  document.body.classList.toggle('mini', !!win); drag = null; wake.pts = []; waves.on = false; waves.w = 0; ball.held = null; crab.held = null; crab.h = 0; editing = false;
+  document.body.classList.toggle('mini', !!win); drag = null; wake.pts = []; waves.on = false; waves.w = 0; ball.held = null; crab.held = null; lilyHeld = null; crab.h = 0; editing = false;
   resize(); floorY = floorT;
   const kx = tankW / ow, ky = floorY / oh;
   for (const list of [sprites, bubbles, foods, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= kx; o.y *= ky; }
