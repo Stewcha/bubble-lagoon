@@ -60,6 +60,8 @@ body.collapsed #list,body.collapsed #sub{display:none}
 #sub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 4px;font-size:14px;font-weight:700;color:var(--sub);flex-wrap:wrap}
 .seg{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(0,90,160,.12)}
 .seg button{appearance:none;border:0;border-radius:99px;min-width:46px;min-height:34px;font:800 14px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;cursor:pointer}
+.seg.wide{flex:1}.seg.wide button{flex:1;min-height:38px}
+.sl.main{font-size:17px;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--rowE)}
 .seg button.on{background:#fff;color:var(--a3);box-shadow:0 1px 4px rgba(0,60,120,.25)}
 /* Glossy Aero scrollbars in the style's accent colours. Chrome ignores ::-webkit-scrollbar when
    scrollbar-color is set, so scrollbar-color is only used where ::-webkit-scrollbar isn't supported (Firefox). */
@@ -92,12 +94,17 @@ background:linear-gradient(180deg,#c2f59c 0%,#66cf41 48%,#3fae25 52%,#5cc93c 100
 .btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,80,0,.3)}
 .btn:disabled{cursor:default;color:rgba(255,255,255,.95);text-shadow:none;border-color:rgba(60,90,110,.25);background:linear-gradient(180deg,#d9e6ee 0%,#a9bccb 50%,#97abbb 52%,#a9bccb 100%)}
 .btn.aqua{border-color:rgba(0,70,140,.35);text-shadow:0 1px 1px rgba(0,50,100,.5);background:linear-gradient(180deg,var(--a1) 0%,var(--a2) 50%,var(--a3) 52%,var(--a4) 100%)}
+.pbar{height:10px;margin:0 0 12px;border-radius:99px;overflow:hidden;background:rgba(0,40,80,.4);border:1px solid var(--rowE)}.pbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#fff,#cfe0ff 45%,#9fb9ee);transition:width .25s}
 .btn.orange{border-color:rgba(140,60,0,.35);text-shadow:0 1px 1px rgba(120,50,0,.5);background:linear-gradient(180deg,#ffd9a0 0%,#ff9a3a 50%,#ff7a12 52%,#ff9a3a 100%)}
+.btn.red{border-color:rgba(110,0,20,.4);text-shadow:0 1px 1px rgba(110,0,20,.5);background:linear-gradient(180deg,#ffb3b3 0%,#ee4f5a 50%,#d92b3c 52%,#ee4f5a 100%)}
+.btn.orange:disabled,.btn.orange.off{color:rgba(255,255,255,.95);text-shadow:none;border-color:rgba(60,90,110,.25);background:linear-gradient(180deg,#d9e6ee 0%,#a9bccb 50%,#97abbb 52%,#a9bccb 100%)}
 .done{font-weight:900;font-size:14px;color:#2f9e2a;padding:0 10px}
 .card{padding:12px 14px;border-radius:16px;background:var(--row);border:1px solid var(--rowE)}
 .card h3{margin:0 0 4px;font-size:17px;font-weight:900}
 .card p{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--sub)}
 .big{font-size:30px;font-weight:900;line-height:1.05}
+.nums summary{cursor:pointer;font-size:17px;font-weight:900;min-height:32px;display:flex;align-items:center;justify-content:space-between;list-style:none}.nums summary::-webkit-details-marker{display:none}.nums summary::after{content:"▾";font-size:20px}.nums[open] summary::after{transform:rotate(180deg)}.nums summary:focus-visible{outline:3px solid #ffb347;outline-offset:3px;border-radius:8px}
+.nums table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;font-weight:700;color:var(--sub)}.nums th,.nums td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rowE)}.nums th{color:var(--ink);font-weight:900}.nums td:last-child{text-align:right}.nums .on{background:rgba(255,160,60,.28)}.nums .on td{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:14px;font-weight:700;color:var(--sub)}
 .stats b{display:block;color:var(--ink);font-size:17px}
 label.sl{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:15px;font-weight:800;min-height:40px}
@@ -141,6 +148,7 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 .moveB{display:flex;gap:6px}.moveB .chip{font-size:14px;padding:9px 14px;color:#fff;border:0;background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));white-space:nowrap}.moveB .chip.on{background:linear-gradient(180deg,#ffb35c,#ff7d12)}
 .grounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .grounds button{height:44px;padding:0;border-radius:12px;border:2px solid var(--rowE);overflow:hidden;position:relative;background:linear-gradient(180deg,#3fb4ea,#0d5fa6)}
+.backs button{height:58px}.grounds.backs img{left:0;top:auto;bottom:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;opacity:.8}
 .grounds button.on{border-color:#ffb35c;box-shadow:0 0 0 2px rgba(255,150,50,.45)}
 .grounds button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 .grounds img{position:absolute;left:0;bottom:-1px;width:190%;max-width:none;height:auto}
@@ -187,6 +195,15 @@ body.mini #miniNote{display:flex}
 .petList{display:grid;gap:6px;max-height:46vh;overflow:auto;margin-bottom:14px}
 .petList button{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 14px Nunito,"Segoe UI",sans-serif;color:var(--ink);background:var(--row);border:1px solid var(--rowE);border-radius:12px;padding:9px 12px;cursor:pointer}
 .petList b{font-size:16px;font-weight:900}.petList span{color:var(--sub)}
+.turn{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}.turn img{width:110px;height:76px;object-fit:contain}.turn img:first-child{opacity:.75;width:88px}.turn i{font-style:normal;font-size:22px;color:#ff9a3c}
+.seaK{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 14px;font-weight:800;cursor:pointer}.seaK input{width:20px;height:20px;accent-color:#ff8a1f}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}.strip>*{min-width:0;min-height:52px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;border:1px solid var(--rowE);background:var(--row);color:var(--ink);font:800 11px Nunito,"Segoe UI",sans-serif}
+.strip button,.book button{cursor:pointer}.strip img{width:100%;max-width:44px;height:28px;object-fit:contain}.strip .on{border-color:#fff;box-shadow:0 0 0 2px #fff}.strip .full{background:linear-gradient(180deg,#ffe9a8,#ffb52e);color:#5a3200}.strip .un{opacity:.5}.strip i{font:900 20px Nunito,sans-serif}
+.book{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.book button{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 5px 8px;border-radius:14px;border:1px solid var(--rowE);background:var(--row);color:var(--ink);font:700 12px Nunito,"Segoe UI",sans-serif;text-align:center}
+.book .on{border-color:#ffb35c;box-shadow:0 0 0 2px #ffb35c}.book button:focus-visible,.strip button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
+.book img{width:66px;height:44px;object-fit:contain}.book i{position:absolute;right:7px;top:7px;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8)}.book b{font-weight:900;overflow-wrap:anywhere}
+.book .no img{filter:brightness(0);opacity:.45}.book .no b{opacity:.65}.seg.wide button{min-width:0;padding:0 4px}
 .modal p.small{font-size:13px;margin:12px 0 0}
 /* glossy cursors. !important: they replace every plain cursor set above */
 html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fff%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23c9f1ff%27%2F%3E%3Cstop%20offset%3D%27.52%27%20stop-color%3D%27%236fd0fa%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23d8f6ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%27url(%23g)%27%20stroke%3D%27%230a5a9c%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M4%203l17%2014-8%20.8%204.600%208.600-4%202-4.400-8.800L4%2025z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 4 3,auto}
@@ -274,7 +291,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.51'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.52'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -306,6 +323,7 @@ const PAINT = {
   royal:{name:'Royal tang', how:'tail', two:[{h:50}, {h:226}], css:'linear-gradient(90deg,#ffd426 34%,#2a50ff 42%)'},
   glass:{name:'Aero glass', h:196, glass:true, css:'linear-gradient(rgba(255,255,255,.95),rgba(190,235,255,.55) 48%,rgba(40,160,235,.45) 50%,rgba(150,240,255,.9))'}, // see-through, bright edges, glossy top half
 };
+const KIN_LEN = 28; // longest name of an own species
 // Lights for the favourite, saved as g in its pet entry. hue undefined = it changes all the time
 const GLOWS = {firefly:{name:'Firefly light', hue:45, css:'#ffd76a'}, moon:{name:'Moon light', hue:210, css:'#a9d4ff'}, neon:{name:'Neon light', hue:315, css:'#ff5fd2'}, aurora:{name:'Aurora light', css:'conic-gradient(#5dffb0,#5dc8ff,#b47dff,#ff7dd0,#5dffb0)'}};
 
@@ -368,8 +386,9 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{},
-  set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on'}});
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{}, kin:{}, book:{},
+  rel:0, born:Date.now(), past:{tanks:0, rel:0, made:0, all:0, played:0}, // rel = releases of this tank, born = when it was started, past = the sums of all tanks that were destroyed
+  set:{vol:1, music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', back:'none', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => S.hideFish[f.id] ? 0 : mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
@@ -426,8 +445,11 @@ const BALLS = {
   yellow:{name:'Yellow', cost:1e5}, orange:{name:'Orange', cost:2.5e5}, pink:{name:'Pink', cost:6e5}, turquoise:{name:'Turquoise', cost:1.5e6},
   purple:{name:'Purple', cost:4e6}, lime:{name:'Lemon and lime', cost:1e7}, party:{name:'Party', cost:3e7}, stars:{name:'Blue stars', cost:1e8},
 };
+// Dark shapes far behind everything
+const BACKS = {none:{name:'Open water'}, temple:{name:'Ancient temple', cost:5e6}, pyramid:{name:'Lost pyramid', cost:1e8}, volcano:{name:'Sleepy volcano', cost:2e9}, city:{name:'Sunken city', cost:5e10}};
+const LOOKS = {ground:GROUNDS, ball:BALLS, back:BACKS};
 // S.looks holds 'ground:sand', 'ball:blue' and so on
-const hasLook = (kind, id) => { const o = (kind === 'ground' ? GROUNDS : BALLS)[id]; return !!o && (!o.cost || S.looks.includes(kind + ':' + id)); };
+const hasLook = (kind, id) => { const o = LOOKS[kind][id]; return !!o && (!o.cost || S.looks.includes(kind + ':' + id)); };
 // Screen filters. px = size of one picture dot, sharp = edge sharpening, levels = shades per colour (0 = all), scan = monitor lines
 const FILTERS = {
   off:{name:'Off'},
@@ -454,14 +476,16 @@ DECOR_PIC.star = 'star';
 
 /* ===================== FORMULAS ===================== */
 const U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+const U_NAMES = ['', 'Thousand', 'Million', 'Billion', 'Trillion', 'Quadrillion', 'Quintillion', 'Sextillion', 'Septillion', 'Octillion', 'Nonillion', 'Decillion'];
 function fmt(n) {
   if (!isFinite(n)) return '∞';
   if (n < 1000) return n < 10 && n % 1 ? (Math.floor(n * 10) / 10).toString() : Math.floor(n).toString();
-  const i = Math.floor(Math.log10(n) / 3);
-  if (i >= U.length) return n.toExponential(2);
-  const v = n / 1000 ** i;
-  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + U[i];
+  let i = Math.floor(Math.log10(n) / 3), v = n / 1000 ** i;
+  if (v >= 999.9999) { i++; v /= 1000; } // log10 is a hair off at round numbers
+  const k = i - U.length, name = k < 0 ? U[i] : String.fromCharCode(97 + Math.floor(k / 26)) + String.fromCharCode(97 + k % 26); // after Dc: aa, ab, ac ...
+  return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v)) + name;
 }
+const multT = m => (m < 10 ? +m.toFixed(2) : m < 100 ? +m.toFixed(1) : fmt(m)) + '×';
 const hasU = id => S.ups.includes(id), hasD = id => S.decor.includes(id);
 const seen = id => hasD(id) && !S.hide[id]; // owned and not hidden by the player. Hidden ones still give their bonus
 // Pearls: +5% each for the first 50, then a square root. In a straight line, players with many pearls could buy everything in 5 minutes.
@@ -488,6 +512,7 @@ const fishCost = (f, n = 1) => { const c = S.fish[f.id] || 0; return f.base * GR
 const fishMax = f => { const c = S.fish[f.id] || 0; return Math.floor(Math.log(S.drops * (GROW - 1) / (f.base * GROW ** c) + 1) / Math.log(GROW)); };
 const pearlsFor = all => Math.floor(Math.sqrt(all / 1e7));
 const pendingPearls = () => Math.max(0, pearlsFor(S.all) - pearlsFor(S.all - S.total) );
+const pearlGoal = () => Math.max((pearlsFor(S.all) + 1) ** 2 * 1e7, S.all * (1 + 1e-9)); // drops ever collected at which the next pearl comes
 
 function earn(n, x, y, big) {
   S.drops += n; S.total += n; S.all += n;
@@ -517,11 +542,22 @@ function load(d) {
   let o = d && d.fish ? d : null;
   if (!o) { try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
   if (o && typeof o === 'object') S = Object.assign(fresh(), o, {set:Object.assign(fresh().set, o.set || {})});
+  // own species (0.52): a pasted save could hold anything, so only what we know is kept
+  const book = {}, kin = {}, look = k => ({c:k.c, n:String(k.n || PAINT[k.c].name).slice(0, KIN_LEN), b:+k.b || Date.now()});
+  for (const f of FISH) {
+    const mine = book[f.id] = {}, old = S.book?.[f.id] || {}, k = S.kin?.[f.id];
+    for (const c in PAINT) if (Object.hasOwn(old, c) && old[c]) mine[c] = look({...old[c], c});
+    if (k && Object.hasOwn(PAINT, k.c || '')) kin[f.id] = mine[k.c] = mine[k.c] || look(k); // the same object in both, so a new name counts for both
+  }
+  S.kin = kin; S.book = book;
+  if (o && typeof o === 'object' && !o.born) { S.born = 0; S.rel = S.pearls > 0 ? 1 : 0; } // older saves did not count: pearls mean at least one release
+  const past = {...fresh().past}; for (const k in past) past[k] = Math.max(0, +S.past?.[k] || 0); S.past = past;
   // v6: Deep blue became the default. Saves where the player never picked a style move to it.
   if (!S.set.styleChosen) S.set.style = 'deep';
   // v10: the same for the art, where the mix became the default
   if (!S.set.artChosen || !ARTS[S.set.art]) S.set.art = 'mix';
   if (!FILTERS[S.set.filter] || (S.set.filter === 'off' && !S.set.filterChosen)) S.set.filter = 'retro'; // v17 saved 'off' for everyone without asking
+  if (!Object.hasOwn(BACKS, S.set.back)) S.set.back = 'none';
   if (hasD('air') && !S.stones) S.stones = 3; // v22: before, 'air' was three stones at once
   // v19: grounds and balls got a price. What an older save was already using stays free for it.
   if (o && typeof o === 'object' && !o.looks) S.looks = ['ground', 'ball'].filter(k => !hasLook(k, S.set[k])).map(k => k + ':' + S.set[k]);
@@ -554,7 +590,7 @@ function audioInit() {
 function applyVol() {
   if (!A.ctx) return;
   const t = A.ctx.currentTime, s = S.set;
-  A.master.gain.setTargetAtTime(s.mute ? 0 : (A.sleepFade ?? 1), t, .3);
+  A.master.gain.setTargetAtTime(s.mute ? 0 : s.vol * (A.sleepFade ?? 1), t, .1);
   A.sfx.gain.setTargetAtTime(s.sfx * .9, t, .05);
   A.music.gain.setTargetAtTime(s.music * .5, t, .3);
   A.amb.gain.setTargetAtTime(s.amb * .9, t, .3);
@@ -990,7 +1026,17 @@ function bake(f, im, slot = f.id) {
 /* ---------- the favourite's own colour ---------- */
 const dyeFor = c => UPS.find(u => (u.dye || u.glow)?.includes(c)); // the upgrade that brings this colour or light
 const glowOf = p => p && p.k === S.fav && Object.hasOwn(GLOWS, p.g || '') ? GLOWS[p.g] : null;
-const paintOf = p => p && p.k === S.fav && Object.hasOwn(PAINT, p.c || '') ? PAINT[p.c] : null; // only the favourite wears its colour
+// Own species: {c: colour, n: name, b: born}. S.book[fish id][colour] = all you ever made, S.kin[fish id] = the one its kind wears now. When a coloured favourite goes to the sea, its whole kind is born in that colour from then on
+const kinOf = f => S.kin[f.id] || null, kinPaint = f => S.kin[f.id] ? PAINT[S.kin[f.id].c] : null;
+const paintOf = (f, p) => { // the favourite wears its own colour ('own' = the colour its kind had at the very start), all others that of their species
+  if (p && p.k === S.fav && p.c) { if (p.c === 'own') return null; if (Object.hasOwn(PAINT, p.c)) return PAINT[p.c]; }
+  return kinPaint(f);
+};
+function kinAfter(f, p) { // what a release to the sea would do to the species of this favourite. null = nothing
+  const k = kinOf(f); if (p.c === 'own') return k ? {f, own:true} : null;
+  return Object.hasOwn(PAINT, p.c || '') && p.c !== k?.c ? {f, c:p.c, known:!!S.book[f.id]?.[p.c]} : null;
+}
+const esc = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); // names come from the player, so they never go in as HTML
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const BANDS = [.36, .57, .76], bandAt = k => Math.max(...BANDS.map(b => 1 - Math.abs(k - b) / .05)); // over 0 = inside a white stripe
 function paintMix(g, src, q, w, h, [x0, x1, y0, y1] = [0, 1, 0, 1]) { // x0 to y1 = where the fish is on the canvas, // quick way with blend modes, fast enough for every frame
@@ -1012,7 +1058,8 @@ function paintMix(g, src, q, w, h, [x0, x1, y0, y1] = [0, 1, 0, 1]) { // x0 to y
 }
 let painted = {};
 function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its light and shade. Done once, then it is a normal picture
-  const key = im.src + q.name; if (painted.src === key) return painted;
+  const key = im.src + q.name; if (painted[key]) return painted[key];
+  if (Object.keys(painted).length > 40) painted = {}; // somebody tried a lot of colours
   const w = im.width, h = im.height, c = canvasOf(w, h), g = c.getContext('2d'); g.drawImage(im, 0, 0);
   try {
     const D = g.getImageData(0, 0, w, h), d = D.data, hsl = (r, g, b) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), C = M - m, l = (M + m) / 2; return [C ? 60 * (M === r ? (g - b) / C : M === g ? 2 + (b - r) / C : 4 + (r - g) / C) : 0, C ? C / (1 - Math.abs(2 * l - 1) + 1e-6) : 0, l]; };
@@ -1057,15 +1104,16 @@ function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its
     }
     g.putImageData(D, 0, 0);
   } catch (e) { paintMix(g, im, q, w, h); } // opened as a file, the browser hides the dots from us
-  c.src = key; return painted = c;
+  c.src = key; return painted[key] = c;
 }
-const mixA = canvasOf(1, 1), mixB = canvasOf(1, 1), mixed = {}; // mixed = what is on them now: at night the same picture is used twice in a frame
+let mixes = {}; const mixed = {}; // mixes = two canvases for every size, because changing the size of a canvas for every fish is slow. // mixed = what is on them now: at night the same picture is used twice in a frame
 function drawPainted(s, q) { // fish drawn in code: painted on the side first, then coloured
   const n = Math.ceil(3 * s.s * DPR / 16) * 16;
+  if (!mixes[n]) { if (Object.keys(mixes).length > 24) mixes = {}; mixes[n] = [canvasOf(n, n), canvasOf(n, n)]; mixed.s = null; }
+  const [mixA, mixB] = mixes[n];
   if (mixed.s !== s || mixed.q !== q || mixed.t !== tNow || mixed.n !== n) {
     Object.assign(mixed, {s, q, t:tNow, n});
     const a = mixA.getContext('2d'), b = mixB.getContext('2d');
-    if (mixA.width !== n) mixA.width = mixA.height = mixB.width = mixB.height = n;
     a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, n, n); a.scale(n / 3, n / 3); a.translate(1.5, 1.5);
     a.save(); DRAW[s.f.kind](a, s.p, s.f.o, s); a.restore(); paintMix(b, mixA, q, n, n, [.31, .68, .4, .6]);
   }
@@ -1075,8 +1123,8 @@ function drawPainted(s, q) { // fish drawn in code: painted on the side first, t
 // Draws in fish space (1 = the fish's size), like DRAW does. Returns false if there is no picture.
 function drawPic(s) {
   let im = pic(s.f.id); if (!im) return false;
-  const q = paintOf(s.pet); if (q) im = paintPic(im, q);
-  const P = PIC[s.f.id], b = bake(s.f, im, q ? 'painted' : s.f.id), jelly = P.move === 'drift', sp = jelly || P.move === 'wing' || P.move === 'wave' || P.move === 'paddle' ? .5 : 1;
+  const q = paintOf(s.f, s.pet); if (q) im = paintPic(im, q);
+  const P = PIC[s.f.id], b = bake(s.f, im, q === kinPaint(s.f) ? s.f.id : 'painted'), jelly = P.move === 'drift', sp = jelly || P.move === 'wing' || P.move === 'wave' || P.move === 'paddle' ? .5 : 1;
   const i = Math.floor((s.p * sp / (Math.PI * 2) % 1) * FRAMES), w = picLen(s.f) * b.k, h = w * b.r;
   if (jelly) { const q = Math.sin(s.p * .5) * .06; ctx.scale(1 + q, 1 - q); }
   if (P.a) ctx.globalAlpha = P.a;
@@ -1305,19 +1353,29 @@ function catFur(n) {
       c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = .006; for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(F[0] + sx * .07, .1 + i * .018); c.quadraticCurveTo(F[0] + sx * .18, .07 + i * .035, F[0] + sx * .29, .085 + i * .055); c.stroke(); }
     })};
 }
-const ICONS = {}, DRAWN = {}; // DRAWN = shop pictures of decorations that exist only as code
+const ICONS = {}, RAW = {}, TINTED = {}, DRAWN = {}; // ICONS = every fish as it looks now, RAW = as it looked at the start (a picture or a canvas)
+function iconOf(f, q) { // address of the small picture of a fish in a colour
+  const r = RAW[f.id], plain = r.src || (r.url ||= r.toDataURL()); if (!q) return plain;
+  const key = f.id + q.name + (r.src || ''); if (TINTED[key]) return TINTED[key];
+  try {
+    if (r.src) return TINTED[key] = paintPic(r, q).toDataURL();
+    const c = canvasOf(r.width, r.height); paintMix(c.getContext('2d'), r, q, r.width, r.height, [.06, .94, .2, .8]); return TINTED[key] = c.toDataURL();
+  } catch (e) { return plain; } // opened as a file, the browser does not allow it
+}
+// DRAWN = shop pictures of decorations that exist only as code
 function makeDrawn() {
   const mk = fn => { const k = document.createElement('canvas'); k.width = 120; k.height = 80; fn(k.getContext('2d')); return k.toDataURL(); };
   DRAWN.crab = mk(c => paintCrab(c, 60, 66, 46, 0, 0, .3));
+  for (const id in BACKS) if (id !== 'none') { const k = canvasOf(240, 100); paintRuins(k.getContext('2d'), id, 240, 96, '#03204e'); DRAWN[id] = k.toDataURL(); }
   DRAWN.ball = mk(c => paintBall(c, 60, 40, 34, .4));
 }
 function makeIcons() {
   FISH.forEach(f => {
-    if (pic(f.id)) { ICONS[f.id] = pic(f.id).src; return; }
-    const k = document.createElement('canvas'); k.width = 120; k.height = 80; const c = k.getContext('2d');
+    if (pic(f.id)) { RAW[f.id] = pic(f.id); ICONS[f.id] = iconOf(f, kinPaint(f)); return; }
+    const k = canvasOf(120, 80), c = k.getContext('2d');
     const sc = f.kind === 'jelly' ? 70 : f.kind === 'angel' ? 60 : f.kind === 'puffer' ? 100 : f.kind === 'turtle' ? 105 : 110;
     drawFishAt(c, f, 60, f.kind === 'jelly' ? 30 : 40, sc, 1, 1.2);
-    ICONS[f.id] = k.toDataURL();
+    RAW[f.id] = k; ICONS[f.id] = iconOf(f, kinPaint(f));
   });
 }
 
@@ -1716,9 +1774,9 @@ function update(dt) {
   if (tankW !== tankT) { // the menu opened or closed: everything moves along, so nothing jumps
     const was = tankW; tankW = Math.abs(tankT - tankW) < .5 ? tankT : tankW + (tankT - tankW) * Math.min(1, dt * 2.5);
     const k = tankW / was;
-    for (const list of [sprites, bubbles, foods, rings, sparks, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= k; if (o.tx) o.tx *= k; }
+    for (const list of [sprites, bubbles, vent.b, foods, rings, sparks, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= k; if (o.tx) o.tx *= k; }
   }
-  updateFar(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
+  updateFar(dt); updateVent(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
   updateBall(dt); updateLilies(dt);
   updateSprites(dt);
   updateWake(dt);
@@ -1833,6 +1891,119 @@ function sFar(id) {
   FAR_SOUND[id]?.(A.ctx.currentTime + .05, out, (t, notes, len, vol) => whaleCall(A.ctx, out, t, notes, len, vol));
 }
 const farAt = (f, t) => { const w = FAR[f.id].w * unit, x = -w * .6 + f.x * (W + w * 1.2); return {w, x:f.dir > 0 ? x : W - x, y:floorY * f.y + Math.sin(t * .35 * motion + f.p) * unit * .3}; };
+// Ruins: painted once per size, then it is one picture. Two layers: the far one is paler. The foot fades into the haze
+const VENT = [.64, .44]; // where the crater of the volcano is
+const LIT = []; // the windows of the sunken city as [x, y] parts of the picture: they glow at night
+function paintRuins(c, id, w, h, col) {
+  const r = rng(id.length * 31 + 5), s = Math.min(h, w * .85), put = (al, fn) => { const k = canvasOf(c.canvas.width, c.canvas.height), g = k.getContext('2d'); g.setTransform(c.getTransform()); g.fillStyle = g.strokeStyle = col; fn(g); c.globalAlpha = al; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(k, 0, 0); c.restore(); c.globalAlpha = 1; };
+  const poly = (g, p) => { g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
+  const cut = (g, fn) => { g.globalCompositeOperation = 'destination-out'; fn(); g.globalCompositeOperation = 'source-over'; };
+  const column = (g, x, y, cw, ch, broken) => { // y = foot. Slim in the middle, with flutes, a foot and a head
+    const top = y - ch; poly(g, [[x - cw * .5, y], [x - cw * .4, top], [x + cw * .4, top + (broken ? cw * .7 : 0)], [x + cw * .5, y]]);
+    g.fillRect(x - cw * .72, y - cw * .3, cw * 1.44, cw * .3);
+    if (broken) cut(g, () => poly(g, [[x - cw, top - 2], [x - cw * .2, top + cw * .25], [x + cw * .05, top - 2]])); else { g.fillRect(x - cw * .58, top, cw * 1.16, cw * .2); g.fillRect(x - cw * .74, top - cw * .22, cw * 1.48, cw * .24); }
+    cut(g, () => { g.globalAlpha = .3; for (const k of [-.18, .02, .2]) g.fillRect(x + k * cw, top + cw * .4, cw * .06, ch - cw * .8); g.globalAlpha = 1; });
+  };
+  const rubble = (g, x0, x1, n, big) => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * r(), q = s * big * (.4 + r()); g.save(); g.translate(x, h - q * .2); g.rotate((r() - .5) * .9); g.fillRect(-q, -q * .5, q * 2, q); g.restore(); } };
+  const weed = (g, x, y, l) => { g.lineWidth = Math.max(1, s * .005); for (let i = 0; i < 4; i++) { const q = x + (i - 1.5) * s * .012; g.beginPath(); g.moveTo(q, y); g.quadraticCurveTo(q + s * .012, y + l * .5, q - s * .006, y + l * (.5 + r() * .5)); g.stroke(); } }; // hangs down
+  if (id === 'temple') {
+    put(.5, g => { for (const [x, k] of [[.1, .4], [.17, .5], [.8, .52], [.87, .36], [.95, .46]]) column(g, x * w, h, s * .045, s * k, r() > .4); rubble(g, 0, w, 9, .03); });
+    put(1, g => {
+      const x0 = w * .47, W2 = s * .62, base = h - s * .1, ch = s * .4, cw = s * .062, top = base - ch;
+      for (let i = 0; i < 4; i++) g.fillRect(x0 - W2 * (.56 + i * .045), base + i * s * .028, W2 * (1.12 + i * .09), s * .03);
+      for (let i = 0; i < 6; i++) { const b = i === 4; column(g, x0 - W2 * .5 + W2 * i / 5, base, cw, b ? ch * .48 : ch, b); }
+      g.fillRect(x0 - W2 * .57, top - s * .065, W2 * .98, s * .055); // the beam, its right end has fallen
+      poly(g, [[x0 - W2 * .6, top - s * .075], [x0 - W2 * .02, top - s * .225], [x0 + W2 * .16, top - s * .185], [x0 + W2 * .2, top - s * .13], [x0 + W2 * .33, top - s * .12], [x0 + W2 * .4, top - s * .075]]);
+      g.fillRect(x0 + W2 * .5 - cw * .8, top - s * .04, cw * 1.6, s * .03);
+      cut(g, () => { g.globalAlpha = .45; poly(g, [[x0 - W2 * .42, top - s * .095], [x0 - W2 * .02, top - s * .195], [x0 + W2 * .2, top - s * .095]]); g.globalAlpha = 1; });
+      g.beginPath(); g.arc(x0 - W2 * .04, top - s * .122, s * .026, 0, 7); g.fill();
+      g.save(); g.translate(x0 + W2 * .98, h - s * .03); g.rotate(-.2); g.translate(0, s * .03); for (let i = 0; i < 4; i++) g.fillRect(i * s * .085 - s * .1, -s * .06, s * .078, s * .062); g.restore(); // a fallen column in drums
+      weed(g, x0 - W2 * .3, top - s * .012, s * .12); weed(g, x0 + W2 * .28, top - s * .012, s * .09); rubble(g, x0 - W2, x0 + W2 * 1.2, 8, .026);
+    });
+  } else if (id === 'pyramid') {
+    const head = (g, x, y, q, tilt) => { // a long stone face looking to the right
+      g.save(); g.translate(x, y); g.rotate(tilt); g.scale(q, q); g.beginPath(); g.moveTo(-.3, .1); g.lineTo(-.33, -.7); g.quadraticCurveTo(-.32, -1, -.02, -1); g.lineTo(.17, -.97); g.lineTo(.2, -.76); g.lineTo(.15, -.7); g.lineTo(.33, -.42); g.lineTo(.3, -.36); g.lineTo(.17, -.36); g.lineTo(.22, -.28); g.lineTo(.18, -.24); g.lineTo(.22, -.19); g.lineTo(.17, -.14); g.lineTo(.25, -.02); g.lineTo(.2, .1); g.closePath(); g.fill();
+      cut(g, () => { g.globalAlpha = .5; poly(g, [[.02, -.7], [.14, -.69], [.12, -.6], [.04, -.6]]); g.fillRect(-.2, -.72, .06, .42); g.globalAlpha = 1; }); g.restore();
+    };
+    put(.5, g => { for (const [x, q, n] of [[.12, .34, 5], [.93, .42, 6]]) for (let i = 0; i < n; i++) g.fillRect(x * w - s * q * (.62 - i * .1), h - s * q * (i + 1) / n * .9, s * q * (1.24 - i * .2), s * q / n * .92); });
+    put(1, g => {
+      const x0 = w * .56, n = 8, ph = s * .56, st = ph / n;
+      for (let i = 0; i < n; i++) g.fillRect(x0 - s * (.52 - i * .05), h - st * (i + 1), s * (1.04 - i * .1), st + 1);
+      const top = h - ph, t2 = s * .15; g.fillRect(x0 - t2 * .8, top - s * .11, t2 * 1.6, s * .11); g.fillRect(x0 - t2, top - s * .135, t2 * 1.75, s * .03); poly(g, [[x0 - t2 * .5, top - s * .13], [x0 - t2 * .4, top - s * .2], [x0 - t2 * .1, top - s * .17], [x0 + t2 * .1, top - s * .21], [x0 + t2 * .3, top - s * .13]]);
+      cut(g, () => { g.fillRect(x0 - s * .028, top - s * .08, s * .056, s * .08); g.globalAlpha = .35; for (let i = 1; i < n * 2; i++) g.fillRect(x0 - s * .06, top + i * st / 2, s * .12, s * .006); g.fillRect(x0 - s * .075, top, s * .006, ph); g.fillRect(x0 + s * .07, top, s * .006, ph); for (let i = 1; i < n; i++) g.fillRect(x0 - s * .52, h - st * i - 1, s * 1.04, s * .005); g.globalAlpha = 1; poly(g, [[x0 + s * .3, h - st * 5], [x0 + s * .27, h - st * 4.2], [x0 + s * .36, h - st * 3.3], [x0 + s * .5, h - st * 5.2]]); });
+      head(g, w * .17, h, s * .46, -.07); head(g, w * .3, h + s * .04, s * .3, .12); rubble(g, 0, w, 12, .024); weed(g, x0 - s * .1, top - s * .1, s * .1); weed(g, x0 + s * .24, h - st * 5, s * .1);
+    });
+  } else if (id === 'volcano') {
+    const vx = w * VENT[0], vy = h * VENT[1], m = Math.min(s, h), hill = (g, x, top, half, flat, seed) => { // one mountain with rough sides
+      const q = rng(seed), L = [], Rr = []; for (let i = 0; i <= 9; i++) { const k = i / 9, y = top + (h - top) * k, wd = flat + (half - flat) * (k ** 1.7 * .75 + k * .25); L.push([x - wd - (i && i < 9 ? (q() - .5) * m * .035 : 0), y]); Rr.unshift([x + wd + (i && i < 9 ? (q() - .5) * m * .035 : 0), y]); } poly(g, [...L, ...Rr]);
+    };
+    put(.5, g => { hill(g, w * .14, h * .62, m * .42, m * .03, 3); hill(g, w * .9, h * .55, m * .4, m * .05, 8); hill(g, w * .36, h * .74, m * .34, m * .02, 5); });
+    put(1, g => {
+      hill(g, vx, vy, m * .72, m * .085, 21); cut(g, () => { g.beginPath(); g.ellipse(vx, vy, m * .066, m * .024, 0, 0, 7); g.fill(); });
+      cut(g, () => { g.globalAlpha = .45; g.lineCap = 'round'; for (const [a, b, c2, d, lw] of [[-.02, .02, -.1, .3, .012], [.03, .02, .07, .22, .01], [.05, .2, .17, .42, .009], [-.1, .28, -.24, .47, .009]]) { g.lineWidth = m * lw; g.beginPath(); g.moveTo(vx + a * m, vy + b * m); g.quadraticCurveTo(vx + a * m + .03 * m, vy + (b + d) / 2 * m, vx + c2 * m, vy + d * m); g.stroke(); } g.globalAlpha = 1; }); // old lava streams
+      for (const [x, k] of [[-.6, .13], [-.5, .09], [.62, .11]]) { g.fillRect(vx + x * m - m * .022, h - k * m, m * .044, k * m); g.beginPath(); g.ellipse(vx + x * m, h - k * m, m * .022, m * .012, 0, 0, 7); g.fill(); } rubble(g, 0, w, 12, .024); // little chimneys around its foot
+    });
+  } else if (id === 'city') {
+    const win = (g, x, y, a, b) => { cut(g, () => { g.beginPath(); g.moveTo(x - a, y + b); g.lineTo(x - a, y); g.arc(x, y, a, Math.PI, 0); g.lineTo(x + a, y + b); g.fill(); }); if (w > 300 && r() < .6) LIT.push([x / w, (y + b * .3) / h]); };
+    const tower = (g, x, tw, th, cap) => {
+      g.fillRect(x - tw / 2, h - th, tw, th); g.fillRect(x - tw * .6, h - th, tw * 1.2, s * .018);
+      if (cap === 'dome') { g.beginPath(); g.ellipse(x, h - th, tw * .5, tw * .55, 0, Math.PI, 0); g.fill(); g.fillRect(x - s * .004, h - th - tw * .8, s * .008, tw * .3); }
+      else if (cap === 'spire') poly(g, [[x - tw * .58, h - th], [x, h - th - tw * 1.7], [x + tw * .58, h - th]]);
+      else cut(g, () => poly(g, [[x - tw * .2, h - th - 1], [x + tw * .1, h - th + tw * .5], [x + tw * .7, h - th + tw * .25], [x + tw * .7, h - th - 1]])); // broken top
+    };
+    put(.5, g => { for (const [x, tw, th, cap] of [[.07, .1, .42, 'spire'], [.2, .13, .34, ''], [.36, .09, .56, 'dome'], [.66, .1, .5, 'spire'], [.78, .15, .36, 'dome'], [.94, .1, .46, '']]) tower(g, x * w, tw * s, th * s, cap); });
+    put(1, g => {
+      const y = h - s * .25, a = s * .11, from = w * .6; g.fillRect(from, y - s * .035, w, s * .035); g.fillRect(from, y - s * .05, w, s * .01); // the aqueduct
+      for (let x = from; x < w + a; x += a) { g.fillRect(x - s * .014, y, s * .028, s * .25); g.beginPath(); g.rect(x, y, a, a * .5); g.fill(); cut(g, () => { g.beginPath(); g.arc(x + a / 2, y + a * .5, a * .38, Math.PI, 0); g.lineTo(x + a * .88, y + a * .52); g.lineTo(x + a * .12, y + a * .52); g.fill(); }); }
+      cut(g, () => poly(g, [[from + a * 2.1, y - s * .07], [from + a * 2.3, y + a * .6], [from + a * 2.9, y + a * .6], [from + a * 3.1, y - s * .07]]));
+      tower(g, w * .46, s * .3, s * .33, 'dome'); tower(g, w * .46 - s * .22, s * .085, s * .5, 'spire'); tower(g, w * .46 + s * .22, s * .085, s * .43, ''); tower(g, w * .16, s * .15, s * .28, ''); tower(g, w * .16 - s * .13, s * .08, s * .4, 'dome');
+      for (let i = 0; i < 5; i++) win(g, w * .46 + (i - 2) * s * .052, h - s * .26, s * .012, s * .035); for (let i = 0; i < 4; i++) { win(g, w * .46 - s * .22, h - s * (.45 - i * .085), s * .01, s * .028); if (i) win(g, w * .46 + s * .22, h - s * (.42 - i * .085), s * .01, s * .028); }
+      for (let i = 0; i < 3; i++) win(g, w * .16 - s * .13, h - s * (.35 - i * .08), s * .01, s * .026); for (const k of [-.035, .035]) win(g, w * .16 + k * s, h - s * .2, s * .012, s * .034);
+      weed(g, w * .46 - s * .1, h - s * .32, s * .09); weed(g, from + a * 1.4, y - s * .005, s * .1); rubble(g, 0, w, 10, .024);
+    });
+  }
+  const fade = c.createLinearGradient(0, h * .55, 0, h); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,.25)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = fade; c.fillRect(0, 0, w, h + 9); c.globalCompositeOperation = 'source-over';
+}
+// The volcano: a thin trail of bubbles, and now and then it wakes up with a soft rumble and a big cloud of them
+const vent = {b:[], next:8, hot:0, glow:0, blip:0};
+function updateVent(dt) {
+  if (S.set.back !== 'volcano') { if (vent.b.length) vent.b = []; vent.next = 8; vent.hot = 0; return; }
+  const x = VENT[0] * tankW, y = VENT[1] * floorY, loud = A.ctx && A.ctx.state === 'running' && !S.quiet.volcano;
+  vent.next -= dt; if (vent.next < 0) { vent.next = R(45, 80); vent.hot = 5.5; if (loud) sVolcano(); }
+  vent.hot = Math.max(0, vent.hot - dt); vent.glow += ((vent.hot > 0 ? 1 : .22) - vent.glow) * Math.min(1, dt * 1.5);
+  const many = vent.hot > 0 ? 34 * Math.min(1, vent.hot / 2) : 3.2;
+  for (let n = many * dt; n > 0; n--) if (Math.random() < n && vent.b.length < 170) { const hot = vent.hot > 0, r = R(.03, hot ? .17 : .1) * unit; vent.b.push({x:x + R(-.5, .5) * unit, y:y + unit * .15, r, vx:R(-10, 10) * (hot ? 2 : 1), v:R(24, 44) * (hot ? 1.5 : 1) * unit / 34, p:R(0, 6)}); }
+  for (let i = vent.b.length - 1; i >= 0; i--) { const b = vent.b[i]; b.y -= b.v * dt; b.x += (b.vx + Math.sin(tNow * 1.6 + b.p) * 7) * dt; b.vx *= 1 - dt * .4; if (b.y < 12) vent.b.splice(i, 1); }
+  vent.blip -= dt; if (loud && vent.blip < 0) { vent.blip = R(.5, 1.6); const q = R(190, 330); tone(q, A.ctx.currentTime, {vol:R(.02, .045), a:.01, d:R(.14, .26), to:q * R(1.3, 1.7), bus:farBus()}); } // far, deep blubs
+}
+function sVolcano() { // a growl far away: slow deep voices, and a lot of round blubs. No bright noise, that sounds like a broom
+  const c = A.ctx, t = c.currentTime + .05, out = farBus();
+  whaleCall(c, out, t, [178, 196, 172, 188], 4.6, .1); whaleCall(c, out, t + .5, [233, 208, 220, 196], 4.4, .055); swish(t, .07, 5.5, 220, 330, out);
+  for (let i = 0; i < 26; i++) { const q = R(170, 420), k = i / 26; tone(q, t + .4 + k * 5 + R(0, .2), {vol:.07 * Math.sin((k * .9 + .1) * Math.PI), a:.008, d:R(.12, .3), to:q * R(1.3, 1.8), bus:out}); }
+}
+function drawVent(lv, t) { // lv over 0 = the glow in the night pass
+  const x = VENT[0] * tankW, y = VENT[1] * floorY, k = vent.glow * (.85 + .15 * Math.sin(t * 2.3 * motion)), r = unit * (1.6 + vent.glow * 1.6);
+  ctx.globalAlpha = k * (lv || .75); ctx.drawImage(sparkImg(15), x - r, y - r * .8, r * 2, r * 1.6);
+  ctx.globalAlpha = lv ? .2 * lv : dark ? .5 : .6; ctx.strokeStyle = '#d6f3ff'; ctx.fillStyle = 'rgba(170,225,255,.35)'; ctx.lineWidth = 1;
+  for (const b of vent.b) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+let ruins = null;
+function drawRuins(lv = 0, t = 0) { // lv over 0 = the night pass: only the lights in the windows
+  const id = S.set.back; if (id === 'none') return;
+  const w = Math.round(tankT), h = Math.round(floorT), key = id + w + 'x' + h + '@' + DPR; // the picture is made for the final size. While the menu moves it is stretched a little
+  if (ruins?.key !== key) { LIT.length = 0; const c = canvasOf(Math.ceil(w * DPR), Math.ceil((h + 8) * DPR)), g = c.getContext('2d'); g.scale(DPR, DPR); paintRuins(g, id, w, h, '#03204e'); ruins = {key, c, h:h + 8}; }
+  if (!lv) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, dark ? 'rgba(90,190,235,.42)' : 'rgba(255,255,255,.3)'); g.addColorStop(.6, dark ? 'rgba(70,165,220,.2)' : 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(70,165,220,0)');
+    ctx.save(); ctx.translate(tankW * .52, floorY * .72); ctx.scale(tankW * .62, floorY * .66); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); // pale haze behind them, or dark shapes would be lost in dark water
+    if (id === 'volcano') drawVent(0, t);
+    ctx.globalAlpha = dark ? .72 : .3; ctx.drawImage(ruins.c, 0, 0, tankW, ruins.h * floorY / floorT); ctx.globalAlpha = 1; return;
+  }
+  if (id === 'volcano') drawVent(lv, t);
+  if (id !== 'city') return;
+  LIT.forEach(([x, y], i) => { const r = unit * .24; ctx.globalAlpha = lv * (.5 + .15 * Math.sin(t * .7 * motion + i * 2.3)); ctx.drawImage(sparkImg(30), x * tankW - r, y * floorY - r, r * 2, r * 2); });
+  ctx.globalAlpha = 1;
+}
 function drawFar(t, lv, night) { // night = the second pass, drawn as light over the dark tank
   for (const f of far) {
     const F = FAR[f.id], {w, x, y} = farAt(f, t);
@@ -1867,6 +2038,7 @@ function drawWater(t) {
   const P = pal(), g = ctx.createLinearGradient(0, 0, 0, floorY + 40);
   g.addColorStop(0, P.water[0]); g.addColorStop(dark ? .45 : .35, P.water[1]); g.addColorStop(1, P.water[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawRuins(0, t);
   drawFar(t, 0, false);
   // far rocks, paler and closer to the water's colour
   ctx.fillStyle = P.rock;
@@ -2557,7 +2729,7 @@ function magicJelly(s, t, lv) { // called while blending with 'lighter'
 const tiltOf = s => s.f.kind === 'jelly' ? 0 : Math.max(-.35, Math.min(.35, Math.atan2(s.vy, Math.abs(s.vx) + 20))); // fish point a little up or down where they swim
 function drawOne(s) {
   ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tiltOf(s) * Math.sign(s.face || 1));
-  ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) { const q = paintOf(s.pet); q ? drawPainted(s, q) : DRAW[s.f.kind](ctx, s.p, s.f.o, s); } ctx.restore();
+  ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) { const q = paintOf(s.f, s.pet); q ? drawPainted(s, q) : DRAW[s.f.kind](ctx, s.p, s.f.o, s); } ctx.restore();
 }
 function favLight(s, t, a) { // the favourite's light: a soft cloud, and little lights that swim around it. Used behind the fish by day, and again at night over the dark water
   const q = glowOf(s.pet); if (!q) return;
@@ -2580,6 +2752,7 @@ function drawNight(t, lv) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY * .55);
   }
   ctx.globalCompositeOperation = 'lighter';
+  drawRuins(lv, t);
   drawFar(t, lv, true); drawEel(t, lv);
   // moonbeam
   const mx = tankW * .66 + Math.sin(t * .05 * motion) * 20, sk = floorY * .3;
@@ -2597,7 +2770,7 @@ function drawNight(t, lv) {
     if (glowOf(s.pet)) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; drawOne(s); ctx.restore(); favLight(s, t, lv * .7); } // it is lit by its own light, so the night does not darken it
     if (s.f.id === 'tetra') { // neon stripe: a wide soft halo, then a bright line along the body
       const hw = half(s)[0], a = (.75 + .25 * Math.sin(t * 1.6 * motion + s.p * .2)) * lv;
-      const q = paintOf(s.pet)?.h; // a coloured favourite glows in its own colour
+      const q = paintOf(s.f, s.pet)?.h; // a coloured fish glows in its own colour
       ctx.globalAlpha = .55 * a; let r = hw * 1.5; ctx.drawImage(sparkImg(q ?? 195), s.x - r, s.y - r, r * 2, r * 2);
       ctx.globalAlpha = a; ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.face, 1);
       ctx.drawImage(sparkImg(q ?? 180), -hw * .55, -hw * .3, hw * 1.35, hw * .36); ctx.globalAlpha = .6 * a; ctx.drawImage(sparkImg(q ?? 345), -hw * .7, -hw * .1, hw * 1.1, hw * .34);
@@ -2720,11 +2893,18 @@ $('dlgOk').onclick = () => { $('dlg').classList.remove('on'); sClick(); A.dlgCb 
 
 const sigOf = vis => vis.map(f => f.id + (S.fish[f.id] || 0) + (S.all >= f.base * .6)).join(); // the last part: the very last fish unlocks without a new row under it
 const visibleFish = () => { let shown = []; for (const f of FISH) { shown.push(f); if (!(S.fish[f.id] > 0) && S.all < f.base * .6) break; } return shown; };
+function numberTable() { // what K, M, B ... mean. The one your drops are at now is marked
+  const now = S.drops < 1000 ? 0 : Math.floor(Math.log10(S.drops) / 3 + 1e-9), row = (i, a, b, c) => `<tr class="${now === i || i === U.length && now > i ? 'on' : ''}"><th>${a}</th><td>${b}</td><td>${c}</td></tr>`;
+  return `<details class="card nums"><summary>What do K, M, B mean?</summary><p>Big numbers are written short. 1.50M is 1,500,000. Each step is 1000 times more than the one before.</p>
+    <table><tr><th>Short</th><td>Name</td><td>Zeros</td></tr>${U.slice(1).map((u, i) => row(i + 1, u, U_NAMES[i + 1], (i + 1) * 3)).join('')}${row(U.length, 'aa', 'the next step', U.length * 3)}${row(-1, 'ab, ac ...', 'and so on', '+3 each')}</table></details>`;
+}
+const times = n => n + (n === 1 ? ' time' : ' times');
+const PAGES = {sea:'Pearls', book:'Book', sound:'Sound', look:'Look', save:'Save'}; let page = 'sea'; // the pages inside the Lagoon tab
 function renderSub() {
   if (tab === 'fish') SUB.innerHTML = `<span>Buy</span><div class="seg">${[1, 10, 'max'].map(m => `<button data-m="${m}" class="${buyMode == m ? 'on' : ''}">${m === 'max' ? 'Max' : '×' + m}</button>`).join('')}</div>`;
   else if (tab === 'ups') SUB.innerHTML = `<span>${S.ups.length} of ${UPS.length} upgrades owned</span>`;
   else if (tab === 'tank') SUB.innerHTML = `<span>${editing ? 'Drag to move' : `Bonus on everything: +${DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0)}%`}</span><div class="moveB"><button class="chip ${editing ? 'on' : ''}" data-e="move">${editing ? 'Done' : 'Move things'}</button>${editing ? '<button class="chip" data-e="shuffle">Shuffle</button><button class="chip" data-e="reset">Put back</button>' : ''}</div>`;
-  else SUB.innerHTML = '';
+  else SUB.innerHTML = `<div class="seg wide">${Object.entries(PAGES).map(([k, n]) => `<button data-pg="${k}" class="${page === k ? 'on' : ''}" aria-pressed="${page === k}">${n}</button>`).join('')}</div>`;
 }
 function render() {
   renderSub();
@@ -2737,7 +2917,7 @@ function render() {
       const each = f.rate * fishMult(f.id) * globalMult();
       const shut = S.hideFish[f.id], im = `<img src="${ICONS[f.id]}" alt="">`;
       const face = n ? `<button class="eyeB ${shut ? 'shut' : ''}" data-tg="hideFish:${f.id}" aria-pressed="${!shut}" aria-label="Show ${f.pl.toLowerCase()} in the tank" title="${shut ? 'Hidden. Tap to show them again' : 'Tap to hide them in the tank'}">${im}<span>${IC.eye}</span></button>` : im;
-      return `<div class="row">${face}<div><h3>${f.name}${n ? `<span class="cnt">${n}</span><button class="chip" data-p="${f.id}">Names</button>` : ''}</h3><p>${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
+      return `<div class="row">${face}<div><h3>${kinOf(f) ? esc(kinOf(f).n) : f.name}${n ? `<span class="cnt">${fmt(n)}</span><button class="chip" data-p="${f.id}">Names</button>` : ''}</h3><p>${kinOf(f) ? f.name + ' · ' : ''}${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
     }).join('') + (fishCount() < EEL_MIN ? '' : `<div class="row"><div class="orb o-aqua"><svg viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h5.500L9.500 22 19 9.500h-6z"/></svg></div><div><h3>Summon the eel</h3><p>A light reset: it takes 3 to 6 of the fish it touches, and you get their drops back</p></div><button class="btn aqua" data-eel="1"><i>Call</i></button></div>`);
     refresh();
   } else if (tab === 'ups') {
@@ -2766,7 +2946,8 @@ function render() {
     const air = `<div class="card"><div class="row" style="background:none;border:0;padding:0">${icon(DECOR[0])}<div><h3>Air stones: ${n} of ${STONE_COST.length}</h3><p>${n < STONE_COST.length ? 'One more stream of bubbles to pop, and a fuller bubbling sound' : 'All stones are bubbling'}</p></div>${n < STONE_COST.length ? `<button class="btn" data-air="1" data-c="${STONE_COST[n]}"><i>${fmt(STONE_COST[n])}</i></button>` : ''}</div>
       <div class="stones">${STONE_COST.map((_, i) => { const on = i < n && !S.stoneOff.includes(i); return `<button data-stone="${i}" class="${on ? 'on' : i < n ? 'off' : ''}" ${i < n ? '' : 'disabled'} aria-pressed="${on}" aria-label="Air stone ${i + 1}" title="${i < n ? (on ? 'Switch off' : 'Switch on') : 'Not bought yet'}">${st ? `<img src="${st}" alt="">` : '<i></i>'}</button>`; }).join('')}</div>
       <p style="margin-top:6px">Tap a stone to switch it on or off.</p></div>`;
-    L.innerHTML = air + grounds + balls + DECOR.map((d, i) => {
+    const backs = `<div class="card"><h3>Background: ${BACKS[S.set.back].name}</h3><div class="grounds backs">${look('back', BACKS, id => id === 'none' ? '' : `<img src="${DRAWN[id]}" alt="">`)}</div>${S.set.back === 'volcano' ? `<div class="row" style="background:none;border:0;padding:8px 0 0;grid-template-columns:1fr auto"><p>It sleeps most of the time. Now and then it wakes up and rumbles.</p><button class="tgl ${S.quiet.volcano ? '' : 'on'}" data-tg="quiet:volcano" aria-pressed="${!S.quiet.volcano}" aria-label="Sound of the volcano" title="Sound">${S.quiet.volcano ? IC.off : IC.on}</button></div>` : ''}</div>`;
+    L.innerHTML = air + grounds + backs + balls + DECOR.map((d, i) => {
       if (d.id === 'air') return ''; // has its own card
       const owned = hasD(d.id), show = owned || i < 2 || hasD(DECOR[i - 1].id) || S.all >= d.cost * .2;
       if (!show || owned) return '';
@@ -2777,47 +2958,53 @@ function render() {
     }).join('') : '');
     refresh();
   } else {
-    const pend = pendingPearls(), s = S.set;
+    const s = S.set;
     const hrs = Math.floor(S.played / 3600), mins = Math.floor(S.played % 3600 / 60);
     const fishN = FISH.reduce((a, f) => a + (S.fish[f.id] || 0), 0);
-    L.innerHTML = `
-      <div class="card"><div class="row" style="background:none;border:0;padding:0"><div class="orb o-pearl">${IC.pearl}</div><div><h3>${S.pearls} pearls</h3><p>Together they add ${fmt((pearlMult() - 1) * 100)}% to everything, forever. The first ${PEARL_SOFT} add 5% each, later ones a little less.</p></div><span></span></div>
-        <p style="margin-top:8px">Releasing your fish to the open sea starts the tank fresh and turns this run's drops into pearls. ${pend ? `You would get <b>${pend}</b> now.` : `Your first pearl comes once you've collected ${fmt(1e7)} drops in total.`}</p>
-        <button class="btn orange" id="bPrestige" ${pend ? '' : 'disabled'}>Release to the sea</button></div>
-      <div class="card"><h3>Sound</h3>
+    L.innerHTML = {
+      sea:() => `<div class="card"><div class="row" style="background:none;border:0;padding:0"><div class="orb o-pearl">${IC.pearl}</div><div><h3>${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}</h3><p>They make everything earn <b>${multT(pearlMult())}</b> as much, forever. The first ${PEARL_SOFT} add 5% each, later ones a little less.</p></div><span></span></div>
+        <p style="margin-top:8px">Releasing your fish to the open sea starts the tank fresh and turns this run's drops into pearls.</p>
+        <p id="seaT" style="margin:10px 0 6px;font-weight:800;color:var(--ink)"></p><div class="pbar"><i id="seaP"></i></div>
+        <button class="btn orange" id="bPrestige">Release to the sea</button></div>
+      <div class="card"><div class="row" style="background:none;border:0;padding:0"><img src="${ICONS[bookF]}" alt=""><div><h3>Species book</h3><p>${bookCount()} of ${BOOK_ALL} found</p></div><button class="btn aqua" data-go="book"><i>Open</i></button></div></div>
+      <div class="card"><h3>This tank</h3>${S.born ? `<p>Started on ${new Date(S.born).toLocaleDateString()}</p>` : ''}<div class="stats">
+        <div>Released to the sea<b>${times(S.rel)}</b></div><div>Species made<b>${bookCount()} of ${BOOK_ALL}</b></div>
+        <div>Drops collected<b>${fmt(S.all)}</b></div><div>Time with the tank<b>${hrs}h ${mins}m</b></div>
+        <div>Fish<b>${fmt(fishN)}</b></div><div>Taps<b>${fmt(S.taps)}</b></div>
+        <div>Bubbles popped<b>${fmt(S.pops)}</b></div><div>Golden bubbles<b>${fmt(S.golds)}</b></div>
+        <div>Fish fed<b>${fmt(S.fed)}</b></div><div>Works while away<b>${offCap()} hours</b></div></div></div>
+      <div class="card"><h3>All your tanks together</h3><div class="stats">
+        <div>Tanks started<b>${S.past.tanks + 1}</b></div><div>Released to the sea<b>${times(S.past.rel + S.rel)}</b></div>
+        <div>Species made<b>${S.past.made + bookCount()}</b></div><div>Drops collected<b>${fmt(S.past.all + S.all)}</b></div>
+        <div>Time with your fish<b>${Math.floor((S.past.played + S.played) / 3600)}h ${Math.floor((S.past.played + S.played) % 3600 / 60)}m</b></div></div></div>
+      ${numberTable()}`,
+      book:bookPage,
+      sound:() => `<div class="card"><h3>Sound</h3>
+        <label class="sl main">Everything<input type="range" id="vAll" min="0" max="1" step=".05" value="${s.vol}"></label>
         <label class="sl">Music<input type="range" id="vMusic" min="0" max="1" step=".05" value="${s.music}"></label>
         <label class="sl">Water<input type="range" id="vAmb" min="0" max="1" step=".05" value="${s.amb}"></label>
         <label class="sl">Effects<input type="range" id="vSfx" min="0" max="1" step=".05" value="${s.sfx}"></label>
         <label class="sl">Decorations<input type="range" id="vDec" min="0" max="1" step=".05" value="${s.dec}"></label>
         <label class="sl">Sleep timer<select id="sleepT">${[[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours']].map(([v, l]) => `<option value="${v}" ${s.sleep == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>
-      <div class="card"><h3>Tank style</h3>
-        <label class="sl">Style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Colours of the water, sand and glass. Deep blue is the default. Auto picks bright or deep blue from your device's light or dark setting.</p></div>
-      <div class="card"><h3>Fish and decoration art</h3>
-        <label class="sl">Art<select id="artT">${Object.entries(ARTS).reverse().map(([v, a]) => `<option value="${v}" ${s.art === v ? 'selected' : ''}>${a.name}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Retro look has detailed, glossy fish, plants and stones, like an old aquarium screensaver. Classic art is the simple drawn look.</p></div>
-      <div class="card"><h3>Screen filter</h3>
-        <label class="sl">Filter<select id="filterT">${Object.entries(FILTERS).map(([v, f]) => `<option value="${v}" ${s.filter === v ? 'selected' : ''}>${f.name}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Crisp edges sharpens everything. Old screensaver has chunky dots and few colours, like a 90s computer. Old monitor adds screen lines.</p></div>
-      <div class="card"><h3>Water trail</h3>
-        <label class="sl">Trail<select id="wakeT">${[['on', 'With sound'], ['quiet', 'Without sound'], ['off', 'Off']].map(([v, l]) => `<option value="${v}" ${s.wake === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Move the mouse or your finger quickly through the water and it leaves a wake.</p></div>
-      <div class="card"><h3>Tank lights</h3>
-        <label class="sl">Lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">At night the tank goes dark and the plankton, jellies and glow orb shine. Auto is day from 7:00, evening from 18:00 and night from 21:00. The lamp button switches quickly.</p></div>
-      <div class="card"><h3>Fish on screen</h3>
-        <label class="sl">Limit<select id="capT">${[[1, 'Default (up to 39)'], [2, 'Double (up to 78)'], [4, 'Four times (up to 156)'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${s.cap == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">Every fish you own earns drops either way. This only changes how many swim in the tank. A very full tank can slow older phones.</p></div>
-      <div class="card"><h3>Your lagoon</h3><div class="stats">
-        <div>Drops collected<b>${fmt(S.all)}</b></div><div>Time with the tank<b>${hrs}h ${mins}m</b></div>
-        <div>Fish<b>${fishN}</b></div><div>Taps<b>${fmt(S.taps)}</b></div>
-        <div>Bubbles popped<b>${fmt(S.pops)}</b></div><div>Golden bubbles<b>${S.golds}</b></div>
-        <div>Fish fed<b>${fmt(S.fed)}</b></div><div>Works while away<b>${offCap()} hours</b></div></div></div>
-      <div class="card"><h3>Save</h3><p>Your tank saves in this browser. Copy the code to move it to another device.</p>
+        <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>`,
+      look:() => `<div class="card"><label class="sl">Tank style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Auto follows the light or dark setting of your device.</p></div>
+      <div class="card"><label class="sl">Tank lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Auto: evening from 18:00, night from 21:00, day from 7:00.</p></div>
+      <div class="card"><label class="sl">Art<select id="artT">${Object.entries(ARTS).reverse().map(([v, a]) => `<option value="${v}" ${s.art === v ? 'selected' : ''}>${a.name}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Detailed retro pictures or the simple drawn look.</p></div>
+      <div class="card"><label class="sl">Screen filter<select id="filterT">${Object.entries(FILTERS).map(([v, f]) => `<option value="${v}" ${s.filter === v ? 'selected' : ''}>${f.name}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Chunky dots like a 90s computer, screen lines, or crisp.</p></div>
+      <div class="card"><label class="sl">Water trail<select id="wakeT">${[['on', 'With sound'], ['quiet', 'Without sound'], ['off', 'Off']].map(([v, l]) => `<option value="${v}" ${s.wake === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">Waves when you move quickly through the water.</p></div>
+      <div class="card"><label class="sl">Fish on screen<select id="capT">${[[1, 'Default (up to 39)'], [2, 'Double (up to 78)'], [4, 'Four times (up to 156)'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${s.cap == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 0">All your fish earn drops, also the ones not shown. Many fish can slow older phones.</p></div>`,
+      save:() => `<div class="card"><h3>Save</h3><p>Your tank saves in this browser. Copy the code to move it to another device.</p>
         <textarea id="saveTxt" placeholder="Paste a save code here" aria-label="Save code"></textarea>
-        <div class="btns" style="margin-top:8px"><button class="btn aqua" id="bCopy">Copy save</button><button class="btn aqua" id="bLoad">Load pasted</button><button class="btn orange" id="bReset">Start over</button></div></div>
-      <div class="hint">Bubble lagoon version ${GAME_VERSION}</div>`;
+        <div class="btns" style="margin-top:8px"><button class="btn aqua" id="bCopy">Copy save</button><button class="btn aqua" id="bLoad">Load pasted</button></div></div>
+      <div class="card"><h3>Destroy tank</h3><p>Begin again from nothing, with one guppy. All fish, pearls, dyes and every species you made are gone. Only your settings and the numbers under "All your tanks together" stay.</p>
+        <button class="btn red" id="bReset">Destroy tank</button></div>`}[page]() + `<div class="hint">Bubble lagoon version ${GAME_VERSION}</div>`;
+    refresh();
   }
   dots();
 }
@@ -2828,10 +3015,16 @@ function refresh() {
       let n = buyMode === 'max' ? Math.max(1, fishMax(f)) : buyMode;
       const c = fishCost(f, n);
       b.dataset.c = c;
-      b.querySelector('i').textContent = (n > 1 ? '×' + n + '  ' : '') + fmt(Math.ceil(c));
+      b.querySelector('i').textContent = (n > 1 ? '×' + fmt(n) + '  ' : '') + fmt(Math.ceil(c));
     }
   }
   for (const b of L.querySelectorAll('[data-c]')) b.disabled = S.drops < +b.dataset.c;
+  if (tab === 'lagoon' && page === 'sea') { // counts along while you look. The button is grey until there is a pearl to get, but still says why when tapped
+    const p = pendingPearls(), from = pearlsFor(S.all) ** 2 * 1e7, goal = pearlGoal();
+    $('seaT').textContent = p ? `Release now and you get ${fmt(p)} ${p === 1 ? 'pearl' : 'pearls'}` : `Next pearl in ${fmt(goal - S.all)} drops`;
+    const start = Math.max(from, S.all - S.total); $('seaP').style.width = (p ? 1 : Math.max(0, Math.min(1, (S.all - start) / (goal - start)))) * 100 + '%'; // full = ready
+    $('bPrestige').classList.toggle('off', !p); $('bPrestige').setAttribute('aria-disabled', !p);
+  }
 }
 function dots() {
   if (tab === 'lagoon' && pendingPearls() > 0) S.sawSea = true; // pearls are almost always waiting, so this dot is only a hint for the very first time
@@ -2843,12 +3036,16 @@ function dots() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('dot', !!can[t.dataset.t] && t.dataset.t !== tab));
 }
 
+const saveCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 L.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   audioInit();
+  if (b.dataset.go) { sClick(); page = b.dataset.go; render(); L.scrollTop = 0; return; }
+  if (b.dataset.bs) { sClick(); bookF = b.dataset.bs; render(); return; }
+  if (b.dataset.bc != null) { sClick(); tapBook(FISH.find(f => f.id === bookF), b.dataset.bc); return; }
   if (b.dataset.p) { sClick(); openSpecies(FISH.find(f => f.id === b.dataset.p)); return; }
   if (b.dataset.look) { // a ground or a beach ball
-    const [kind, id] = b.dataset.look.split(':'), o = (kind === 'ground' ? GROUNDS : BALLS)[id], name = o.name + (kind === 'ball' ? ' ball' : '');
+    const [kind, id] = b.dataset.look.split(':'), o = LOOKS[kind][id], name = o.name + (kind === 'ball' ? ' ball' : '');
     const use = () => { S.set[kind] = id; loadGround(); loadBall(); render(); save(); };
     if (hasLook(kind, id)) { kind === 'ball' ? sBoing() : sClick(); use(); return; }
     ask(`Buy ${name}?`, `It costs ${fmt(o.cost)} drops, once. It is only for the look, and you keep it after a release to the sea.`, 'Buy', () => {
@@ -2863,7 +3060,7 @@ L.addEventListener('click', e => {
       const f = FISH.find(f => f.id === id); if (m[id]) toast(`${f.pl} are hidden now. They still earn drops.`); else delete m[id];
       sClick(); syncSprites(true); render(); save(); return;
     }
-    if (what === 'quiet' && !m[id] && A.ctx) playLayer(id); else sClick();
+    if (what === 'quiet' && !m[id] && A.ctx) id === 'volcano' ? sVolcano() : playLayer(id); else sClick();
     buildScene(); render(); save(); return;
   }
   if (b.dataset.eel) {
@@ -2879,7 +3076,7 @@ L.addEventListener('click', e => {
     const first = !(S.fish[f.id] > 0);
     S.drops -= c; S.fish[f.id] = (S.fish[f.id] || 0) + n;
     sBuy(); syncSprites(true);
-    if (first) toast(f.hello || `A ${f.name.toLowerCase()} swims into your tank`, !!f.hello);
+    if (first) toast(f.hello || `${kinOf(f) ? 'Your ' + kinOf(f).n : 'A ' + f.name.toLowerCase()} swims into your tank`, !!f.hello);
     if (f.kind === 'salsa') sMeow(.6);
     render(); save();
   } else if (b.dataset.u) {
@@ -2899,15 +3096,9 @@ L.addEventListener('click', e => {
     if (S.drops < d.cost) return;
     S.drops -= d.cost; S.decor.push(d.id); sBuy(); buildScene(); toast(`${d.name} placed in the tank`); render(); save();
   } else if (b.id === 'bPrestige') {
-    const p = pendingPearls();
-    const fp = S.fav && findPet(S.fav);
-    ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''} Fish dyes and lights stay yours.`, 'Release', () => {
-      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
-      S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
-      toast(`You now have ${S.pearls} pearls`, 1);
-    });
+    sClick(); if (pendingPearls()) openSea(); else toast(`No new pearls yet. Collect ${fmt(pearlGoal() - S.all)} more drops, then you can release.`, 1);
   } else if (b.id === 'bCopy') {
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    const code = saveCode();
     $('saveTxt').value = code;
     navigator.clipboard?.writeText(code).then(() => toast('Save code copied'), () => toast('Select the code above and copy it'));
   } else if (b.id === 'bLoad') {
@@ -2915,11 +3106,16 @@ L.addEventListener('click', e => {
       ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { load(o); S.last = Date.now(); applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); resize(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
     } catch (err) { toast("That code doesn't look like a Bubble lagoon save"); }
   } else if (b.id === 'bReset') {
-    ask('Start over?', 'This empties the tank and removes your pearls too. It cannot be undone.', 'Start over', () => { const set = S.set; S = fresh(); S.set = Object.assign(set, {ground:'plain', ball:'rainbow'}); sprites = []; buildScene(); syncSprites(); render(); save(); });
+const own = bookCount();
+    ask('Destroy this tank?', `You lose everything: all your fish, decorations, dyes, ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}${own ? ` and ${own} species you made yourself. Every fish gets its original colour back` : ''}. Your settings stay.`, 'Destroy it', () => {
+      const set = S.set, code = saveCode(), o = S.past, past = {tanks:o.tanks + 1, rel:o.rel + S.rel, made:o.made + own, all:o.all + S.all, played:o.played + S.played}; S = fresh(); S.past = past; bookF = FISH[0].id; S.set = Object.assign(set, {ground:'plain', ball:'rainbow', back:'none'}); sprites = []; makeIcons(); buildScene(); syncSprites(); render(); save();
+      $('saveTxt').value = code; toast('A new start! Changed your mind? Your old tank is on the Save page: press Load pasted.', 1);
+    });
   }
 });
 L.addEventListener('input', e => {
   const id = e.target.id, v = +e.target.value;
+  if (id === 'vAll') { S.set.vol = v; if (S.set.mute) { S.set.mute = false; soundIcon(); } } // whoever moves this wants to hear it
   if (id === 'vMusic') S.set.music = v; if (id === 'vAmb') S.set.amb = v; if (id === 'vSfx') S.set.sfx = v; if (id === 'vDec') S.set.dec = v;
   if (id === 'sleepT') S.set.sleep = v;
   applyVol(); save();
@@ -2935,6 +3131,7 @@ L.addEventListener('change', e => {
   if (e.target.id === 'styleT') { S.set.style = e.target.value; S.set.styleChosen = true; applyStyle(); sClick(); save(); }
 });
 SUB.addEventListener('click', e => {
+  const pg = e.target.closest('[data-pg]')?.dataset.pg; if (pg) { audioInit(); page = pg; sClick(); render(); L.scrollTop = 0; return; }
   const m = e.target.closest('[data-e]')?.dataset.e;
   if (m === 'move') { if (mini) { toast('Bring the tank back first'); return; } editing = !editing; drag = null; sClick(); if (editing) toast('Drag things left or right. Tap one to change its size or layer.'); save(); renderSub(); return; }
   if (m === 'shuffle') { shuffleTank(); if (A.ctx) sBuy(); save(); return; }
@@ -3042,33 +3239,24 @@ $('miniBack').onclick = () => mini && mini.close();
 
 /* ---------- fish cards ---------- */
 let petNow = null;
-const closePet = () => { $('petM').classList.remove('on'); petNow = null; };
+const closePet = () => { const k = petNow?.kin; $('petM').classList.remove('on'); petNow = null; if (k) render(); }; // a species may have a new name now
 const petImg = f => `<img src="${ICONS[f.id]}" alt="">`;
-function petPicture(f, p) { // its picture in the card, in its own colour
-  const q = paintOf(p); if (!q) return;
-  const im = pic(f.id), c = canvasOf(300, 200), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-  if (im) { const k = Math.min(300 / im.width, 200 / im.height), t = paintPic(im, q); g.drawImage(t, 150 - im.width * k / 2, 100 - im.height * k / 2, im.width * k, im.height * k); }
-  else {
-    const a = canvasOf(300, 200), ic = $('petB').querySelector('.petPic img'), go = () => { a.getContext('2d').drawImage(ic, 0, 0, 300, 200); paintMix(g, a, q, 300, 200, [.06, .94, .2, .8]); };
-    ic.decode().then(go, () => {});
-  }
-  $('petB').querySelector('.petPic').append(c); $('petB').querySelector('.petPic img').style.display = 'none';
-}
 // A row of round buttons for the favourite. key = the field in the pet entry: c = colour, g = light
-function swatches(key, table, now, none, face) {
-  return `<div class="paints" role="group" aria-label="${key === 'c' ? 'Colour' : 'Light'}">${['', ...Object.keys(table)].map(c => {
+function swatches(key, table, now, none, face, own) { // own = picture for the button that brings back the very first colour
+  return `<div class="paints" role="group" aria-label="${key === 'c' ? 'Colour' : 'Light'}">${['', ...(own ? ['own'] : []), ...Object.keys(table)].map(c => {
+    if (c === 'own') return `<button data-c="own" class="${now === c ? 'on' : ''}" aria-pressed="${now === c}" aria-label="Original colour" title="Original colour"><img src="${own}" alt=""></button>`;
     const on = now === c, open = on || !c || hasU(dyeFor(c).id), n = c ? table[c].name + (open ? '' : ' (locked)') : none;
     return `<button data-${key}="${c}" class="${on ? 'on' : ''}${open ? '' : ' lock'}${key === 'g' && c ? ' lit' : ''}" aria-pressed="${on}" aria-label="${n}" title="${n}" ${c ? `style="--c:${table[c].css}"` : ''}>${c ? '' : face}</button>`;
   }).join('')}</div>`;
 }
 function openPet(f, p) {
   if (!p) return;
-  petNow = {f, p}; const fav = S.fav === p.k;
-  $('petB').innerHTML = `<div class="petPic">${petImg(f)}</div><input id="petN" maxlength="16" aria-label="Name of this fish"><p>${f.name} · ${age(p.b)}<br>♥ ${p.l || 0} ${p.l === 1 ? 'pet' : 'pets'} from you</p>
-    ${fav ? swatches('c', PAINT, paintOf(p) ? p.c : '', 'Natural colour', petImg(f)) + swatches('g', GLOWS, glowOf(p) ? p.g : '', 'No light', '✕') + `<p class="small" id="dyeT" role="status">${[...Object.keys(PAINT), ...Object.keys(GLOWS)].every(c => hasU(dyeFor(c).id)) ? '' : 'Dyes and lights are in the Upgrades tab. They stay yours forever.'}</p>` : ''}
+  petNow = {f, p}; const fav = S.fav === p.k, k = kinOf(f), now = k && p.c === 'own' || Object.hasOwn(PAINT, p.c || '') ? p.c : '';
+  $('petB').innerHTML = `<div class="petPic"><img src="${iconOf(f, paintOf(f, p))}" alt=""></div><input id="petN" maxlength="16" aria-label="Name of this fish"><p>${k ? esc(k.n) : f.name} · ${age(p.b)}<br>♥ ${p.l || 0} ${p.l === 1 ? 'pet' : 'pets'} from you</p>
+    ${fav ? swatches('c', PAINT, now, k ? 'Colour of its species' : 'Natural colour', petImg(f), k && iconOf(f)) + swatches('g', GLOWS, glowOf(p) ? p.g : '', 'No light', '✕') + `<p class="small" id="dyeT" role="status">${[...Object.keys(PAINT), ...Object.keys(GLOWS)].every(c => hasU(dyeFor(c).id)) ? '' : 'Dyes and lights are in the Upgrades tab. They stay yours forever.'}</p>` : ''}
     <div class="btns"><button class="btn ${fav ? 'orange' : 'aqua'}" data-a="fav">${fav ? '♥ Your favourite' : 'Make favourite'}</button><button class="btn aqua" data-a="close">Done</button></div>
-    <p class="small">${fav ? ((p.l || 0) < FAV_PETS ? `It grows a little every time you pet it: ${p.l || 0} of ${FAV_PETS}.` : 'Fully grown, thanks to all your love!') : 'Your favourite gets a colour and a light you choose, is bigger than the others and grows when you pet it.'} It always wears its name, the eel leaves it alone, and it comes back to you after a release to the sea.</p>`;
-  $('petN').value = p.n; petPicture(f, p); $('petM').classList.add('on');
+    <p class="small">${fav ? ((p.l || 0) < FAV_PETS ? `It grows a little every time you pet it: ${p.l || 0} of ${FAV_PETS}.` : 'Fully grown, thanks to all your love!') : 'Your favourite gets a colour and a light you choose, is bigger than the others and grows when you pet it.'} It always wears its name, the eel leaves it alone, and it comes back to you after a release to the sea.${fav ? ` Its colour then becomes the colour of all ${f.pl.toLowerCase()}.` : ''}</p>`;
+  $('petN').value = p.n; $('petM').classList.add('on');
 }
 function openSpecies(f) {
   const list = S.pets[f.id] || [], n = S.fish[f.id] || 0;
@@ -3088,6 +3276,8 @@ $('petM').addEventListener('click', e => {
   }
   const a = e.target === $('petM') ? 'close' : e.target.closest('[data-a]')?.dataset.a; if (!a) return;
   sClick();
+  if (a === 'wear') { const {f, c} = petNow; if (c) S.kin[f.id] = S.book[f.id][c]; else delete S.kin[f.id]; makeIcons(); sChime(); closePet(); toast(`All ${f.pl.toLowerCase()} changed their colour`); save(); return; }
+  if (a === 'sea') { toSea($('seaK')?.checked); return; }
   if (a === 'fav' && petNow) {
     const {f, p} = petNow; S.fav = S.fav === p.k ? null : p.k; S.favBack = null;
     syncSprites(); const s = sprites.find(s => s.pet === p); if (s && S.fav) hearts(s, 6);
@@ -3095,8 +3285,56 @@ $('petM').addEventListener('click', e => {
   } else closePet();
   save();
 });
-$('petM').addEventListener('input', e => { if (e.target.id === 'petN' && petNow) petNow.p.n = e.target.value.trim().slice(0, 16) || 'Fish'; });
-$('petM').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { closePet(); save(); } });
+$('petM').addEventListener('input', e => { if (e.target.id === 'petN' && petNow) petNow.p.n = e.target.value.trim().slice(0, e.target.maxLength) || (petNow.kin ? petNow.f.name : 'Fish'); });
+$('petM').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter' && e.target.id === 'petN') { closePet(); save(); } });
+
+/* ---------- release to the sea and the species you make ---------- */
+const turnPic = (a, b) => `<div class="turn"><img src="${a}" alt="Before"><i aria-hidden="true">➜</i><img src="${b}" alt="After"></div>`;
+function openSea() {
+  const p = pendingPearls(), fp = S.fav && findPet(S.fav), k = fp && kinAfter(fp.f, fp.p), all = fp && fp.f.pl.toLowerCase(); if (!p) return;
+  const news = k ? turnPic(ICONS[k.f.id], iconOf(k.f, k.own ? null : PAINT[k.c])) + `<p>${k.own ? `${esc(fp.p.n)} wears the original colour, so all ${all} get it back.` : `${esc(fp.p.n)} will have babies out there. From now on all ${all} are born in its colour.`}</p>
+    <label class="seaK"><input type="checkbox" id="seaK" checked> ${k.own ? 'Bring the original colour back' : k.known ? 'Use this colour (already in your book)' : 'Make this new species'}</label>`
+    : `<p class="small">${fp && kinOf(fp.f) ? `Your ${all} keep the colour you gave them.` : 'Tip: give your favourite fish a colour first. When it goes to the sea, all fish of its kind will be born in that colour.'}</p>`;
+  petNow = null;
+  $('petB').innerHTML = `<h4>Release to the sea?</h4><p>Your fish, upgrades and decorations swim off to the open sea, and you get ${fmt(p)} new pearls: everything earns ${multT(pearlMult(S.pearls + p))} as much, now it is ${multT(pearlMult())}.${fp ? ` ${esc(fp.p.n)} comes back with the first fish of its kind.` : ''} Fish dyes and lights stay yours.</p>${news}
+    <div class="btns"><button class="btn aqua" data-a="close">Not now</button><button class="btn orange" data-a="sea">Release</button></div>`;
+  $('petM').classList.add('on');
+}
+function toSea(change) {
+  const p = pendingPearls(), fp = S.fav && findPet(S.fav), k = change && fp && kinAfter(fp.f, fp.p); closePet(); if (!p) return;
+  if (k) { if (k.own) { delete S.kin[k.f.id]; delete fp.p.c; } else { const mine = S.book[k.f.id] = S.book[k.f.id] || {}; S.kin[k.f.id] = mine[k.c] = mine[k.c] || {c:k.c, n:`${PAINT[k.c].name} ${k.f.name.toLowerCase()}`.slice(0, KIN_LEN), b:Date.now()}; } }
+  const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, rel:S.rel + 1, born:S.born, past:S.past, kin:S.kin, book:S.book, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
+  S = Object.assign(fresh(), keep); sprites = []; makeIcons(); buildScene(); syncSprites(); sGold(); render(); save();
+  toast(`You now have ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}`, 1);
+  if (k && !k.own) { bookF = k.f.id; if (!k.known) openKin(k.f, k.c, true); }
+}
+function openKin(f, c, born) { // the card of one page in the book: a species you made with its name, or the original (c = '')
+  const k = c ? S.book[f.id]?.[c] : null, on = (kinOf(f)?.c || '') === c; if (c && !k) return;
+  petNow = {f, p:k || {}, c, kin:true};
+  $('petB').innerHTML = `<h4>${born ? 'A new species is born!' : k ? 'Your own species' : f.name}</h4>${k ? turnPic(iconOf(f), iconOf(f, PAINT[c])) + `<input id="petN" maxlength="${KIN_LEN}" aria-label="Name of this species">` : `<div class="petPic"><img src="${iconOf(f)}" alt=""></div>`}
+    <p>${born ? `Give it a name. All ${f.pl.toLowerCase()} look like this from now on.` : k ? `${PAINT[c].name} · born ${new Date(k.b).toLocaleDateString()}` : 'The colour it had at the very start'}</p>
+    <div class="btns">${on ? '' : `<button class="btn orange" data-a="wear">Wear this colour</button>`}<button class="btn aqua" data-a="close">Done</button></div>
+    <p class="small">${born ? 'It is in your species book now. There you can change its name, or bring back a colour you found before.' : on ? `All ${f.pl.toLowerCase()} wear this now.` : `All ${f.pl.toLowerCase()} in your tank will look like this.`}</p>`;
+  if (k) $('petN').value = k.n; $('petM').classList.add('on');
+}
+// The species book: every kind of fish in every colour. What you have not made yet is a dark shape
+const BOOK_ALL = FISH.length * Object.keys(PAINT).length, bookOf = f => Object.keys(S.book[f.id] || {}).length, bookCount = () => FISH.reduce((n, f) => n + bookOf(f), 0);
+let bookF = FISH[0].id;
+function bookPage() {
+  const met = f => S.fish[f.id] > 0 || bookOf(f) || f === FISH[0] || S.all >= f.base * .6, f = FISH.find(f => f.id === bookF), now = kinOf(f)?.c || '', n = bookCount(), each = Object.keys(PAINT).length;
+  const strip = FISH.map(f => met(f) ? `<button data-bs="${f.id}" class="${f.id === bookF ? 'on' : ''} ${bookOf(f) === each ? 'full' : ''}" aria-pressed="${f.id === bookF}" aria-label="${f.name}, ${bookOf(f)} of ${each}" title="${f.name}"><img src="${ICONS[f.id]}" alt=""><span>${bookOf(f)}/${each}</span></button>` : '<div class="un" title="Not met yet"><i>?</i></div>').join('');
+  const tile = c => {
+    const k = c ? S.book[f.id]?.[c] : {n:'Original'}, name = c && PAINT[c].name;
+    return `<button data-bc="${c}" class="${now === c ? 'on' : ''} ${k ? '' : 'no'}" aria-label="${k ? esc(k.n) : name + ', not found yet'}"><img src="${k ? iconOf(f, c ? PAINT[c] : null) : iconOf(f)}" alt="">${c ? `<i style="background:${PAINT[c].css}"></i>` : ''}<b>${k ? esc(k.n) : name}</b></button>`;
+  };
+  return `<div class="card"><h3>Species book: ${n} of ${BOOK_ALL} found</h3><div class="pbar" style="margin:8px 0"><i style="width:${n / BOOK_ALL * 100}%"></i></div><p>Colour your favourite and release it to the sea to find a new one.</p><div class="strip">${strip}</div></div>
+    <div class="card"><h3>${f.name}</h3><div class="book">${['', ...Object.keys(PAINT)].map(tile).join('')}</div></div>`;
+}
+function tapBook(f, c) {
+  if (!c || S.book[f.id]?.[c]) { openKin(f, c); return; }
+  const u = dyeFor(c), q = PAINT[c].name; // not found yet: say how
+  toast(hasU(u.id) ? `${q}: give your favourite ${f.name.toLowerCase()} this colour, then release to the sea` : `${q} comes with "${u.name}" in the Upgrades tab`);
+}
 
 /* ---------- HUD + slow loop ---------- */
 let phaseNow = '';
