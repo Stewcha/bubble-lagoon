@@ -263,7 +263,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 41; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 42; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -738,16 +738,22 @@ function makeGL() {
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision highp float;
-    varying vec2 v; uniform sampler2D t; uniform vec2 size; uniform float sharp, levels, scan;
+    varying vec2 v; uniform sampler2D t, water; uniform vec2 size, wsize; uniform float wamp; uniform float sharp, levels, scan;
     float bayer(vec2 p) { // 4x4 ordered dither, the pattern old 256-colour games used
       vec2 a = mod(p, 2.), b = mod(floor(p / 2.), 2.);
       float lo = a.x * 2. + a.y * 3. - 4. * a.x * a.y, hi = b.x * 2. + b.y * 3. - 4. * b.x * b.y;
       return (lo * 4. + hi + .5) / 16. - .5;
     }
     void main() {
-      vec2 dot_ = floor(v * size), c = (dot_ + .5) / size, px = 1. / size;
+      vec2 dot_ = floor(v * size), px = 1. / size, slope = vec2(0.);
+      if (wamp > 0.) { // moving water bends the light: look a little to the side, depending on how steep the wave is here
+        vec2 q = 1. / wsize;
+        slope = vec2(texture2D(water, v - vec2(q.x, 0.)).r - texture2D(water, v + vec2(q.x, 0.)).r, texture2D(water, v - vec2(0., q.y)).r - texture2D(water, v + vec2(0., q.y)).r);
+      }
+      vec2 c = (floor(dot_ + .5 + slope * wamp) + .5) / size;
       vec3 m = texture2D(t, c).rgb, n = texture2D(t, c + vec2(0., px.y)).rgb, s = texture2D(t, c - vec2(0., px.y)).rgb, e = texture2D(t, c + vec2(px.x, 0.)).rgb, w = texture2D(t, c - vec2(px.x, 0.)).rgb;
       vec3 o = clamp(m + (m * 4. - n - s - e - w) * sharp, 0., 1.);
+      float shine = dot(slope, vec2(-.5, -.85)); o = clamp(o + vec3(.55, .8, .95) * (shine > 0. ? shine * 1.25 : shine * .45), 0., 1.); // light from above on the waves
       if (levels > 0.) o = floor(clamp(o + bayer(dot_) / levels, 0., 1.) * levels + .5) / levels;
       if (scan > 0.) {
         float row = fract(v.y * size.y); vec2 q = v - .5;
@@ -760,7 +766,10 @@ function makeGL() {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   for (const [k, x] of [['MIN_FILTER', 'NEAREST'], ['MAG_FILTER', 'NEAREST'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[x]);
-  const G = {c, gl, u:Object.fromEntries(['size', 'sharp', 'levels', 'scan'].map(n => [n, gl.getUniformLocation(p, n)]))};
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); // unit 1 = the height of the water
+  for (const [k, x] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[x]);
+  gl.uniform1i(gl.getUniformLocation(p, 'water'), 1); gl.activeTexture(gl.TEXTURE0);
+  const G = {c, gl, u:Object.fromEntries(['size', 'sharp', 'levels', 'scan', 'wsize', 'wamp'].map(n => [n, gl.getUniformLocation(p, n)]))};
   c.addEventListener('webglcontextlost', () => { GLF = null; }); // made again on the next frame
   return G;
 }
@@ -774,6 +783,11 @@ function endFilter() {
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, sceneC);
     gl.uniform2f(u.size, sceneC.width, sceneC.height); gl.uniform1f(u.sharp, f.sharp); gl.uniform1f(u.levels, f.levels); gl.uniform1f(u.scan, f.scan);
+    gl.uniform1f(u.wamp, waves.on ? unit * 1.3 * DPR * motion : 0); // how far it bends, in dots
+    if (waves.on) {
+      gl.uniform2f(u.wsize, waves.w, waves.h);
+      gl.activeTexture(gl.TEXTURE1); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, waves.w, waves.h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, waves.pic); gl.activeTexture(gl.TEXTURE0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3); out = c;
   }
   ctx.imageSmoothingEnabled = false; ctx.drawImage(out, 0, 0, sceneC.width * dotN / mainDPR, sceneC.height * dotN / mainDPR); ctx.imageSmoothingEnabled = true;
@@ -1385,7 +1399,7 @@ cv.addEventListener('pointerdown', e => {
   sTap();
   rings.push({x, y, r:6, life:1});
   for (let i = 0; i < 4; i++) bubbles.push({x:x + R(-8, 8), y:y + R(-4, 4), r:R(2, 5), vy:R(40, 80), ph:R(0, 6), tiny:1});
-  if (foods.length < 14) foods.push({x, y:Math.min(y, floorY - 6), vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'});
+  if (foods.length < 14) { const f = {x, y:Math.min(y, floorY - 6), vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'}; foods.push(f); wake.food = {f, x0:x, y0:y}; }
   for (const s of sprites) { const d = Math.hypot(s.x - x, s.y - y); if (d < 70 && !foods.length) { s.vx += (s.x - x) / d * 120; s.vy += (s.y - y) / d * 80; } }
 });
 
@@ -1417,23 +1431,55 @@ let mouse = null, curNow = '';
 cv.addEventListener('pointermove', e => { mouse = e.pointerType === 'mouse' ? {x:e.clientX, y:e.clientY} : null; });
 cv.addEventListener('pointerleave', () => mouse = null);
 
-/* ---------- the wake: a fast mouse or finger leaves a trail in the water, with a soft low whoosh ---------- */
+/* ---------- the wake: a fast mouse or finger pushes the water, with a soft low whoosh ---------- */
+// A small water simulation: a grid of heights, where every cell follows its neighbours. The filter's shader bends the picture with it.
+const CELL = 8, waves = {on:false, w:0, h:0, a:null, b:null, pic:null, acc:0};
+const wavesOK = () => !!filterNow() && !GLF?.bad; // without the filter there are simple lines instead (drawWake)
+function pushWater(x0, y0, x1, y1, k) {
+  const w = Math.ceil(W / CELL), h = Math.ceil(H / CELL);
+  if (w !== waves.w || h !== waves.h) Object.assign(waves, {w, h, a:new Float32Array(w * h), b:new Float32Array(w * h), pic:new Uint8Array(w * h)});
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (CELL * 2)));
+  for (let i = 1; i <= n; i++) {
+    const cx = (x0 + (x1 - x0) * i / n) / CELL, cy = (y0 + (y1 - y0) * i / n) / CELL;
+    for (let y = Math.max(1, Math.floor(cy - 3)); y <= Math.min(h - 2, cy + 3); y++) for (let x = Math.max(1, Math.floor(cx - 3)); x <= Math.min(w - 2, cx + 3); x++) waves.a[y * w + x] -= k * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 2.6);
+  }
+  waves.on = true;
+}
+function updateWaves(dt) {
+  if (!waves.on) return;
+  waves.acc = Math.min(.05, waves.acc + dt);
+  const {w, h} = waves; let top = 1;
+  while (waves.acc >= 1 / 60) {
+    waves.acc -= 1 / 60; const a = waves.a, b = waves.b; top = 0;
+    for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) { const v = ((a[i - 1] + a[i + 1] + a[i - w] + a[i + w]) * .5 - b[i]) * .955; b[i] = v; if (v > top) top = v; else if (-v > top) top = -v; }
+    waves.a = b; waves.b = a;
+  }
+  if (top < .012) { waves.on = false; waves.a.fill(0); waves.b.fill(0); return; }
+  const a = waves.a, p = waves.pic; for (let i = 0; i < p.length; i++) { const v = 128 + a[i] * 90; p[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
+}
+
 const WAKE_MIN = 750, WAKE_LIFE = .9; // slower than this (pixels per second) leaves the water calm
-const wake = {pts:[], x:0, y:0, t:0, v:0, blip:0};
+const wake = {pts:[], x:0, y:0, t:0, v:0, blip:0, food:null};
 cv.addEventListener('pointermove', e => {
   const x = e.clientX, y = e.clientY, now = performance.now(), dt = (now - wake.t) / 1000, dx = x - wake.x, dy = y - wake.y, d = Math.hypot(dx, dy);
-  const busy = S.set.wake === 'off' || editing || drag || ball.held || crab.held || x > tankW || y > floorY + 30;
+  // while food is sinking the fish are the show, so the water stays calm. A finger always drops food when it touches the water:
+  // if it turns out to be a swipe, that bit of food is taken away again
+  const swipe = e.pointerType === 'touch' && wake.food && Math.hypot(x - wake.food.x0, y - wake.food.y0) > 60;
+  if (swipe) { const i = foods.indexOf(wake.food.f); if (i >= 0) foods.splice(i, 1); }
+  const busy = S.set.wake === 'off' || foods.length > 0 || (!swipe && now - lastTap < 700) || editing || drag || ball.held || crab.held || x > tankW || y > floorY + 30;
   if (!busy && dt < .004) return; // several events at once: wait for the next one
   const fresh = dt > .12; wake.x = x; wake.y = y; wake.t = now;
   if (busy || fresh) { wake.v = busy ? 0 : wake.v; wake.cut = 1; return; }
   wake.v += (d / dt - wake.v) * Math.min(1, dt * 14);
   if (wake.v < WAKE_MIN || d < 3) { wake.cut = 1; return; }
   const k = Math.min(1, (wake.v - WAKE_MIN) / 2600);
+  if (wavesOK() && !wake.cut) pushWater(x - dx, y - dy, x, y, .22 + k * .34);
   wake.pts.push({x, y, nx:-dy / d, ny:dx / d, k, life:1, cut:wake.cut}); wake.cut = 0; if (wake.pts.length > 90) wake.pts.shift();
-  if (Math.random() < .25 + k * .5 && bubbles.length < 200) bubbles.push({x:x + R(-8, 8), y:y + R(-8, 8), r:R(1.5, 3 + k * 3), vy:R(25, 60), ph:R(0, 6), tiny:1});
+  if (Math.random() < .08 + k * .2 && bubbles.length < 200) bubbles.push({x:x + R(-8, 8), y:y + R(-8, 8), r:R(1.5, 3 + k * 3), vy:R(25, 60), ph:R(0, 6), tiny:1});
   for (const s of sprites) if (Math.hypot(s.x - x, s.y - y) < unit * 2.2) { s.vx += dx / d * 26 * k; s.vy += dy / d * 16 * k; } // the water takes small fish along a little
 });
 function updateWake(dt) {
+  updateWaves(dt);
   for (const p of wake.pts) p.life -= dt / WAKE_LIFE;
   while (wake.pts.length && wake.pts[0].life <= 0) wake.pts.shift();
   if (performance.now() - wake.t > 60) wake.v *= Math.exp(-dt * 9);
@@ -1441,7 +1487,7 @@ function updateWake(dt) {
   if (A.ctx) wakeSound(S.set.wake === 'on' ? k : 0, dt);
 }
 function drawWake() { // two soft wavy lines that drift apart behind the pointer, like behind a little boat, with lighter water between them
-  const P = wake.pts; if (P.length < 3) return;
+  const P = wake.pts; if (P.length < 3 || wavesOK()) return;
   const t = tNow * 5, side = (p, i, sd) => { const o = ((3 + (1 - p.life) * unit * 1.2) * (.5 + p.k * .8) + Math.sin(i * .8 + t) * (1 - p.life) * 5) * sd; return [p.x + p.nx * o, p.y + p.ny * o]; };
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'butt';
@@ -2738,7 +2784,7 @@ document.addEventListener('keydown', e => {
 function moveTank(win) { // win = the mini window, or null to come back to the page
   const ow = tankW, oh = floorY; mini = win;
   if (win) win.document.body.append(cv); else document.body.insertBefore(cv, $('sheen'));
-  document.body.classList.toggle('mini', !!win); drag = null; wake.pts = []; ball.held = null; crab.held = null; crab.h = 0; editing = false;
+  document.body.classList.toggle('mini', !!win); drag = null; wake.pts = []; waves.on = false; waves.w = 0; ball.held = null; crab.held = null; crab.h = 0; editing = false;
   resize(); floorY = floorT;
   const kx = tankW / ow, ky = floorY / oh;
   for (const list of [sprites, bubbles, foods, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= kx; o.y *= ky; }
