@@ -254,7 +254,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 34; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 35; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1255,8 +1255,10 @@ function updateSprites(dt) {
     let food = null, best = 320 * 320;
     if (s.f.kind !== 'jelly' && s.f.kind !== 'whale') for (const fd of foods) { const d = (fd.x - s.x) ** 2 + (fd.y - s.y) ** 2; if (d < best) { best = d; food = fd; } }
     let tx = s.tx, ty = s.ty, sp = s.f.speed * (unit / 34);
-    if (food) { tx = food.x; ty = food.y; sp *= 2; }
-    else if (players.has(s)) { tx = ball.x; ty = ball.y; sp *= 2.1; }
+    // a fish can't go lower than its belly or out of the glass, so it aims for the closest place it can really reach
+    const hw = half(s)[0], low = b.y1 + 10, reachX = x => Math.max(hw * .5, Math.min(tankW - hw * .5, x)), reachY = y => Math.max(b.y0 - 20, Math.min(low, y));
+    if (food) { tx = reachX(food.x); ty = reachY(food.y); sp *= 2; }
+    else if (players.has(s)) { tx = reachX(ball.x); ty = reachY(ball.y); sp *= 2.1; }
     else { s.tt -= dt; if (s.tt < 0 || Math.hypot(tx - s.x, ty - s.y) < 12) newTarget(s); }
     if (s.f.kind === 'jelly') { // jellies drift and pulse upward, then sink
       s.vy += (Math.sin(s.p * .5) < 0 ? -20 : 8) * dt; s.vy *= .97; s.vx += ((tx - s.x) * .02 - s.vx) * dt;
@@ -1269,12 +1271,13 @@ function updateSprites(dt) {
     if (kinds[s.f.id].length > 1) keepApart(s, kinds[s.f.id], sp * (s.f.school ? 1 : s.f.kind === 'jelly' ? .9 : .5), dt);
     s.x += s.vx * dt; s.y += s.vy * dt;
     s.y = Math.max(b.y0 - 20, Math.min(b.y1 + 10, s.y));
-    if (s.f.kind !== 'jelly') { if (s.vx > 4) s.fs = 1; else if (s.vx < -4) s.fs = -1; }
+    if (food && Math.abs(food.x - s.x) > hw * .2) s.fs = Math.sign(food.x - s.x); // mouth towards the food
+    else if (s.f.kind !== 'jelly') { if (s.vx > 4) s.fs = 1; else if (s.vx < -4) s.fs = -1; }
     s.face += (s.fs - s.face) * Math.min(1, dt * 5);
     s.p += dt * (s.f.kind === 'jelly' ? 2 : 4 + Math.hypot(s.vx, s.vy) / sp * 6) * motion;
     if (s.rest > 0) s.rest -= dt;
-    if (players.has(s) && Math.hypot(ball.x - s.x, ball.y - s.y) < half(s)[0] * .6 + ballR()) bumpBall(s);
-    if (food && Math.hypot(food.x - s.x - s.face * half(s)[0] * .5, food.y - s.y) < half(s)[0] * .65 + 6) {
+    if (players.has(s) && Math.hypot(ball.x - s.x, reachY(ball.y) - s.y) < hw * .6 + ballR()) bumpBall(s);
+    if (food && Math.hypot(food.x - s.x - s.face * hw * .5, reachY(food.y) - s.y) < hw * .65 + 6) {
       foods.splice(foods.indexOf(food), 1);
       const v = foodVal(); earn(v, s.x, s.y - s.s * .4); S.fed++; sGulp();
     }
@@ -1340,7 +1343,7 @@ cv.addEventListener('pointerdown', e => {
   sTap();
   rings.push({x, y, r:6, life:1});
   for (let i = 0; i < 4; i++) bubbles.push({x:x + R(-8, 8), y:y + R(-4, 4), r:R(2, 5), vy:R(40, 80), ph:R(0, 6), tiny:1});
-  if (foods.length < 14) foods.push({x, y, vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'});
+  if (foods.length < 14) foods.push({x, y:Math.min(y, floorY - 6), vy:R(26, 36), ph:R(0, 6), life:8, c:Math.random() < .5 ? '#ff9a3c' : '#c9e86a'});
   for (const s of sprites) { const d = Math.hypot(s.x - x, s.y - y); if (d < 70 && !foods.length) { s.vx += (s.x - x) / d * 120; s.vy += (s.y - y) / d * 80; } }
 });
 
