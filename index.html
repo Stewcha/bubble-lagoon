@@ -274,7 +274,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 48; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 49; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -529,6 +529,8 @@ function load(d) {
 
 /* ===================== AUDIO (all synthesized) ===================== */
 const A = {ctx:null};
+// Phone speakers are tiny: deep tones make them hum and rattle, and a very short sound buffer makes weak phones crackle. So phones get a lighter mix.
+const PHONE = matchMedia('(pointer: coarse) and (hover: none)').matches;
 function impulse(c, sec, decay) {
   const len = c.sampleRate * sec, b = c.createBuffer(2, len, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** decay; }
@@ -538,9 +540,11 @@ function audioInit() {
   if (A.ctx) { A.ctx.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
-  const c = A.ctx = new C();
-  A.master = c.createGain(); A.master.connect(c.destination);
-  A.rev = c.createConvolver(); A.rev.buffer = impulse(c, 3.5, 2.6);
+  const c = A.ctx = PHONE ? new C({latencyHint:'balanced'}) : new C();
+  A.master = c.createGain(); A.end = A.master;
+  if (PHONE) for (const q of [.54, 1.31]) { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 170; hp.Q.value = 20 * Math.log10(q); A.end.connect(hp); A.end = hp; } // takes away what the speaker cannot play
+  A.end.connect(c.destination);
+  A.rev = c.createConvolver(); A.rev.buffer = impulse(c, PHONE ? 1.8 : 3.5, 2.6);
   const rg = c.createGain(); rg.gain.value = .4; A.rev.connect(rg).connect(A.master);
   for (const k of ['sfx', 'music', 'amb', 'dec']) { A[k] = c.createGain(); A[k].connect(A.master); }
   A.sfx.connect(A.rev); A.music.connect(A.rev); A.dec.connect(A.rev);
@@ -608,13 +612,14 @@ function startAmbience() {
   const c = A.ctx, len = c.sampleRate * 4, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
   let last = 0;
   for (let i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; } // brown noise = deep water
-  const src = c.createBufferSource(); src.buffer = b; src.loop = true;
+  const fade = Math.floor(c.sampleRate / 4); for (let i = 0; i < fade; i++) { const k = i / fade; d[i] = d[i] * Math.sqrt(k) + d[len - fade + i] * Math.sqrt(1 - k); } // the end flows into the start, without a tick
+  const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopEnd = (len - fade) / c.sampleRate; A.water = src;
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
   const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .06; lg.gain.value = 160; lfo.connect(lg).connect(lp.frequency); lfo.start();
   const g = c.createGain(); g.gain.value = .5;
   src.connect(lp).connect(g).connect(A.amb); src.start();
   // the filter's soft hum
-  const hum = c.createOscillator(), hg = c.createGain(); hum.frequency.value = 58; hg.gain.value = .012; hum.connect(hg).connect(A.amb); hum.start();
+  if (!PHONE) { const hum = c.createOscillator(), hg = c.createGain(); hum.frequency.value = 58; hg.gain.value = .012; hum.connect(hg).connect(A.amb); hum.start(); }
   // bubbler gurgle: bursts of tiny pops, quieter than the ones you make
   const gurgle = () => {
     const t = c.currentTime, n = 2 + Math.floor(Math.random() * 4);
@@ -1787,7 +1792,7 @@ function whaleCall(c, out, t, notes, len, vol) {
 // Everything from far away goes through one huge echo, like a cave under water: 5 seconds long, and dull, because water swallows the high part
 function farBus() {
   if (A.far) return A.far;
-  const c = A.ctx, sr = c.sampleRate, len = Math.floor(sr * 5), ir = c.createBuffer(2, len, sr);
+  const c = A.ctx, sr = c.sampleRate, len = Math.floor(sr * (PHONE ? 2.6 : 5)), ir = c.createBuffer(2, len, sr);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let low = 0; for (let i = 0; i < len; i++) { const k = i / len; low += (Math.random() * 2 - 1 - low) * (.5 - .42 * k); d[i] = low * (1 - k) ** 2.6 * Math.min(1, i / (sr * .04)); } }
   const cv = c.createConvolver(), wet = c.createGain(); cv.buffer = ir; wet.gain.value = .8;
   A.far = c.createGain(); A.far.connect(A.dec); A.far.connect(cv).connect(wet).connect(A.dec);
