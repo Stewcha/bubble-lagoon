@@ -291,7 +291,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.52'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.53'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -306,6 +306,7 @@ const FISH = [
   {id:'jelly', name:'Moon jelly', pl:'Moon jellies', base:2e6, rate:1600, cap:4, size:1.1, speed:14, kind:'jelly'},
   {id:'angler', name:'Rainbow angler', pl:'Rainbow anglers', base:7e6, rate:3900, cap:3, size:1.35, speed:26, kind:'angler'},
   {id:'turtle', name:'Sea turtle', pl:'Sea turtles', base:2.6e7, rate:9000, cap:2, size:1.9, speed:30, kind:'turtle'},
+  {id:'horse', name:'Seahorse', pl:'Seahorses', base:1e8, rate:22000, cap:3, size:1.15, speed:20, kind:'horse'},
   {id:'manta', name:'Manta ray', pl:'Manta rays', base:3.6e8, rate:52000, cap:2, size:2.3, speed:34, kind:'manta'},
   {id:'whale', name:'Glass whale', pl:'Glass whales', base:5.5e9, rate:310000, cap:1, size:3.6, speed:22, kind:'whale'},
   {id:'salsa', name:'Salsafish', pl:'Salsafish', base:8.5e10, rate:1.9e6, cap:3, size:2.1, speed:26, kind:'salsa', hint:'Something furry is swimming nearby', hello:'Meow? A Salsafish swims into your tank!'}, // the easter egg at the end
@@ -321,6 +322,7 @@ const PAINT = {
   parrot:{name:'Parrotfish', how:'down', two:[{h:172}, {h:322, up:.2}], css:'linear-gradient(#22d3c5 35%,#ff5fb4 70%)'},
   sunrise:{name:'Sunrise', how:'along', two:[{h:318}, {h:46}], css:'linear-gradient(90deg,#ff3fa8 20%,#ffcf2e 80%)'},
   royal:{name:'Royal tang', how:'tail', two:[{h:50}, {h:226}], css:'linear-gradient(90deg,#ffd426 34%,#2a50ff 42%)'},
+  galaxy:{name:'Galaxy', how:'down', two:[{h:228, dim:.66}, {h:296, dim:.9}], stars:true, css:'radial-gradient(circle at 30% 34%,#fff 0 5%,transparent 8%),radial-gradient(circle at 70% 46%,#fff 0 4%,transparent 7%),radial-gradient(circle at 44% 74%,#fff 0 5%,transparent 8%),linear-gradient(#232a8c,#b045cf)'},
   glass:{name:'Aero glass', h:196, glass:true, css:'linear-gradient(rgba(255,255,255,.95),rgba(190,235,255,.55) 48%,rgba(40,160,235,.45) 50%,rgba(150,240,255,.9))'}, // see-through, bright edges, glossy top half
 };
 const KIN_LEN = 28; // longest name of an own species
@@ -349,6 +351,7 @@ const UPS = [
   {id:'dye6', name:'Tropical dyes', desc:'Clownfish stripes and sunrise for your favourite fish', cost:1.5e7, dye:['clown', 'sunrise']},
   {id:'dye7', name:'Coral reef dyes', desc:'Parrotfish and royal tang for your favourite fish', cost:5e8, dye:['parrot', 'royal']},
   {id:'dye8', name:'Aero glass skin', desc:'Glossy, see-through glass for your favourite fish', cost:1e8, dye:['glass']},
+  {id:'dye9', name:'Galaxy dye', desc:'A night sky full of stars for your favourite fish', cost:2.5e10, dye:['galaxy']},
   {id:'glow1', name:'Little lights', desc:'Firefly and moon light around your favourite fish', cost:3e5, glow:['firefly', 'moon'], ic:'star', col:'orange'},
   {id:'glow2', name:'Magic lights', desc:'Neon and aurora light around your favourite fish', cost:1.5e9, glow:['neon', 'aurora'], ic:'star', col:'pearl'},
 ];
@@ -443,10 +446,10 @@ const GROUNDS = {
 const BALLS = {
   rainbow:{name:'Rainbow', cost:0}, drawn:{name:'Simple', cost:0}, blue:{name:'Blue', cost:5e3}, red:{name:'Red', cost:1.5e4}, green:{name:'Green', cost:4e4},
   yellow:{name:'Yellow', cost:1e5}, orange:{name:'Orange', cost:2.5e5}, pink:{name:'Pink', cost:6e5}, turquoise:{name:'Turquoise', cost:1.5e6},
-  purple:{name:'Purple', cost:4e6}, lime:{name:'Lemon and lime', cost:1e7}, party:{name:'Party', cost:3e7}, stars:{name:'Blue stars', cost:1e8},
+  purple:{name:'Purple', cost:4e6}, lime:{name:'Lemon and lime', cost:1e7}, party:{name:'Party', cost:3e7}, stars:{name:'Blue stars', cost:1e8}, melon:{name:'Watermelon', cost:4e8}, galaxy:{name:'Galaxy', cost:2e9},
 };
 // Dark shapes far behind everything
-const BACKS = {none:{name:'Open water'}, temple:{name:'Ancient temple', cost:5e6}, pyramid:{name:'Lost pyramid', cost:1e8}, volcano:{name:'Sleepy volcano', cost:2e9}, city:{name:'Sunken city', cost:5e10}};
+const BACKS = {none:{name:'Open water'}, temple:{name:'Ancient temple', cost:5e6}, pyramid:{name:'Lost pyramid', cost:1e8}, volcano:{name:'Sleepy volcano', cost:2e9}, city:{name:'Sunken city', cost:5e10}, lighthouse:{name:'Old lighthouse', cost:5e11}};
 const LOOKS = {ground:GROUNDS, ball:BALLS, back:BACKS};
 // S.looks holds 'ground:sand', 'ball:blue' and so on
 const hasLook = (kind, id) => { const o = LOOKS[kind][id]; return !!o && (!o.cost || S.looks.includes(kind + ':' + id)); };
@@ -1039,17 +1042,24 @@ function kinAfter(f, p) { // what a release to the sea would do to the species o
 const esc = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); // names come from the player, so they never go in as HTML
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const BANDS = [.36, .57, .76], bandAt = k => Math.max(...BANDS.map(b => 1 - Math.abs(k - b) / .05)); // over 0 = inside a white stripe
+function paintStars(g, x, y, w, h) { // little stars, only where the fish already is
+  const r = rng(11), z = Math.sqrt(w * h); g.save(); g.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 46; i++) { const s = z * (i % 6 ? .012 + r() * .014 : .05), a = x + r() * w, b = y + r() * h; g.globalAlpha = .6 + r() * .4; if (i % 6) { g.fillStyle = '#fff'; g.beginPath(); g.arc(a, b, s * .5, 0, 7); g.fill(); } else g.drawImage(sparkImg(i % 12 ? 210 : 300), a - s, b - s, s * 2, s * 2); }
+  g.restore();
+}
 function paintMix(g, src, q, w, h, [x0, x1, y0, y1] = [0, 1, 0, 1]) { // x0 to y1 = where the fish is on the canvas, // quick way with blend modes, fast enough for every frame
   g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
+  const tall = h * (y1 - y0) > w * (x1 - x0) * 1.6; // the seahorse stands upright: its tail is at the bottom, so the patterns turn with it
   let fill = q.glass ? 'hsl(196,100%,58%)' : q.css;
   if (q.two && q.how !== 'bands') {
-    fill = q.how === 'down' ? g.createLinearGradient(0, h * y0, 0, h * y1) : g.createLinearGradient(w * x0, 0, w * x1, 0);
+    fill = q.how === 'down' ? g.createLinearGradient(0, h * y0, 0, h * y1) : tall ? g.createLinearGradient(0, h * y1, 0, h * y0) : g.createLinearGradient(w * x0, 0, w * x1, 0);
     const [a, b] = q.two.map(t => `hsl(${t.h},95%,${t.up ? 68 : 55}%)`), [m, n] = q.how === 'tail' ? [.32, .4] : [.2, .8]; fill.addColorStop(m, a); fill.addColorStop(n, b);
   } else if (q.two) fill = `hsl(${q.two[0].h},95%,55%)`;
   else if (!q.h && !q.sat) { fill = g.createLinearGradient(w * .2, 0, w * .8, 0); for (let i = 0; i <= 6; i++) fill.addColorStop(i / 6, `hsl(${i * 50},95%,60%)`); }
   g.globalCompositeOperation = 'color'; g.globalAlpha = .88; g.fillStyle = q.sat ? '#8f96a8' : fill; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
   if (q.sat) { g.globalCompositeOperation = q.up ? 'screen' : 'multiply'; g.fillStyle = q.up ? '#7d828c' : '#7078a0'; g.fillRect(0, 0, w, h); }
-  if (q.how === 'bands') { g.globalCompositeOperation = 'screen'; g.fillStyle = '#c4ccd8'; for (const b of BANDS) g.fillRect(w * (x0 + (x1 - x0) * (b - .04)), 0, w * (x1 - x0) * .08, h); }
+  if (q.how === 'bands') { g.globalCompositeOperation = 'screen'; g.fillStyle = '#c4ccd8'; for (const b of BANDS) tall ? g.fillRect(0, h * (y1 - (y1 - y0) * (b + .03)), w, h * (y1 - y0) * .06) : g.fillRect(w * (x0 + (x1 - x0) * (b - .04)), 0, w * (x1 - x0) * .08, h); }
+  if (q.stars) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#9a92c8'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(src, 0, 0); paintStars(g, w * x0, h * y0, w * (x1 - x0), h * (y1 - y0)); }
   if (q.glass) { // the shine on the top half, then a bit see-through
     const s = g.createLinearGradient(0, h * y0, 0, h * y1); [[0, .75], [.46, .35], [.48, 0], [.75, 0], [1, .4]].forEach(([k, a]) => s.addColorStop(k, `rgba(235,250,255,${a})`));
     g.globalCompositeOperation = 'source-over'; g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
@@ -1068,7 +1078,7 @@ function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its
     const dye = (q, a, s, l, x) => { // one dot in one colour
       const off = ((a - main + 540) % 360) - 180; // how far this dot is from the fish's main colour: a little of that stays, so it is not flat
       if (q.sat) { a = 225; s *= q.sat; if (q.dim) l *= q.dim; }
-      else { a = (q.h ?? x * 300) + off * .14; s = Math.min(1, .42 + s * .58); }
+      else { a = (q.h ?? x * 300) + off * .14; s = Math.min(1, .42 + s * .58); if (q.dim) l *= q.dim; }
       if (q.up) l += (1 - l) * q.up * Math.min(1, Math.max(0, l - .08) * 4); // lighter, but the eye stays dark
       a = ((a % 360) + 360) % 360; const k = s * Math.min(l, 1 - l), f = n => { const t = (n + a / 30) % 12; return (l - k * Math.max(-1, Math.min(t - 3, 9 - t, 1))) * 255; };
       return [f(0), f(8), f(4)];
@@ -1103,6 +1113,7 @@ function paintPic(im, q) { // pictures: every dot gets the new hue and keeps its
       d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
     }
     g.putImageData(D, 0, 0);
+    if (q.stars) paintStars(g, 0, 0, w, h);
   } catch (e) { paintMix(g, im, q, w, h); } // opened as a file, the browser hides the dots from us
   c.src = key; return painted[key] = c;
 }
@@ -1115,7 +1126,7 @@ function drawPainted(s, q) { // fish drawn in code: painted on the side first, t
     Object.assign(mixed, {s, q, t:tNow, n});
     const a = mixA.getContext('2d'), b = mixB.getContext('2d');
     a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, n, n); a.scale(n / 3, n / 3); a.translate(1.5, 1.5);
-    a.save(); DRAW[s.f.kind](a, s.p, s.f.o, s); a.restore(); paintMix(b, mixA, q, n, n, [.31, .68, .4, .6]);
+    a.save(); DRAW[s.f.kind](a, s.p, s.f.o, s); a.restore(); paintMix(b, mixA, q, n, n, s.f.kind === 'horse' ? [.4, .63, .24, .72] : [.31, .68, .4, .6]);
   }
   ctx.drawImage(mixB, -1.5, -1.5, 3, 3);
   if (s.f.kind === 'angler') anglerLights(ctx); // its lights keep running through all colours
@@ -1133,7 +1144,7 @@ function drawPic(s) {
   return true;
 }
 // Half width and half height of a fish on screen, in px
-function half(s) { const im = pic(s.f.id); if (!im) return [s.s * .6, s.s * .35]; const w = s.s * picLen(s.f) / 2; return [w, w * im.height / im.width]; }
+function half(s) { const im = pic(s.f.id); if (!im) return s.f.kind === 'horse' ? [s.s * .36, s.s * .72] : [s.s * .6, s.s * .35]; const w = s.s * picLen(s.f) / 2; return [w, w * im.height / im.width]; }
 
 /* ---------- fish drawing (unit space: body ≈ 1 long, facing right) ---------- */
 function eye(c, x, y, r) {
@@ -1161,6 +1172,29 @@ const DRAW = {
     put(k.body);
     if (catBlink(p)) for (const [x, y] of CAT_EYES) { c.fillStyle = k.lid; c.beginPath(); c.ellipse(x, y, .062, .055, 0, 0, 7); c.fill(); c.strokeStyle = '#1b1a20'; c.lineWidth = .014; c.beginPath(); c.moveTo(x - .05, y + .012); c.quadraticCurveTo(x, y + .035, x + .05, y + .012); c.stroke(); }
     turn(k.fin, -.1, .15, .15 + Math.sin(p * .8) * .3);
+  },
+  horse(c, p) { // it stands upright: a thick line that gets thinner and ends in a curled tail
+    const w = Math.sin(p * .5) * .03, curl = .5 + Math.sin(p * .35) * .06, S0 = [[.02, -.5], [-.1, -.36], [-.06, -.2], [.05, -.03], [.06, .14], [-.03, .3], [-.07, .44]], pts = [];
+    for (let i = 0; i < S0.length - 1; i++) for (let j = 0; j < 4; j++) { const k = j / 4, e = k * k * (3 - 2 * k), a = S0[i], b = S0[i + 1]; pts.push([a[0] + (b[0] - a[0]) * e + w * (i / 6), a[1] + (b[1] - a[1]) * k]); }
+    for (let i = 0; i <= 22; i++) { const a = Math.PI - i / 22 * Math.PI * (1.5 + curl), r = .17 * (1 - i / 22 * .74); pts.push([.1 + w + Math.cos(a) * r, .46 + Math.sin(a) * r]); } // the curl
+    const n = pts.length, wide = k => k < .5 ? .085 + .085 * Math.sin(Math.min(1, k / .46) * Math.PI) ** 1.2 : .085 * (1 - (k - .5) / .5) + .014, L = [], Q = [];
+    pts.forEach((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, v = wide(i / (n - 1)), x = -(b[1] - a[1]) / d * v, y = (b[0] - a[0]) / d * v; L.push([q[0] - x, q[1] - y]); Q.push([q[0] + x, q[1] + y]); }); // L = belly side, Q = back
+    c.lineJoin = c.lineCap = 'round';
+    c.fillStyle = 'rgba(255,214,92,.72)'; c.strokeStyle = 'rgba(214,120,20,.75)'; c.lineWidth = .014; // the fin on its back flutters all the time
+    c.beginPath(); c.moveTo(-.08, -.12); for (let i = 0; i <= 6; i++) c.lineTo(-.27 + Math.abs(i - 3) * .022 + Math.sin(p * 2.6 + i * 1.3) * .018, -.13 + i * .055); c.lineTo(-.06, .19); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); for (let i = 1; i < 6; i++) { c.moveTo(-.08, -.08 + i * .04); c.lineTo(-.24 + Math.sin(p * 2.6 + i * 1.3) * .018, -.13 + i * .055); } c.stroke();
+    const g = c.createLinearGradient(-.2, 0, .22, 0); g.addColorStop(0, '#d83a6e'); g.addColorStop(.5, '#ff7d8e'); g.addColorStop(1, '#ffd9b8');
+    const shape = () => { c.beginPath(); L.forEach(q => c.lineTo(...q)); for (let i = n - 1; i >= 0; i--) c.lineTo(...Q[i]); c.closePath(); };
+    shape(); c.fillStyle = g; c.fill(); c.strokeStyle = '#8e1f4a'; c.lineWidth = .024; c.stroke();
+    c.save(); shape(); c.clip(); c.lineWidth = .016; // rings around the body
+    for (let i = 3; i < n - 3; i += i < 24 ? 2 : 3) { const a = L[i], b = Q[i]; c.strokeStyle = 'rgba(150,30,80,.42)'; c.beginPath(); c.moveTo(...a); c.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .03, ...b); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.34)'; c.beginPath(); c.ellipse(.04, .01, .035, .2, .1, 0, 7); c.fill(); c.restore();
+    c.fillStyle = '#ffb04a'; c.strokeStyle = '#8e1f4a'; c.lineWidth = .02; c.beginPath(); c.moveTo(-.1, -.6); c.lineTo(-.15, -.74); c.lineTo(-.06, -.69); c.lineTo(-.01, -.8); c.lineTo(.04, -.69); c.lineTo(.12, -.74); c.lineTo(.08, -.6); c.closePath(); c.fill(); c.stroke(); // crown
+    const q = c.createLinearGradient(0, -.68, 0, -.42); q.addColorStop(0, '#ff8f9a'); q.addColorStop(1, '#e8507c'); c.fillStyle = q; // head with a long snout
+    c.beginPath(); c.moveTo(-.14, -.5); c.bezierCurveTo(-.16, -.7, .1, -.7, .15, -.56); c.quadraticCurveTo(.25, -.52, .35, -.5); c.quadraticCurveTo(.4, -.46, .35, -.415); c.quadraticCurveTo(.2, -.42, .12, -.4); c.bezierCurveTo(.02, -.34, -.12, -.36, -.14, -.5); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-.13, -.44); c.quadraticCurveTo(-.06, -.36, .06, -.385); c.strokeStyle = '#e8507c'; c.lineWidth = .05; c.stroke(); // no dark line between head and neck
+    c.fillStyle = 'rgba(255,214,92,.8)'; c.beginPath(); c.ellipse(-.07, -.45, .05, .028 + Math.sin(p * 2.6) * .008, .7, 0, 7); c.fill(); // small fin at the cheek
+    gloss(c, -.01, -.61, .08, .022, .55); eye(c, .04, -.52, .058);
   },
   angler(c, p) {
     const w = Math.sin(p) * .1, fin = (i, a) => `hsla(${hueAt(i)},95%,70%,${a})`;
@@ -1359,7 +1393,7 @@ function iconOf(f, q) { // address of the small picture of a fish in a colour
   const key = f.id + q.name + (r.src || ''); if (TINTED[key]) return TINTED[key];
   try {
     if (r.src) return TINTED[key] = paintPic(r, q).toDataURL();
-    const c = canvasOf(r.width, r.height); paintMix(c.getContext('2d'), r, q, r.width, r.height, [.06, .94, .2, .8]); return TINTED[key] = c.toDataURL();
+    const c = canvasOf(r.width, r.height); paintMix(c.getContext('2d'), r, q, r.width, r.height, f.kind === 'horse' ? [.34, .68, .04, .96] : [.06, .94, .2, .8]); return TINTED[key] = c.toDataURL();
   } catch (e) { return plain; } // opened as a file, the browser does not allow it
 }
 // DRAWN = shop pictures of decorations that exist only as code
@@ -1373,7 +1407,7 @@ function makeIcons() {
   FISH.forEach(f => {
     if (pic(f.id)) { RAW[f.id] = pic(f.id); ICONS[f.id] = iconOf(f, kinPaint(f)); return; }
     const k = canvasOf(120, 80), c = k.getContext('2d');
-    const sc = f.kind === 'jelly' ? 70 : f.kind === 'angel' ? 60 : f.kind === 'puffer' ? 100 : f.kind === 'turtle' ? 105 : 110;
+    const sc = f.kind === 'horse' ? 51 : f.kind === 'jelly' ? 70 : f.kind === 'angel' ? 60 : f.kind === 'puffer' ? 100 : f.kind === 'turtle' ? 105 : 110;
     drawFishAt(c, f, 60, f.kind === 'jelly' ? 30 : 40, sc, 1, 1.2);
     RAW[f.id] = k; ICONS[f.id] = iconOf(f, kinPaint(f));
   });
@@ -1893,7 +1927,7 @@ function sFar(id) {
 const farAt = (f, t) => { const w = FAR[f.id].w * unit, x = -w * .6 + f.x * (W + w * 1.2); return {w, x:f.dir > 0 ? x : W - x, y:floorY * f.y + Math.sin(t * .35 * motion + f.p) * unit * .3}; };
 // Ruins: painted once per size, then it is one picture. Two layers: the far one is paler. The foot fades into the haze
 const VENT = [.64, .44]; // where the crater of the volcano is
-const LIT = []; // the windows of the sunken city as [x, y] parts of the picture: they glow at night
+const LIT = []; // what glows at night, as [x, y] parts of the picture: the windows of the sunken city, or the lamp of the lighthouse
 function paintRuins(c, id, w, h, col) {
   const r = rng(id.length * 31 + 5), s = Math.min(h, w * .85), put = (al, fn) => { const k = canvasOf(c.canvas.width, c.canvas.height), g = k.getContext('2d'); g.setTransform(c.getTransform()); g.fillStyle = g.strokeStyle = col; fn(g); c.globalAlpha = al; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(k, 0, 0); c.restore(); c.globalAlpha = 1; };
   const poly = (g, p) => { g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
@@ -1942,6 +1976,21 @@ function paintRuins(c, id, w, h, col) {
       hill(g, vx, vy, m * .72, m * .085, 21); cut(g, () => { g.beginPath(); g.ellipse(vx, vy, m * .066, m * .024, 0, 0, 7); g.fill(); });
       cut(g, () => { g.globalAlpha = .45; g.lineCap = 'round'; for (const [a, b, c2, d, lw] of [[-.02, .02, -.1, .3, .012], [.03, .02, .07, .22, .01], [.05, .2, .17, .42, .009], [-.1, .28, -.24, .47, .009]]) { g.lineWidth = m * lw; g.beginPath(); g.moveTo(vx + a * m, vy + b * m); g.quadraticCurveTo(vx + a * m + .03 * m, vy + (b + d) / 2 * m, vx + c2 * m, vy + d * m); g.stroke(); } g.globalAlpha = 1; }); // old lava streams
       for (const [x, k] of [[-.6, .13], [-.5, .09], [.62, .11]]) { g.fillRect(vx + x * m - m * .022, h - k * m, m * .044, k * m); g.beginPath(); g.ellipse(vx + x * m, h - k * m, m * .022, m * .012, 0, 0, 7); g.fill(); } rubble(g, 0, w, 12, .024); // little chimneys around its foot
+    });
+  } else if (id === 'lighthouse') {
+    const rock = (g, x, top, half, seed) => { const q = rng(seed), p = [[x - half, h + 2]]; for (let i = 1; i < 9; i++) { const k = i / 9 * 2 - 1; p.push([x + k * half + (q() - .5) * half * .12, h - (h - top) * (1 - Math.abs(k) ** 1.8) * (.8 + q() * .28)]); } p.push([x + half, h + 2]); poly(g, p); };
+    put(.5, g => { rock(g, w * .1, h - s * .3, s * .3, 4); rock(g, w * .93, h - s * .42, s * .34, 9); rock(g, w * .78, h - s * .2, s * .24, 6); });
+    put(1, g => {
+      const x = w * .47, y = h - s * .15, th = s * .5, lean = .07, b = s * .078, t = s * .05; rock(g, x + s * .04, h - s * .24, s * .46, 12); rock(g, x - s * .62, h - s * .13, s * .18, 3);
+      g.save(); g.translate(x, y); g.rotate(lean);
+      poly(g, [[-b, s * .06], [-t, -th], [t, -th], [b, s * .06]]); g.fillRect(-t * 1.5, -th - s * .014, t * 3, s * .02); // tower and the walk around the lamp
+      g.fillRect(-t * 1.45, -th - s * .05, t * 2.9, s * .006); for (let i = 0; i <= 6; i++) g.fillRect(-t * 1.45 + i * t * .473, -th - s * .05, s * .004, s * .045);
+      g.fillRect(-t * .72, -th - s * .085, t * .14, s * .08); g.fillRect(t * .58, -th - s * .085, t * .14, s * .08); g.fillRect(-t * .07, -th - s * .085, t * .14, s * .08); // glass room
+      g.beginPath(); g.ellipse(0, -th - s * .085, t * .95, s * .042, 0, Math.PI, 0); g.fill(); g.fillRect(-s * .004, -th - s * .16, s * .008, s * .04);
+      cut(g, () => { g.globalAlpha = .32; for (const k of [.12, .44, .76]) { const wd = q => b + (t - b) * q; poly(g, [[-wd(k), -th * k], [wd(k), -th * k + s * .012], [wd(k + .16), -th * (k + .16) + s * .012], [-wd(k + .16), -th * (k + .16)]]); } g.globalAlpha = 1; for (const k of [.3, .62]) { g.beginPath(); g.ellipse(t * .1, -th * k, s * .01, s * .018, 0, 0, 7); g.fill(); } g.beginPath(); g.moveTo(-s * .02, s * .05); g.lineTo(-s * .02, -s * .02); g.arc(0, -s * .02, s * .02, Math.PI, 0); g.lineTo(s * .02, s * .05); g.fill(); });
+      weed(g, -t, -th + s * .01, s * .12); weed(g, t * 1.1, -th + s * .01, s * .08); g.restore();
+      const hx = x + s * .24, hy = h - s * .16; g.fillRect(hx - s * .07, hy - s * .075, s * .14, s * .12); poly(g, [[hx - s * .09, hy - s * .07], [hx - s * .03, hy - s * .135], [hx + s * .005, hy - s * .115], [hx + s * .03, hy - s * .13], [hx + s * .09, hy - s * .07]]); cut(g, () => g.fillRect(hx - s * .02, hy - s * .045, s * .03, s * .034)); // the keeper's house with a hole in its roof
+      rubble(g, 0, w, 12, .024); if (w > 300) LIT.push([(x + Math.sin(lean) * (th + s * .05)) / w, (y - Math.cos(lean) * (th + s * .05)) / h]);
     });
   } else if (id === 'city') {
     const win = (g, x, y, a, b) => { cut(g, () => { g.beginPath(); g.moveTo(x - a, y + b); g.lineTo(x - a, y); g.arc(x, y, a, Math.PI, 0); g.lineTo(x + a, y + b); g.fill(); }); if (w > 300 && r() < .6) LIT.push([x / w, (y + b * .3) / h]); };
@@ -2000,6 +2049,15 @@ function drawRuins(lv = 0, t = 0) { // lv over 0 = the night pass: only the ligh
     ctx.globalAlpha = dark ? .72 : .3; ctx.drawImage(ruins.c, 0, 0, tankW, ruins.h * floorY / floorT); ctx.globalAlpha = 1; return;
   }
   if (id === 'volcano') drawVent(lv, t);
+  if (id === 'lighthouse' && LIT[0]) { // the lamp still turns: one beam comes towards us while the other one goes away
+    const x = LIT[0][0] * tankW, y = LIT[0][1] * floorY, a = t * .45 * motion, L = Math.cos(a) * Math.max(tankW, floorY) * .8, near = Math.sin(a), r = unit * (1 + .9 * Math.abs(near));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const d of [1, -1]) {
+      const X = x + L * d, wide = unit * (1.5 + d * near * .8), g = ctx.createLinearGradient(x, 0, X || x + 1, 0), k = (.3 + .12 * d * near) * lv; g.addColorStop(0, `rgba(255,226,160,${k})`); g.addColorStop(1, 'rgba(255,226,160,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - unit * .1); ctx.lineTo(X, y - wide); ctx.lineTo(X, y + wide); ctx.lineTo(x, y + unit * .1); ctx.fill();
+    }
+    ctx.globalAlpha = lv * .9; ctx.drawImage(sparkImg(45), x - r, y - r, r * 2, r * 2); ctx.restore();
+  }
   if (id !== 'city') return;
   LIT.forEach(([x, y], i) => { const r = unit * .24; ctx.globalAlpha = lv * (.5 + .15 * Math.sin(t * .7 * motion + i * 2.3)); ctx.drawImage(sparkImg(30), x * tankW - r, y * floorY - r, r * 2, r * 2); });
   ctx.globalAlpha = 1;
@@ -2726,7 +2784,7 @@ function magicJelly(s, t, lv) { // called while blending with 'lighter'
   if (Math.random() < .05 * lv) spark(s.x + R(-w, w), s.y + R(-.2, 1) * hh, hue + 360, 2.6);
 }
 // Darken the whole tank, then add back only the things that glow, so night feels lit from inside.
-const tiltOf = s => s.f.kind === 'jelly' ? 0 : Math.max(-.35, Math.min(.35, Math.atan2(s.vy, Math.abs(s.vx) + 20))); // fish point a little up or down where they swim
+const tiltOf = s => s.f.kind === 'jelly' ? 0 : s.f.kind === 'horse' ? Math.max(-.1, Math.min(.1, s.vx * .004 * (s.face || 1))) : Math.max(-.35, Math.min(.35, Math.atan2(s.vy, Math.abs(s.vx) + 20))); // fish point a little up or down where they swim
 function drawOne(s) {
   ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(tiltOf(s) * Math.sign(s.face || 1));
   ctx.scale(s.face * s.s, s.s); if (!drawPic(s)) { const q = paintOf(s.f, s.pet); q ? drawPainted(s, q) : DRAW[s.f.kind](ctx, s.p, s.f.o, s); } ctx.restore();
@@ -2997,7 +3055,7 @@ function render() {
         <p style="margin:4px 0 0">Chunky dots like a 90s computer, screen lines, or crisp.</p></div>
       <div class="card"><label class="sl">Water trail<select id="wakeT">${[['on', 'With sound'], ['quiet', 'Without sound'], ['off', 'Off']].map(([v, l]) => `<option value="${v}" ${s.wake === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">Waves when you move quickly through the water.</p></div>
-      <div class="card"><label class="sl">Fish on screen<select id="capT">${[[1, 'Default (up to 39)'], [2, 'Double (up to 78)'], [4, 'Four times (up to 156)'], [0, 'No limit']].map(([v, l]) => `<option value="${v}" ${s.cap == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="card"><label class="sl">Fish on screen<select id="capT">${[[1, 'Default'], [2, 'Double'], [4, 'Four times'], [0, 'No limit']].map(([v, l]) => [v, v ? `${l} (up to ${v * FISH.reduce((n, f) => n + f.cap, 0)})` : l]).map(([v, l]) => `<option value="${v}" ${s.cap == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">All your fish earn drops, also the ones not shown. Many fish can slow older phones.</p></div>`,
       save:() => `<div class="card"><h3>Save</h3><p>Your tank saves in this browser. Copy the code to move it to another device.</p>
         <textarea id="saveTxt" placeholder="Paste a save code here" aria-label="Save code"></textarea>
