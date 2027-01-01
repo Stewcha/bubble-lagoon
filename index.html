@@ -256,7 +256,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 36; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 37; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -1172,6 +1172,8 @@ function age(b) {
   if (m < 120) return '1 hour old'; if (m < 1440) return Math.floor(m / 60) + ' hours old';
   return m < 2880 ? '1 day old' : Math.floor(m / 1440) + ' days old';
 }
+// The favourite is 25% bigger than its friends, and every pet lets it grow a bit more, up to 50% after 50 pets. Big animals grow less, or a whale would fill the tank
+const FAV_PETS = 50, favGrow = s => s.pet && s.pet.k === S.fav ? 1 + (.25 + .25 * Math.min(1, (s.pet.l || 0) / FAV_PETS)) * Math.min(1, 1.4 / s.f.size) : 1;
 let tagged = null, tagT = 0, tagBox = null;
 function petFish(s) { // tapped: show its name, and it likes that
   tagged = s; tagT = 5;
@@ -1253,7 +1255,7 @@ function updateSprites(dt) {
   const players = new Set();
   if (ball.play > 0 && !ball.held) sprites.filter(s => s.f.kind !== 'jelly' && s.f.kind !== 'whale' && !(s.rest > 0)).sort((a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y)).slice(0, 6).forEach(s => players.add(s));
   for (const s of sprites) {
-    s.s += (unit * s.f.size - s.s) * .05;
+    s.s += (unit * s.f.size * favGrow(s) - s.s) * .05;
     const b = bounds(s);
     let food = null, best = 320 * 320;
     if (s.f.kind !== 'jelly' && s.f.kind !== 'whale') for (const fd of foods) { const d = (fd.x - s.x) ** 2 + (fd.y - s.y) ** 2; if (d < best) { best = d; food = fd; } }
@@ -2650,7 +2652,7 @@ function moveTank(win) { // win = the mini window, or null to come back to the p
   resize(); floorY = floorT;
   const kx = tankW / ow, ky = floorY / oh;
   for (const list of [sprites, bubbles, foods, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= kx; o.y *= ky; }
-  for (const s of sprites) { s.s = unit * s.f.size; s.tt = 0; }
+  for (const s of sprites) { s.s = unit * s.f.size * favGrow(s); s.tt = 0; }
   if (gold) gold.r = unit * .75;
   sparks = []; syncSprites(); startLoop(); if (tab === 'tank') render();
 }
@@ -2678,7 +2680,7 @@ function openPet(f, p) {
   petNow = {f, p}; const fav = S.fav === p.k;
   $('petB').innerHTML = `<div class="petPic">${petImg(f)}</div><input id="petN" maxlength="16" aria-label="Name of this fish"><p>${f.name} · ${age(p.b)}<br>♥ ${p.l || 0} ${p.l === 1 ? 'pet' : 'pets'} from you</p>
     <div class="btns"><button class="btn ${fav ? 'orange' : 'aqua'}" data-a="fav">${fav ? '♥ Your favourite' : 'Make favourite'}</button><button class="btn aqua" data-a="close">Done</button></div>
-    <p class="small">Your favourite always wears its name, and comes back to you after a release to the sea.</p>`;
+    <p class="small">${fav ? ((p.l || 0) < FAV_PETS ? `It grows a little every time you pet it: ${p.l || 0} of ${FAV_PETS}.` : 'Fully grown, thanks to all your love!') : 'Your favourite is bigger than the others and grows when you pet it.'} It always wears its name, the eel leaves it alone, and it comes back to you after a release to the sea.</p>`;
   $('petN').value = p.n; $('petM').classList.add('on');
 }
 function openSpecies(f) {
