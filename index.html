@@ -248,7 +248,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 26; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 27; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -566,13 +566,13 @@ let chordNow = CHORDS[0];
 // Every decoration brings its own little sound, tuned to the chord that is playing, plus a small sparkle where it stands.
 // gap = seconds between sounds, play(t) gets the audio time. Each one can be switched off in the Tank tab.
 const note = (oct = 12) => chordNow[2 + Math.floor(Math.random() * 3)] + oct;
-function swish(t, vol, d, from, to) { // soft filtered noise: water moving past something
+function swish(t, vol, d, from, to, bus = A.dec) { // soft filtered noise: water moving past something
   const c = A.ctx, src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
   if (!A.noise) { A.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const n = A.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1; }
   src.buffer = A.noise; src.loop = true; bp.type = 'bandpass'; bp.Q.value = 1.2;
   bp.frequency.setValueAtTime(from, t); bp.frequency.exponentialRampToValueAtTime(to, t + d);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + d * .4); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  src.connect(bp).connect(g).connect(A.dec); src.start(t); src.stop(t + d + .05);
+  src.connect(bp).connect(g).connect(bus); src.start(t); src.stop(t + d + .05);
 }
 const LAYERS = {
   air:{gap:[5, 11], play(t) { for (let i = 0; i < 9; i++) { const f = R(900, 2200); tone(f, t + i * R(.04, .07), {vol:.03, a:.002, d:.05, to:f * 1.7, bus:A.dec}); } }},
@@ -1413,11 +1413,28 @@ function whaleCall(c, out, t, notes, len, vol) {
   for (const x of [o, o2, vib]) { x.start(t); x.stop(t + len + .1); }
   o.onended = () => setTimeout(() => { fb.disconnect(); d.disconnect(); }, 5000); // let the echo ring out first
 }
-function sFar(id) { // soft, from far away
-  if (!A.ctx) return; const t = A.ctx.currentTime + .05;
-  if (id === 'whale') { const k = R(.9, 1.1); whaleCall(A.ctx, A.dec, t, [260 * k, 330 * k, 520 * k, 470 * k], 2.8, .11); whaleCall(A.ctx, A.dec, t + 3.3, [560 * k, 430 * k, 290 * k], 2.4, .09); }
-  if (id === 'kraken') whaleCall(A.ctx, A.dec, t, [235, 190, 250, 175], 3.6, .1); // a deep growl
-  if (id === 'sub') [0, .6, 1.2].forEach((d, i) => tone(932, t + d, {vol:.075 / (1 + i * 1.6), a:.006, d:1.5, bus:A.dec})); // sonar ping and its echo
+// Everything from far away goes through one huge echo, like a cave under water: 5 seconds long, and dull, because water swallows the high part
+function farBus() {
+  if (A.far) return A.far;
+  const c = A.ctx, sr = c.sampleRate, len = Math.floor(sr * 5), ir = c.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let low = 0; for (let i = 0; i < len; i++) { const k = i / len; low += (Math.random() * 2 - 1 - low) * (.5 - .42 * k); d[i] = low * (1 - k) ** 2.6 * Math.min(1, i / (sr * .04)); } }
+  const cv = c.createConvolver(), wet = c.createGain(); cv.buffer = ir; wet.gain.value = .8;
+  A.far = c.createGain(); A.far.connect(A.dec); A.far.connect(cv).connect(wet).connect(A.dec);
+  return A.far;
+}
+const FAR_SOUND = { // (t, out, call): call = one voice of whaleCall
+  whale(t, out, call) { const k = R(.9, 1.1); call(t, [260, 330, 520, 470].map(n => n * k), 3.6, .11); call(t + 4.1, [560, 430, 290].map(n => n * k), 3.2, .1); call(t + 7.6, [300, 410, 350].map(n => n * k), 3, .07); },
+  kraken(t, out, call) { call(t, [235, 190, 250, 175], 3.6, .12); call(t + 3.9, [205, 255, 185, 165], 4.2, .11); }, // the deep growl, and an answer
+  sub(t, out) { [0, 3.4].forEach((d, i) => { tone(932, t + d, {vol:.16 - i * .05, a:.006, d:2.6, bus:out}); tone(1398, t + d, {vol:.02, a:.006, d:1.2, bus:out}); }); swish(t, .1, 6, 260, 340, out); }, // sonar, and the engine
+  shark(t, out, call) { call(t, [208, 220, 208], 2.6, .08); call(t + 2.9, [220, 247, 196], 3.4, .09); swish(t + 1, .1, 3.5, 260, 620, out); },
+  manta(t, out, call) { swish(t, .14, 3.4, 260, 760, out); swish(t + 3, .11, 3.6, 700, 280, out); call(t + 1.2, [392, 494, 440], 3.4, .05); },
+  turtle(t, out) { [330, 294, 392, 330].forEach((f, i) => tone(f, t + i * 1.1, {vol:.1, a:.12, d:1.9, bus:out})); },
+  school(t, out) { for (let i = 0; i < 4; i++) swish(t + i * .55, .22, R(.5, .9), R(700, 1100), R(1400, 2200), out); for (let i = 0; i < 12; i++) tone(R(1100, 2000), t + R(0, 2.4), {vol:.035, a:.004, d:.3, bus:out}); },
+  lights(t, out) { [523, 784, 659, 1047].forEach((f, i) => tone(f, t + i * .9, {vol:.08, a:.5, d:2.8, bus:out})); },
+};
+function sFar(id) {
+  if (!A.ctx) return; const out = farBus();
+  FAR_SOUND[id]?.(A.ctx.currentTime + .05, out, (t, notes, len, vol) => whaleCall(A.ctx, out, t, notes, len, vol));
 }
 const farAt = (f, t) => { const w = FAR[f.id].w * unit, x = -w * .6 + f.x * (W + w * 1.2); return {w, x:f.dir > 0 ? x : W - x, y:floorY * f.y + Math.sin(t * .35 * motion + f.p) * unit * .3}; };
 function drawFar(t, lv, night) { // night = the second pass, drawn as light over the dark tank
