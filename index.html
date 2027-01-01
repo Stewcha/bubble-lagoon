@@ -164,6 +164,10 @@ textarea{width:100%;height:70px;resize:vertical;font-size:13px}
 .stones .off img,.stones .off i{opacity:.6}
 .stones button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 .stones .on::before{content:'';position:absolute;top:5px;width:6px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:5px 5px 0 -1px rgba(255,255,255,.55)}
+.eyeB{position:relative;display:grid;place-items:center;width:54px;min-height:46px;padding:0;border:0;background:none;color:#fff;cursor:pointer;border-radius:12px}
+.eyeB span{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.55);background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4))}
+.eyeB svg{width:13px;height:13px;fill:currentColor}.eyeB.shut img{filter:grayscale(1);opacity:.4}.eyeB.shut span{background:#5c6b7c}
+.eyeB.shut span::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:#fff;transform:rotate(-42deg)}.eyeB:focus-visible{outline:3px solid #ffb347}
 .tgls{display:flex;gap:6px}
 .tgl{width:40px;height:40px;border-radius:50%;border:1px solid var(--rowE);background:rgba(90,110,130,.35);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:.55}
 .tgl.on{background:linear-gradient(180deg,var(--a1),var(--a2) 50%,var(--a3) 51%,var(--a4));opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
@@ -263,7 +267,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 42; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 43; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -332,10 +336,10 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{},
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{},
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
-const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
+const capOf = f => S.hideFish[f.id] ? 0 : mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
 
 // Tank styles. base = which glass the panels use (light or dark). water and sand are gradient
@@ -2508,7 +2512,9 @@ function render() {
       const n = S.fish[f.id] || 0, known = n > 0 || f === FISH[0] || S.all >= f.base * .6;
       if (!known) return `<div class="row lock"><img src="${ICONS[f.id]}" alt=""><div><h3>${f.hint || 'Something is swimming nearby'}</h3><p>Collect ${fmt(f.base * .6)} drops in total to meet it</p></div><span></span></div>`;
       const each = f.rate * fishMult(f.id) * globalMult();
-      return `<div class="row"><img src="${ICONS[f.id]}" alt=""><div><h3>${f.name}${n ? `<span class="cnt">${n}</span><button class="chip" data-p="${f.id}">Names</button>` : ''}</h3><p>${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
+      const shut = S.hideFish[f.id], im = `<img src="${ICONS[f.id]}" alt="">`;
+      const face = n ? `<button class="eyeB ${shut ? 'shut' : ''}" data-tg="hideFish:${f.id}" aria-pressed="${!shut}" aria-label="Show ${f.pl.toLowerCase()} in the tank" title="${shut ? 'Hidden. Tap to show them again' : 'Tap to hide them in the tank'}">${im}<span>${IC.eye}</span></button>` : im;
+      return `<div class="row">${face}<div><h3>${f.name}${n ? `<span class="cnt">${n}</span><button class="chip" data-p="${f.id}">Names</button>` : ''}</h3><p>${fmt(each)} drops/s each${n ? ` · ${fmt(each * n)}/s total` : ''}</p></div><button class="btn" data-f="${f.id}"><i></i></button></div>`;
     }).join('') + (fishCount() < EEL_MIN ? '' : `<div class="row"><div class="orb o-aqua"><svg viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h5.500L9.500 22 19 9.500h-6z"/></svg></div><div><h3>Summon the eel</h3><p>A light reset: it takes 3 to 6 of the fish it touches, and you get their drops back</p></div><button class="btn aqua" data-eel="1"><i>Call</i></button></div>`);
     refresh();
   } else if (tab === 'ups') {
@@ -2630,6 +2636,10 @@ L.addEventListener('click', e => {
   }
   if (b.dataset.tg) { // show or hide a decoration, or its sound
     const [what, id] = b.dataset.tg.split(':'), m = S[what]; m[id] = !m[id];
+    if (what === 'hideFish') { // a whole kind of fish: they only leave the picture, and keep earning
+      const f = FISH.find(f => f.id === id); if (m[id]) toast(`${f.pl} are hidden now. They still earn drops.`); else delete m[id];
+      sClick(); syncSprites(true); render(); save(); return;
+    }
     if (what === 'quiet' && !m[id] && A.ctx) playLayer(id); else sClick();
     buildScene(); render(); save(); return;
   }
