@@ -267,7 +267,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 43; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 44; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -276,7 +276,7 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const FISH = [
   {id:'guppy', name:'Guppy', pl:'Guppies', base:15, rate:.25, cap:8, size:.7, speed:70, kind:'fish', o:{c1:'#ffc46b',c2:'#ff7a1a',fin:'rgba(255,150,50,.8)',h:.22,tail:1.25}},
   {id:'tetra', name:'Neon tetra', pl:'Neon tetras', base:130, rate:1.4, cap:10, size:.55, speed:95, kind:'fish', school:true, o:{c1:'#9fe9ff',c2:'#f2fdff',fin:'rgba(210,245,255,.6)',stripe:'#00c2ff',h:.17,red:true}},
-  {id:'gold', name:'Goldfish', pl:'Goldfish', base:1400, rate:9, cap:5, size:.95, speed:55, kind:'fish', o:{c1:'#ffd86b',c2:'#ff8412',fin:'rgba(255,170,70,.7)',h:.3,tail:1.6}},
+  {id:'gold', name:'Goldfish', pl:'Goldfish', base:1400, rate:9, cap:5, size:.95, speed:55, kind:'fish', o:{c1:'#fff3a0',c2:'#f5b60a',fin:'rgba(255,214,80,.7)',h:.3,tail:1.6}},
   {id:'angel', name:'Angelfish', pl:'Angelfish', base:16000, rate:52, cap:4, size:1.2, speed:40, kind:'angel'},
   {id:'puffer', name:'Pufferfish', pl:'Pufferfish', base:180000, rate:290, cap:3, size:1, speed:34, kind:'puffer'},
   {id:'jelly', name:'Moon jelly', pl:'Moon jellies', base:2e6, rate:1600, cap:4, size:1.1, speed:14, kind:'jelly'},
