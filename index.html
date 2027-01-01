@@ -176,6 +176,7 @@ html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3
 button,select,input[type=range],#grab,.tab{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fff%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23c9f1ff%27%2F%3E%3Cstop%20offset%3D%27.52%27%20stop-color%3D%27%236fd0fa%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23d8f6ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%27url(%23g)%27%20stroke%3D%27%230a5a9c%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M11%204.500a2.300%202.300%200%200%201%204.600%200V13l1.200-.2a2.200%202.200%200%200%201%202.400%201.300l1.400-.1a2.200%202.200%200%200%201%202.300%201.400l.9-.1a2.300%202.300%200%200%201%202.400%202.400V22c0%204.500-3%207.500-7.500%207.500h-2.500c-2.600%200-4.400-1-5.800-3.200L5.500%2018.800c-1.200-2%201.300-4%203-2.400L11%2018.700z%27%2F%3E%3Cpath%20d%3D%27M15.600%2013v4M19.400%2014.200v3.200M23%2015.600v2.600%27%20fill%3D%27none%27%20stroke-width%3D%271.200%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 13 3,pointer!important}
 button:disabled{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fff%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23c9f1ff%27%2F%3E%3Cstop%20offset%3D%27.52%27%20stop-color%3D%27%236fd0fa%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23d8f6ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%27url(%23g)%27%20stroke%3D%27%230a5a9c%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M4%203l17%2014-8%20.8%204.600%208.600-4%202-4.400-8.800L4%2025z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 4 3,auto!important}
 input:not([type=range]),textarea{cursor:text}
+#zBar{position:fixed;display:none;gap:8px;transform:translateX(-50%);white-space:nowrap}#zBar.on{display:flex}#zBar .sq{min-width:44px;padding:0;font-size:22px}body.zen #zBar{display:none}
 body.zen #wake{display:grid}
 #wakeFull{position:fixed;right:70px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;opacity:.4}
 #wakeFull:hover,#wakeFull:focus-visible{opacity:1}
@@ -195,6 +196,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 <body>
 <canvas id="tank" aria-label="Aquarium. Tap the water to make bubbles and drop food."></canvas>
 <div id="sheen"></div>
+<div id="zBar" role="group" aria-label="Layer of the chosen decoration"><button class="btn aqua sq" data-s="-1" aria-label="Smaller">−</button><button class="btn aqua sq" data-s="1" aria-label="Bigger">+</button><button class="btn aqua" data-z="1">In front</button><button class="btn aqua" data-z="-1">Behind</button></div>
 <div id="dim"></div>
 
 <header id="hud" class="glass" aria-live="polite">
@@ -254,7 +256,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = 35; // bump on every change; shown at the bottom of the Lagoon tab
+const GAME_VERSION = 36; // bump on every change; shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -323,7 +325,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false,
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{},
   set:{music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', filter:'retro', filterChosen:false, ball:'rainbow'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
@@ -846,10 +848,11 @@ function sized(im, w) {
   return c;
 }
 // Draw a picture with its bottom middle at x, y
-function put(im, x, y, w) { const h = w * im.height / im.width; ctx.drawImage(sized(im, w), x - w / 2, y - h, w, h); return h; }
+let zoomK = 1; // size of the piece being painted, so an enlarged one uses a sharper picture
+function put(im, x, y, w) { const h = w * im.height / im.width; ctx.drawImage(sized(im, w * zoomK), x - w / 2, y - h, w, h); return h; }
 // Same, but the top sways in the water like a real plant
 function putSway(im, x, y, h, t, ph, amp) {
-  const w = h * im.width / im.height, c = sized(im, w), step = Math.max(2, Math.round(3 * DPR)), n = Math.ceil(c.height / step), dy = h / c.height;
+  const w = h * im.width / im.height, c = sized(im, w * zoomK), step = Math.max(2, Math.round(3 * DPR)), n = Math.ceil(c.height / step), dy = h / c.height;
   y = Math.round(y * DPR) / DPR;
   for (let i = 0; i < n; i++) {
     const sy = i * step, sh = Math.min(step, c.height - sy), k = 1 - sy / c.height;
@@ -1313,7 +1316,12 @@ cv.addEventListener('pointerdown', e => {
   audioInit();
   const x = e.clientX, y = e.clientY;
   if (document.body.classList.contains('zen')) return;
-  if (editing) { const o = itemAt(x, y); if (o) { drag = {k:o.k, off:x - o.x}; cv.setPointerCapture(e.pointerId); sClick(); } return; }
+  if (editing) { // what is already chosen stays in the hand; a second tap without moving takes the next thing under the finger
+    const all = itemsAt(x, y), i = all.findIndex(o => o.k === picked), o = all[Math.max(0, i)];
+    picked = o ? o.k : null;
+    if (o) { drag = {k:o.k, off:x - o.x, x, y, next:i >= 0 ? all[(i + 1) % all.length].k : null}; cv.setPointerCapture(e.pointerId); sClick(); }
+    return;
+  }
   if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12) {
     ball.held = {x, y, t:performance.now(), vx:0, vy:0}; cv.setPointerCapture(e.pointerId); sClick(); return;
   }
@@ -1350,7 +1358,20 @@ cv.addEventListener('pointerdown', e => {
 let lastTap = 0;
 const hold = {t:0, x:0, y:0};
 cv.addEventListener('contextmenu', e => e.preventDefault()); // a long press on phones would open a menu
-let editing = false, drag = null;
+let editing = false, drag = null, picked = null; // picked = the thing that was tapped last in move mode: it gets the two layer buttons
+function placeBar() {
+  const o = editing && picked && !picked.startsWith('lily') && items().find(o => o.k === picked), bar = $('zBar');
+  bar.classList.toggle('on', !!o); if (!o) return;
+  const w = bar.offsetWidth / 2 + 8;
+  bar.style.left = Math.max(w, Math.min(tankW - w, o.cx)) + 'px'; bar.style.top = Math.max(104, o.y - o.h - 62) + 'px';
+}
+$('zBar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !picked) return;
+  if (b.dataset.s) { S.size[picked] = Math.max(.5, Math.min(2, sizeOf(picked) * (b.dataset.s > 0 ? 1.12 : 1 / 1.12))); if (Math.abs(S.size[picked] - 1) < .04) delete S.size[picked]; sClick(); save(); return; }
+  const d = +b.dataset.z, all = Object.values(S.z); S.z[picked] = d > 0 ? Math.max(0, ...all) + 1 : Math.min(0, ...all) - 1;
+  const o = items().find(o => o.k === picked); if (o) for (let i = 0; i < 8; i++) spark(o.cx + R(-.5, .5) * o.w, o.y - R(0, 1) * o.h, 190);
+  sClick(); save();
+});
 // Cursor over the tank: a hand on things you can tap, a grabbing hand for the ball and for moving decorations
 const CUR = {
   arrow:'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fff%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23c9f1ff%27%2F%3E%3Cstop%20offset%3D%27.52%27%20stop-color%3D%27%236fd0fa%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23d8f6ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%27url(%23g)%27%20stroke%3D%27%230a5a9c%27%20stroke-width%3D%271.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M4%203l17%2014-8%20.8%204.600%208.600-4%202-4.400-8.800L4%2025z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 4 3,auto',
@@ -1376,7 +1397,7 @@ function fishAt(x, y) { return sprites.filter(s => { const [hw, hh] = half(s); r
 cv.addEventListener('pointermove', e => {
   const x = e.clientX, y = e.clientY;
   if (Math.hypot(x - hold.x, y - hold.y) > 14) clearTimeout(hold.t);
-  if (drag) { S.pos[drag.k] = Math.max(.02, Math.min(.98, (x - drag.off) / tankW)); return; }
+  if (drag) { if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 6) return; drag.moved = 1; S.pos[drag.k] = Math.max(.02, Math.min(.98, (x - drag.off) / tankW)); return; }
   const cr = crab.held;
   if (cr) {
     if (!cr.moved && Math.hypot(x - cr.x, y - cr.y) > 6) { cr.moved = true; if (A.ctx) tone(420, A.ctx.currentTime, {vol:.12, a:.003, d:.12, to:640}); }
@@ -1390,7 +1411,7 @@ cv.addEventListener('pointermove', e => {
 });
 function letGo() {
   clearTimeout(hold.t);
-  if (drag) { drag = null; save(); }
+  if (drag) { if (!drag.moved && drag.next) picked = drag.next; drag = null; save(); }
   const cr = crab.held;
   if (cr) {
     crab.held = null; crab.v = 0;
@@ -1424,12 +1445,12 @@ function update(dt) {
   if (streamT <= 0 && scene.streams.length) {
     streamT = R(.5, 1.5) / (.4 + .65 * scene.streams.length); // about 1 bubble a second with one stone, more than 4 with six
     const [si, s0] = pick(scene.streams), sx = at('air' + si, s0);
-    const im = pic('airstone'), br = R(5, 12) * (unit / 34), top = baseF() - unit * (im ? .7 * im.height / im.width : .42);
+    const im = pic('airstone'), br = R(5, 12) * (unit / 34), top = standY('air' + si, baseF()) - sizeOf('air' + si) * unit * (im ? .7 * im.height / im.width : .42);
     bubbles.push({x:sx + R(-2, 2), y:top - br * .8, r:br, vy:R(45, 75), ph:R(0, 6)});
   }
   for (const [i, s0] of scene.streams) if (Math.random() < dt * 1.3) { // fine bubbles in between, only for the look
     const im = pic('airstone');
-    bubbles.push({x:at('air' + i, s0) + R(-.14, .14) * unit, y:baseF() - unit * (im ? .7 * im.height / im.width : .42), r:R(1.5, 3.5) * (unit / 34), vy:R(70, 105), ph:R(0, 6), tiny:1});
+    bubbles.push({x:at('air' + i, s0) + R(-.14, .14) * unit, y:standY('air' + i, baseF()) - sizeOf('air' + i) * unit * (im ? .7 * im.height / im.width : .42), r:R(1.5, 3.5) * (unit / 34), vy:R(70, 105), ph:R(0, 6), tiny:1});
   }
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i]; b.y -= b.vy * dt; b.ph += dt * 3; b.x += Math.sin(b.ph) * dt * 14;
@@ -1689,18 +1710,20 @@ function blade(x, y, h, w, t, ph, sp, lean, c1, c2) {
 }
 const rockOn = () => pic('rock') && !groundPic();
 const grassH = p => Math.min(p.h * floorY * 1.28, unit * 4.4);
-function drawPlants(t, kelp) {
-  if (kelp && rockOn()) put(pic('rock'), at('rock', .76), floorY + 4, unit * 4.4); // behind everything
+function drawPlants(t, kelp, add) {
+  if (kelp && rockOn()) add('rock', floorY + 4, () => put(pic('rock'), at('rock', .76), floorY + 4, unit * 4.4)); // behind everything
   for (const [pi, p] of scene.plants.entries()) {
     if (!!p.kelp !== kelp) continue;
+    add('plant' + pi, kelp ? floorY + 6 : baseB(), () => {
     const names = ARTS[S.set.art]?.plants || [], im = pic(p.kelp ? 'kelp' : names[pi % names.length]);
     if (im) { // one picture is a whole bunch
       if (p.kelp) for (let i = 0; i < 2; i++) putSway(im, at('plant' + pi, p.x) + i * unit * 1.1, floorY + 6, p.h * floorY * (i ? .68 : .95), t, i * 2 + p.x * 9, .05);
       else putSway(im, at('plant' + pi, p.x), baseB(), grassH(p), t, p.x * 9, .03);
-      continue;
+      return;
     }
     const h = p.h * floorY, w = Math.max(6, p.w * tankW * (p.kelp ? 1 : 1.4));
     p.ph.forEach(([ph, sp, lean], i) => blade(at('plant' + pi, p.x) + (i - p.n / 2) * w * .6, floorY + 4, h * (.7 + (i % 3) * .15), w, t, ph, sp, lean, ...p.c));
+    });
   }
 }
 function glossyBall(x, y, r, c1, c2) {
@@ -1714,7 +1737,7 @@ const at = (k, def) => (S.pos[k] ?? def) * tankW;
 // Everything that can be moved, with its box on screen. id = the decoration it belongs to
 function items() {
   const u = unit, B = baseB(), F = baseF(), out = [],
-    add = (k, id, def, w, h, y = B, dx = 0, line = y === F ? 'f' : 'b') => out.push({k, id, x:at(k, def), cx:at(k, def) + dx, y, w, h, line}); // line: which shadow pass, '' = none
+    add = (k, id, def, w, h, y = B, dx = 0, line = y === F ? 'f' : 'b') => { const z = S.z[k] || 0, n = sizeOf(k); out.push({k, id, x:at(k, def), cx:at(k, def) + dx * n, y:standY(k, y), w:w * n, h:h * n, line:z > 0 ? 'f' : z < 0 ? '' : line}); }; // line: which shadow pass, '' = none
   for (const id in PROPS) if (seen(id) && pic(id)) { const w = propW(id); add(id, id, PROPS[id].x, w, w * pic(id).height / pic(id).width, propY(id)); }
   if (rockOn()) add('rock', '', .76, u * 4.4, u * 2.6, B, 0, '');
   scene.plants.forEach((p, i) => add('plant' + i, p.kelp ? 'kelp' : '', p.x, u * (p.kelp ? 3.4 : 3.2), p.kelp ? p.h * floorY : grassH(p), B, p.kelp && pic('kelp') ? u * .55 : 0, p.kelp ? '' : 'b'));
@@ -1741,7 +1764,7 @@ function shuffleTank() {
   }
 }
 // The smallest thing under the finger wins, so a moss ball in front of the ship can still be picked
-const itemAt = (x, y) => items().filter(o => Math.abs(x - o.cx) < Math.max(18, o.w / 2) && y < o.y + 12 && y > o.y - Math.max(30, o.h)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+const itemsAt = (x, y) => items().filter(o => Math.abs(x - o.cx) < Math.max(18, o.w / 2) && y < o.y + 12 && y > o.y - Math.max(30, o.h)).sort((a, b) => a.w * a.h - b.w * b.h), itemAt = (x, y) => itemsAt(x, y)[0];
 function sparkle(id) { // the small visual that goes with a decoration's sound
   const its = items().filter(o => o.id === id), o = its[Math.floor(Math.random() * its.length)];
   if (id === 'aurora' && seen('aurora')) { for (let i = 0; i < 16; i++) spark(R(0, tankW), floorY * R(.12, .45), R(100, 170)); return; }
@@ -1988,15 +2011,19 @@ function sZap() { // two or three short buzzes: a rough hum that only keeps its 
 }
 
 /* ---------- pirate things ---------- */
-const propY = id => PROPS[id].back ? baseB() : baseF();
+/* Layers: S.z[key] = where the player put a thing. 0 or nothing = its normal place, above 0 = in front of everything, below 0 = behind
+   everything. It also changes the line it stands on, so a ship in front really stands in front and doesn't float. */
+const standY = (k, def) => !S.z[k] ? def : S.z[k] > 0 ? baseF() : floorY + 5;
+const sizeOf = k => S.size[k] || 1; // the player's own size for a thing, .5 to 2. It grows from the ground up
+const propDef = id => PROPS[id].back ? baseB() : baseF(), propY = id => standY(id, propDef(id));
 const propW = id => PROPS[id].w * unit * (tankW < 600 ? .72 : 1); // phones have less room
-function drawProps(back) {
-  for (const id in PROPS) if (!!PROPS[id].back === back && seen(id) && pic(id)) put(pic(id), at(id, PROPS[id].x), propY(id), propW(id));
+function drawProps(back, add) {
+  for (const id in PROPS) if (!!PROPS[id].back === back && seen(id) && pic(id)) add(id, propDef(id), () => put(pic(id), at(id, PROPS[id].x), propDef(id), propW(id)));
 }
 function propLights(t, lv) { // called while blending with 'lighter'
   for (const id in PROPS) {
     const P = PROPS[id], im = pic(id); if (!P.lights || !im || !seen(id)) continue;
-    const w = propW(id), ph = w * im.height / im.width, x0 = at(id, P.x) - w / 2, y0 = propY(id) - ph;
+    const w = propW(id) * sizeOf(id), ph = w * im.height / im.width, x0 = at(id, P.x) - w / 2, y0 = propY(id) - ph;
     P.lights.forEach(([x, y, r, c], i) => { // lantern flicker
       const f = (.8 + .2 * Math.sin(t * 2.3 * motion + i * 2 + x * 9) * Math.sin(t * 1.1 * motion + i)) * lv, R0 = w / P.w * r * .62;
       glow(x0 + x * w, y0 + y * ph, R0, `rgba(${c},${.6 * f})`); glow(x0 + x * w, y0 + y * ph, R0 * .4, `rgba(${c},${.7 * f})`);
@@ -2038,11 +2065,13 @@ function shipSurprise() {
   if (A.ctx) { const t = A.ctx.currentTime; tone(85, t, {vol:.3, a:.005, d:.5, to:45}); [67, 71, 74, 79].forEach((m, i) => bell(m, t + .15 + i * .09, .08, 1.6)); }
 }
 const orbY = () => baseF() - unit * (pic('orb') ? 1.28 : .6); // middle of the glowing ball
-function drawDecor(t) {
-  const u = unit;
-  drawProps(true);
-  if (seen('drift') && pic('driftwood')) put(pic('driftwood'), at('drift', .62), baseB(), u * 5.4);
-  else if (seen('drift')) {
+function pieces(t) { // everything that can be moved, sorted from back to front. stage 0 = behind the sand, 1 = on the back line, 2 = on the front line
+  const u = unit, out = []; let stage = 0;
+  const add = (k, def, paint) => { const z = S.z[k] || 0; out.push({k, z, def, paint, stage:z < 0 ? 0 : z > 0 ? 2 : stage}); };
+  drawPlants(t, true, add); stage = 1;
+  drawProps(true, add);
+  if (seen('drift')) add('drift', baseB(), () => {
+    if (pic('driftwood')) { put(pic('driftwood'), at('drift', .62), baseB(), u * 5.4); return; }
     const x = at('drift', .62), w = u * 4;
     ctx.lineCap = 'round';
     ctx.strokeStyle = dark ? '#5b4636' : '#8a5f3c'; ctx.lineWidth = u * .55;
@@ -2051,9 +2080,9 @@ function drawDecor(t) {
     ctx.beginPath(); ctx.moveTo(x - w / 2 + 4, floorY); ctx.bezierCurveTo(x - w * .4, floorY - u * 3.35, x + w * .3, floorY - u * 3.55, x + w / 2 - 2, floorY - 4); ctx.stroke();
     ctx.lineWidth = u * .22; ctx.strokeStyle = dark ? '#5b4636' : '#8a5f3c';
     ctx.beginPath(); ctx.moveTo(x + w * .05, floorY - u * 2.4); ctx.lineTo(x + w * .25, floorY - u * 3.3); ctx.stroke();
-  }
-  if (seen('coral') && pic('coral')) put(pic('coral'), at('coral', .9), baseB(), u * 4.4);
-  else if (seen('coral')) {
+  });
+  if (seen('coral')) add('coral', baseB(), () => {
+    if (pic('coral')) { put(pic('coral'), at('coral', .9), baseB(), u * 4.4); return; }
     const x = at('coral', .9), y = floorY + 4;
     const br = (x0, y0, a, l, d) => {
       if (d === 0) return;
@@ -2063,15 +2092,14 @@ function drawDecor(t) {
     };
     ctx.lineCap = 'round'; ctx.strokeStyle = '#ff7f2a'; br(x, y, -Math.PI / 2 - .1, u * 1.2, 5);
     ctx.strokeStyle = 'rgba(255,205,150,.8)'; ctx.lineWidth = u * .05; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x - 4, y - u * 1.1); ctx.stroke();
-  }
+  });
   // stones and small things stand in front of the grass
-  drawPlants(t, false);
-  drawLip(t, BACK); shadows(false);
-  drawProps(false);
+  drawPlants(t, false, add); stage = 2;
+  drawProps(false, add);
   // the air stones that make the bubble streams
-  for (const [i, s0] of scene.streams) { const sx = at('air' + i, s0); if (pic('airstone')) put(pic('airstone'), sx, baseF(), unit * .7); else glossyBall(sx, baseF() - u * .2, u * .22, '#dfe7ee', '#7d8f9f'); }
-  if (seen('moss')) scene.moss.forEach((m, i) => pic('moss') ? put(pic('moss'), at('moss' + i, m), baseF(), u * (.95 + i * .14)) : glossyBall(at('moss' + i, m), baseF() - u * .36, u * (.38 + i * .06), '#a8ec72', '#2b7c2a'));
-  if (seen('orb')) {
+  for (const [i, s0] of scene.streams) add('air' + i, baseF(), () => { const sx = at('air' + i, s0); if (pic('airstone')) put(pic('airstone'), sx, baseF(), unit * .7); else glossyBall(sx, baseF() - u * .2, u * .22, '#dfe7ee', '#7d8f9f'); });
+  if (seen('moss')) scene.moss.forEach((m, i) => add('moss' + i, baseF(), () => pic('moss') ? put(pic('moss'), at('moss' + i, m), baseF(), u * (.95 + i * .14)) : glossyBall(at('moss' + i, m), baseF() - u * .36, u * (.38 + i * .06), '#a8ec72', '#2b7c2a')));
+  if (seen('orb')) add('orb', baseF(), () => {
     const x = at('orb', .46), y = orbY(), r = u * .55, pulse = .6 + .4 * Math.sin(t * .8 * motion);
     const halo = ctx.createRadialGradient(x, y, r * .2, x, y, r * 4);
     halo.addColorStop(0, `rgba(140,255,240,${.35 * pulse})`); halo.addColorStop(1, 'rgba(140,255,240,0)');
@@ -2081,15 +2109,16 @@ function drawDecor(t) {
     glossyBall(x, y, r, 'rgba(235,255,255,.95)', 'rgba(40,190,220,.75)');
     ctx.fillStyle = '#6e7f8e'; ctx.beginPath(); ctx.ellipse(x, baseF() - u * .08, r * .9, r * .28, 0, 0, 7); ctx.fill();
     }
-  }
-  if (seen('clam') && pic('clam_top') && pic('clam_bottom') && pic('pearl')) {
+  });
+  if (seen('clam')) add('clam', baseF(), () => {
+  if (pic('clam_top') && pic('clam_bottom') && pic('pearl')) {
     const x = at('clam', .24), w = u * 2.2, o = scene.clamOpen, y = baseF(), bh = put(pic('clam_bottom'), x, y, w);
     if (o > .05) put(pic('pearl'), x, y - bh * .88 + w * .19, w * .19);
     // The lid tilts up around its back edge: seen from the front it gets taller, and its front edge lifts off the
     // lower shell but always stays touching it, so it never floats in the water
     const lid = pic('clam_top'), lw = w * 1.03, lh = lw * lid.height / lid.width * (.84 + o * .24), edge = y - bh * (.42 + o * .32);
-    ctx.drawImage(sized(lid, lw), x - lw / 2, edge - lh, lw, lh);
-  } else if (seen('clam')) {
+    ctx.drawImage(sized(lid, lw * zoomK), x - lw / 2, edge - lh, lw, lh);
+  } else {
     const x = at('clam', .24), y = baseF() - u * .3, r = u * 1.1, o = scene.clamOpen;
     ctx.fillStyle = dark ? '#6e7aa0' : '#b8c4e8';
     ctx.beginPath(); ctx.ellipse(x, y, r, r * .35, 0, 0, Math.PI); ctx.fill();
@@ -2101,7 +2130,22 @@ function drawDecor(t) {
     for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(r + Math.cos(Math.PI + i * Math.PI / 6) * r, Math.sin(Math.PI + i * Math.PI / 6) * r * .55); ctx.stroke(); }
     ctx.restore();
   }
-  drawLip(t, FRONT); shadows(true);
+  });
+  return out.sort((a, b) => a.z - b.z);
+}
+function paintStage(list, n) {
+  let where = null; // middle of each thing, only needed for the ones with their own size
+  for (const p of list) if (p.stage === n) {
+    const k = sizeOf(p.k); if (!p.z && k === 1) { p.paint(); continue; }
+    ctx.save(); ctx.translate(0, Math.round((standY(p.k, p.def) - p.def) * DPR) / DPR); // whole pixels, or the swaying slices show seams
+    if (k !== 1) { where = where || new Map(items().map(o => [o.k, o.x])); const x = where.get(p.k) || 0; ctx.translate(x, p.def); ctx.scale(k, k); ctx.translate(-x, -p.def); }
+    zoomK = k; p.paint(); zoomK = 1; ctx.restore();
+  }
+}
+function drawDecor(t, list) {
+  const u = unit;
+  paintStage(list, 1); drawLip(t, BACK); shadows(false);
+  paintStage(list, 2); drawLip(t, FRONT); shadows(true);
   if (seen('peb')) for (const [i, p] of scene.pebbles.entries()) { // pebbles lie on top, some nearer and some further
     const x = p.x * tankW, r = u * .22 * p.w, im = pic('pebble' + (i % 3 + 1)), y = floorY + u * (.5 + (i * 2 % 3) * .07);
     shadow(x, y + r * .25, r * 3.3, .5);
@@ -2208,7 +2252,7 @@ function drawNight(t, lv) {
     if (s.f.kind === 'whale') glow(s.x, s.y, s.s * .7, `rgba(120,200,255,${.18 * lv})`);
   }
   propLights(t, lv);
-  if (seen('orb')) glow(at('orb', .46), orbY(), unit * 3.2, `rgba(120,255,235,${.5 * lv})`);
+  if (seen('orb')) glow(at('orb', .46), standY('orb', baseF()) - (baseF() - orbY()) * sizeOf('orb'), unit * 3.2 * sizeOf('orb'), `rgba(120,255,235,${.5 * lv})`);
   if (seen('aurora')) glow(tankW * .5, floorY * .25, tankW * .45, `rgba(90,255,180,${.08 * lv})`);
   ctx.globalCompositeOperation = 'source-over';
   // bubbles catch the moonlight
@@ -2222,9 +2266,10 @@ function draw(t) {
   const bub = bubPic();
   if (lightNow < 0) lightNow = lightTarget();
   drawWater(t);
-  drawPlants(t, true);
+  const list = pieces(t);
+  paintStage(list, 0);
   drawSand(t);
-  drawDecor(t); // draws the grass too
+  drawDecor(t, list); // draws the grass too
   drawEel(t);
   for (const f of foods) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3.2, 0, 7); ctx.fill(); }
   for (const s of sprites) {
@@ -2257,10 +2302,11 @@ function draw(t) {
   }
   endFilter();
   if (editing) { // outline everything that can be moved
-    ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
-    for (const o of items()) { ctx.strokeStyle = drag && drag.k === o.k ? '#ffb35c' : 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.roundRect(o.cx - o.w / 2, o.y - o.h, o.w, o.h, 10); ctx.stroke(); }
+    for (const o of items().sort((a, b) => (a.k === picked) - (b.k === picked))) { // the chosen one last, with a strong frame
+      const on = picked === o.k; ctx.setLineDash(on ? [] : [6, 5]); ctx.lineWidth = on ? 3.5 : 2; ctx.strokeStyle = on ? '#ffb35c' : `rgba(255,255,255,${picked ? .35 : .75})`; ctx.beginPath(); ctx.roundRect(o.cx - o.w / 2, o.y - o.h, o.w, o.h, 10); ctx.stroke(); }
     ctx.setLineDash([]);
   } else drawTags();
+  if (editing || picked) { if (!editing) picked = null; placeBar(); }
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   for (const f of floats) {
     ctx.globalAlpha = Math.min(1, f.life * 1.6);
@@ -2486,7 +2532,7 @@ L.addEventListener('click', e => {
     const p = pendingPearls();
     const fp = S.fav && findPet(S.fav);
     ask('Release to the sea?', `Your fish, upgrades and decorations swim off to the open sea, and you get ${p} new pearls: your bonus goes from +${fmt((pearlMult() - 1) * 100)}% to +${fmt((pearlMult(S.pearls + p) - 1) * 100)}%. ${S.fav ? 'Your favourite comes back with the first fish of its kind.' : ''}`, 'Release', () => {
-      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, hide:S.hide, quiet:S.quiet, looks:S.looks};
+      const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, quiet:S.quiet, looks:S.looks};
       S = Object.assign(fresh(), keep); sprites = []; buildScene(); syncSprites(); sGold(); render(); save();
       toast(`You now have ${S.pearls} pearls`, 1);
     });
@@ -2519,9 +2565,9 @@ L.addEventListener('change', e => {
 });
 SUB.addEventListener('click', e => {
   const m = e.target.closest('[data-e]')?.dataset.e;
-  if (m === 'move') { if (mini) { toast('Bring the tank back first'); return; } editing = !editing; drag = null; sClick(); if (editing) toast('Drag plants and decorations left or right'); save(); renderSub(); return; }
+  if (m === 'move') { if (mini) { toast('Bring the tank back first'); return; } editing = !editing; drag = null; sClick(); if (editing) toast('Drag things left or right. Tap one to change its size or layer.'); save(); renderSub(); return; }
   if (m === 'shuffle') { shuffleTank(); if (A.ctx) sBuy(); save(); return; }
-  if (m === 'reset') { S.pos = {}; sClick(); save(); return; }
+  if (m === 'reset') { S.pos = {}; S.z = {}; S.size = {}; sClick(); save(); return; }
   const b = e.target.closest('[data-m]'); if (!b) return; buyMode = b.dataset.m === 'max' ? 'max' : +b.dataset.m; sClick(); render(); });
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
