@@ -4,3 +4,6 @@ PROJECT-NOTES.md
 CONTINUE_HERE.md
 old_save.txt
 *.zip
+
+# The Windows app that desktop/build.js makes
+dist/

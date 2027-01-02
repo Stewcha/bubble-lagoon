@@ -61,6 +61,13 @@ body.collapsed #list,body.collapsed #sub{display:none}
 .seg{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(0,90,160,.12)}
 .seg button{appearance:none;border:0;border-radius:99px;min-width:46px;min-height:34px;font:800 14px/1 inherit;font-family:inherit;color:var(--ink);background:transparent;cursor:pointer}
 .seg.wide{flex:1 1 100%}.seg button{position:relative}.seg b{position:absolute;top:5px;right:10px;width:9px;height:9px;border-radius:50%;background:#ff8a1e;box-shadow:0 0 6px #ff8a1e;display:none}.seg .dot b{display:block}.seg.wide button{flex:1;min-height:38px}
+@media(max-width:420px){.seg.wide button{min-width:0;padding:0 2px;font-size:13px;flex:1 1 auto}}
+.awT{margin:8px 6px 0;font-size:15px;font-weight:900;color:var(--sub)}
+.row.aw em{font:800 12px/1.2 Nunito,sans-serif;color:var(--sub);text-align:right;padding-right:6px;display:grid;justify-items:end;gap:1px;white-space:nowrap}.row.aw .pbar{height:7px;margin:5px 0 1px}
+.medal{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 22%,#dff4ff,#7fb4d8 55%,#3f7199);border:2px solid rgba(255,255,255,.55);box-shadow:inset 0 2px 5px rgba(255,255,255,.7),0 2px 6px rgba(0,30,70,.35)}
+.medal img{width:36px;height:36px;object-fit:contain}.medal img[src*="/ground/"]{width:100%;height:100%;object-fit:cover;object-position:20% 100%}.row.aw:not(.yes) .medal{filter:grayscale(1) brightness(.72);opacity:.75}
+.row.aw.yes{border-color:rgba(255,196,92,.75)}.yes .medal{background:radial-gradient(circle at 35% 22%,#fffbe0,#ffcf5a 55%,#e08a12);border-color:#ffe9a8}.yes em svg{width:24px;height:24px;color:#6fe08a}
+.toast.aw{display:grid;grid-template-columns:44px auto;gap:0 12px;align-items:center;text-align:left;font-size:17px}.toast.aw img{grid-row:1/3;width:44px;height:40px;object-fit:contain}.toast.aw small{font-size:12px;color:var(--sub)}
 .sl.main{font-size:17px;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--rowE)}
 .seg button.on{background:#fff;color:var(--a3);box-shadow:0 1px 4px rgba(0,60,120,.25)}
 /* Glossy Aero scrollbars in the style's accent colours. Chrome ignores ::-webkit-scrollbar when
@@ -291,7 +298,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.55'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.56'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -389,7 +396,7 @@ const DECOR = [
 ];
 
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{}, kin:{}, book:{},
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{}, kin:{}, book:{}, done:{}, // done[achievement id] = when it was reached. Stays forever, also after a release or Destroy tank
   rel:0, born:Date.now(), past:{tanks:0, rel:0, made:0, all:0, played:0}, // rel = releases of this tank, born = when it was started, past = the sums of all tanks that were destroyed
   set:{vol:1, music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', back:'none', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
@@ -555,6 +562,8 @@ function load(d) {
   S.kin = kin; S.book = book;
   if (o && typeof o === 'object' && !o.born) { S.born = 0; S.rel = S.pearls > 0 ? 1 : 0; } // older saves did not count: pearls mean at least one release
   const past = {...fresh().past}; for (const k in past) past[k] = Math.max(0, +S.past?.[k] || 0); S.past = past;
+  // achievements (0.56): only known names. A save from before them gets all it has earned at once, with one message
+  const done = {}; for (const a of AWARDS) if (S.done && Object.hasOwn(S.done, a.id)) done[a.id] = +S.done[a.id] || Date.now(); S.done = done;
   // v6: Deep blue became the default. Saves where the player never picked a style move to it.
   if (!S.set.styleChosen) S.set.style = 'deep';
   // v10: the same for the art, where the mix became the default
@@ -2468,7 +2477,7 @@ const fishCount = () => FISH.reduce((a, f) => a + (S.fish[f.id] || 0), 0);
 const eelSafe = s => (S.fish[s.f.id] || 0) < 2 || (s.pet && (s.pet.k === S.fav || !NAMES.includes(s.pet.n)));
 const HUNT_FROM = .36; // it comes in calmly, and only charges up and hunts from here on
 function callEel() {
-  eel = {x:0, dir:Math.random() < .5 ? 1 : -1, z:1.7, y:R(.38, .62), p:R(0, 6), t:12, zap:0, zaps:[HUNT_FROM], hunt:1, left:Math.floor(R(3, 7)), wait:0, got:{}, back:0};
+  award('eel'); eel = {x:0, dir:Math.random() < .5 ? 1 : -1, z:1.7, y:R(.38, .62), p:R(0, 6), t:12, zap:0, zaps:[HUNT_FROM], hunt:1, left:Math.floor(R(3, 7)), wait:0, got:{}, back:0};
 }
 function huntEel(dt) {
   const e = eel; e.wait -= dt; if (e.x < HUNT_FROM + .03 || e.wait > 0 || e.left <= 0) return;
@@ -2693,6 +2702,7 @@ function pullLily(x, y) {
   if (!q.moved) { q.moved = true; if (A.ctx) tone(330, A.ctx.currentTime, {vol:.1, a:.01, d:.22, to:210}); }
   const soft = (v, m) => m * Math.tanh(v / m); // the further, the harder it pulls back, like a rubber band
   q.tx = soft(x - q.x, unit * 2.2); q.ty = Math.max(-4, soft(y - q.y, Math.min(unit * 6, floorY * .45)));
+  if (q.ty > Math.min(unit * 6, floorY * .45) * .6) award('lily');
 }
 function dropLily() {
   const q = lilyHeld, l = lilies[q.i]; lilyHeld = null;
@@ -2949,7 +2959,7 @@ function toast(msg, warm) {
   const d = document.createElement('div');
   d.className = 'toast glass'; d.textContent = msg;
   if (warm) d.style.boxShadow = '0 0 24px rgba(255,160,50,.6), inset 0 1px 0 #fff';
-  $('toasts').appendChild(d); setTimeout(() => d.remove(), 4200);
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 4200); return d;
 }
 function ask(title, msg, ok, cb) {
   $('dlgT').textContent = title; $('dlgM').textContent = msg; $('dlgOk').textContent = ok;
@@ -2966,7 +2976,7 @@ function numberTable() { // what K, M, B ... mean. The one your drops are at now
     <table><tr><th>Short</th><td>Name</td><td>Zeros</td></tr>${U.slice(1).map((u, i) => row(i + 1, u, U_NAMES[i + 1], (i + 1) * 3)).join('')}${row(U.length, 'aa', 'the next step', U.length * 3)}${row(-1, 'ab, ac ...', 'and so on', '+3 each')}</table></details>`;
 }
 const times = n => n + (n === 1 ? ' time' : ' times');
-const PAGES = {sea:'Pearls', book:'Book', sound:'Sound', look:'Look', save:'Save'}; let page = 'sea'; // the pages inside the Lagoon tab
+const PAGES = {sea:'Pearls', book:'Book', awards:'Awards', sound:'Sound', look:'Look', save:'Save'}; let page = 'sea'; // the pages inside the Lagoon tab
 const TANK_PAGES = {items:'Decorations', look:'Appearance'}; let tankPage = 'items'; // and inside the Tank tab: things with a bonus, and things that only change how it looks
 const pageBar = (pages, now) => `<div class="seg wide">${Object.entries(pages).map(([k, n]) => `<button data-pg="${k}" class="${now === k ? 'on' : ''}" aria-pressed="${now === k}">${n}<b></b></button>`).join('')}</div>`;
 function renderSub() {
@@ -3047,7 +3057,7 @@ function render() {
         <div>Species made<b>${S.past.made + bookCount()}</b></div><div>Drops collected<b>${fmt(S.past.all + S.all)}</b></div>
         <div>Time with your fish<b>${Math.floor((S.past.played + S.played) / 3600)}h ${Math.floor((S.past.played + S.played) % 3600 / 60)}m</b></div></div></div>
       ${numberTable()}`,
-      book:bookPage,
+      book:bookPage, awards:awardsPage,
       sound:() => `<div class="card"><h3>Sound</h3>
         <label class="sl main">Everything<input type="range" id="vAll" min="0" max="1" step=".05" value="${s.vol}"></label>
         <label class="sl">Music<input type="range" id="vMusic" min="0" max="1" step=".05" value="${s.music}"></label>
@@ -3174,12 +3184,12 @@ L.addEventListener('click', e => {
     navigator.clipboard?.writeText(code).then(() => toast('Save code copied'), () => toast('Select the code above and copy it'));
   } else if (b.id === 'bLoad') {
     try { const o = JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim())))); if (!o.fish) throw 0;
-      ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { load(o); S.last = Date.now(); applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); resize(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
+      ask('Load this save?', 'Your current tank will be replaced by the pasted one.', 'Load', () => { const done = S.done; load(o); S.done = {...done, ...S.done}; S.last = Date.now(); applyStyle(); loadArt(); loadGround(); loadBall(); makeIcons(); resize(); sprites = []; buildScene(); syncSprites(); render(); save(); toast('Save loaded'); });
     } catch (err) { toast("That code doesn't look like a Bubble lagoon save"); }
   } else if (b.id === 'bReset') {
 const own = bookCount();
-    ask('Destroy this tank?', `You lose everything: all your fish, decorations, dyes, ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}${own ? ` and ${own} species you made yourself. Every fish gets its original colour back` : ''}. Your settings stay.`, 'Destroy it', () => {
-      const set = S.set, code = saveCode(), o = S.past, past = {tanks:o.tanks + 1, rel:o.rel + S.rel, made:o.made + own, all:o.all + S.all, played:o.played + S.played}; S = fresh(); S.past = past; bookF = FISH[0].id; S.set = Object.assign(set, {ground:'plain', ball:'rainbow', back:'none'}); sprites = []; makeIcons(); buildScene(); syncSprites(); render(); save();
+    ask('Destroy this tank?', `You lose everything: all your fish, decorations, dyes, ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}${own ? ` and ${own} species you made yourself. Every fish gets its original colour back` : ''}. Your settings and achievements stay.`, 'Destroy it', () => {
+      const set = S.set, code = saveCode(), o = S.past, past = {tanks:o.tanks + 1, rel:o.rel + S.rel, made:o.made + own, all:o.all + S.all, played:o.played + S.played}; const done = S.done; S = fresh(); S.past = past; S.done = done; bookF = FISH[0].id; S.set = Object.assign(set, {ground:'plain', ball:'rainbow', back:'none'}); sprites = []; makeIcons(); buildScene(); syncSprites(); render(); save();
       $('saveTxt').value = code; toast('A new start! Changed your mind? Your old tank is on the Save page: press Load pasted.', 1);
     });
   }
@@ -3294,17 +3304,30 @@ function moveTank(win) { // win = the mini window, or null to come back to the p
   if (gold) gold.r = unit * .75;
   sparks = []; syncSprites(); startLoop(); if (tab === 'tank') render();
 }
+function miniBar(win) { // in the app the mini window has no border: a grip to move it and a button to close it, both clear while the mouse is inside
+  const d = win.document, st = d.createElement('style'), bar = d.createElement('div');
+  st.textContent = `#grip,#shut{position:fixed;top:6px;opacity:.28;transition:opacity .25s;z-index:2}
+#grip{left:50%;width:76px;height:20px;margin-left:-38px;display:grid;place-items:center;-webkit-app-region:drag}#grip::before{content:"";width:52px;height:6px;border-radius:9px;background:#fff;box-shadow:0 1px 4px rgba(0,30,70,.7)}
+#shut{right:6px;width:24px;height:24px;padding:0;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:linear-gradient(#7fd4ff,#1a86cf);cursor:pointer;opacity:0;display:grid;place-items:center}
+#shut svg{width:12px;height:12px}body.in #grip,#shut:focus-visible{opacity:.95}body.in #shut{opacity:1}`;
+  bar.innerHTML = '<div id="grip" title="Move"></div><button id="shut" aria-label="Bring the tank back" title="Bring the tank back"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/></svg></button>';
+  d.head.append(st); d.body.append(bar); d.getElementById('shut').onclick = () => win.close();
+  let t = 0; const show = () => { d.body.classList.add('in'); clearTimeout(t); t = setTimeout(() => d.body.classList.remove('in'), 2500); };
+  d.addEventListener('pointermove', show); show();
+}
 $('bMini').onclick = async () => {
   audioInit(); sClick();
   if (mini) { mini.close(); return; }
-  if (!window.documentPictureInPicture) { toast('The mini window needs Chrome or Edge on a computer'); return; }
+  if (!window.documentPictureInPicture && !window.desktop) { toast('The mini window needs Chrome or Edge on a computer'); return; }
   try {
-    const win = await documentPictureInPicture.requestWindow({width:380, height:260});
+    const win = window.desktop ? open('about:blank', 'mini', 'width=380,height=260') : await documentPictureInPicture.requestWindow({width:380, height:260}); // the Windows app keeps its mini window on top by itself
+    for (let i = 0; i < 40 && (win.innerWidth < 100 || win.innerHeight < 60); i++) await new Promise(r => setTimeout(r, 25)); // a new window has no size yet, and the fish would be squeezed into a corner
     win.document.title = 'Bubble lagoon';
     const st = win.document.createElement('style'); st.textContent = 'html,body{margin:0;height:100%;overflow:hidden;background:#073566}canvas{display:block;width:100%;height:100%;touch-action:none}'; win.document.head.append(st);
     win.addEventListener('resize', () => { if (mini === win) resize(); });
     win.addEventListener('pagehide', () => { if (mini === win) moveTank(null); });
     moveTank(win);
+    if (window.desktop) miniBar(win);
   } catch (err) { toast('This browser did not allow the mini window here'); }
 };
 $('miniBack').onclick = () => mini && mini.close();
@@ -3375,7 +3398,7 @@ function openSea() {
 function toSea(change) {
   const p = pendingPearls(), fp = S.fav && findPet(S.fav), k = change && fp && kinAfter(fp.f, fp.p); closePet(); if (!p) return;
   if (k) { if (k.own) { delete S.kin[k.f.id]; delete fp.p.c; } else { const mine = S.book[k.f.id] = S.book[k.f.id] || {}; S.kin[k.f.id] = mine[k.c] = mine[k.c] || {c:k.c, n:`${PAINT[k.c].name} ${k.f.name.toLowerCase()}`.slice(0, KIN_LEN), b:Date.now()}; } }
-  const keep = {pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, rel:S.rel + 1, born:S.born, past:S.past, kin:S.kin, book:S.book, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
+  const keep = {done:S.done, pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, rel:S.rel + 1, born:S.born, past:S.past, kin:S.kin, book:S.book, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
   S = Object.assign(fresh(), keep); sprites = []; makeIcons(); buildScene(); syncSprites(); sGold(); render(); save();
   toast(`You now have ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}`, 1);
   if (k && !k.own) { bookF = k.f.id; if (!k.known) openKin(k.f, k.c, true); }
@@ -3408,6 +3431,68 @@ function tapBook(f, c) {
   toast(hasU(u.id) ? `${q}: give your favourite ${f.name.toLowerCase()} this colour, then release to the sea` : `${q} comes with "${u.name}" in the Upgrades tab`);
 }
 
+/* ---------- achievements ---------- */
+// id = also its name on Steam, so never change one. now = how far you are, of = the goal. Without now it is given by award(id) at the moment it happens.
+const allLooks = k => Object.keys(LOOKS[k]).filter(id => hasLook(k, id)).length, DYES = UPS.filter(u => u.dye || u.glow), A1 = 'assets/set1/', A2 = 'assets/set2/', AP = 'assets/pirate/';
+const AWARDS = [
+  {t:'Your fish'},
+  {id:'fish10', name:'First friends', how:'Have 10 fish', of:10, now:() => fishCount(), pic:'guppy'},
+  {id:'fish500', name:'Big family', how:'Have 500 fish', of:500, now:() => fishCount(), pic:'tetra'},
+  {id:'kinds', name:'One of each', how:'Have every kind of fish at the same time', of:FISH.length, now:() => FISH.filter(f => S.fish[f.id] > 0).length, pic:'angel'},
+  {id:'fav', name:'Best friend', how:'Choose a favourite fish', of:1, now:() => S.fav ? 1 : 0, pic:'gold'},
+  {id:'love', name:'So much love', how:'Pet your favourite until it is fully grown', of:FAV_PETS, now:() => S.fav && findPet(S.fav)?.p.l || 0, pic:'puffer'},
+  {id:'fed', name:'Dinner is ready', how:'Let your fish eat 500 times', of:500, now:() => S.fed, pic:'turtle'},
+  {t:'Your tank'},
+  {id:'decor', name:'Interior designer', how:'Own every decoration at the same time', of:DECOR.length, now:() => DECOR.filter(d => hasD(d.id)).length, pic:AP + 'chest.webp'},
+  {id:'stones', name:'Deep breath', how:'Own all 6 air stones', of:6, now:() => stones(), pic:A1 + 'airstone.webp'},
+  {id:'grounds', name:'Solid ground', how:'Own every ground', of:Object.keys(GROUNDS).length, now:() => allLooks('ground'), pic:'assets/ground/reef.webp'},
+  {id:'backs', name:'World traveller', how:'Own every background', of:Object.keys(BACKS).length, now:() => allLooks('back'), pic:AP + 'wheel.webp'},
+  {id:'balls', name:'Ball pit', how:'Own every beach ball', of:Object.keys(BALLS).length, now:() => allLooks('ball'), pic:'assets/balls/rainbow.webp'},
+  {id:'dyes', name:'Little painter', how:'Own every dye and every light', of:DYES.length, now:() => DYES.filter(u => hasU(u.id)).length, pic:'assets/balls/galaxy.webp'},
+  {t:'Play'},
+  {id:'taps', name:'Tap tap tap', how:'Tap the water 1,000 times', of:1000, now:() => S.taps, pic:A2 + 'flower.webp'},
+  {id:'pops', name:'Pop!', how:'Pop 1,000 bubbles', of:1000, now:() => S.pops, pic:A2 + 'bubble.webp'},
+  {id:'golds', name:'Golden touch', how:'Catch 50 golden bubbles', of:50, now:() => S.golds, pic:A1 + 'goldbubble.webp'},
+  {id:'eel', name:'What a shock', how:'Summon the eel', pic:'jelly'},
+  {id:'lily', name:'Down you go', how:'Pull a lily pad deep under water', pic:A1 + 'lily.webp'},
+  {id:'zen', name:'Inner peace', how:'Stay in Zen mode for 10 minutes', pic:A1 + 'orb.webp'},
+  {t:'The open sea'},
+  {id:'sea1', name:'Into the blue', how:'Release to the sea for the first time', of:1, now:() => S.past.rel + S.rel, pic:'whale'},
+  {id:'sea10', name:'Call of the sea', how:'Release to the sea 10 times', of:10, now:() => S.past.rel + S.rel, pic:'manta'},
+  {id:'pearls', name:'Pearl diver', how:'Own 1,000 pearls', of:1000, now:() => S.pearls, pic:A1 + 'pearl.webp'},
+  {id:'born1', name:'A new species', how:'Make your first own species', of:1, now:() => bookCount(), pic:'horse'},
+  {id:'colours', name:'All the colours', how:'Find every colour of one fish', of:Object.keys(PAINT).length, now:() => Math.max(...FISH.map(bookOf)), pic:'angler'},
+  {id:'book', name:'The full book', how:'Fill the whole species book', of:BOOK_ALL, now:() => bookCount(), pic:AP + 'bottle.webp'},
+  {t:'The long way'},
+  {id:'drops', name:'An ocean of drops', how:'Collect 1T drops', of:1e12, now:() => S.past.all + S.all, pic:A2 + 'pearl.webp'},
+  {id:'hours', name:'Old friends', how:'Spend 10 hours with your fish', of:36000, now:() => S.past.played + S.played, say:v => Math.floor(v / 3600) + 'h', pic:'salsa'},
+  {id:'all', name:'Lagoon master', how:'Reach every other achievement', of:0, now:() => AWARD_LIST.filter(a => a.id !== 'all' && S.done[a.id]).length, pic:AP + 'anchor.webp'},
+], AWARD_LIST = AWARDS.filter(a => a.id);
+AWARD_LIST.at(-1).of = AWARD_LIST.length - 1;
+const awardPic = a => a.pic.includes('/') ? a.pic : ICONS[a.pic];
+let newAwards = [];
+function award(id) { // the app for Steam listens on window.desktop
+  if (S.done[id]) return;
+  S.done[id] = Date.now(); newAwards.push(AWARD_LIST.find(a => a.id === id)); window.desktop?.award?.(id);
+}
+function checkAwards() {
+  if (zenStart && Date.now() - zenStart > 6e5) award('zen');
+  for (const a of AWARD_LIST) if (a.now && !S.done[a.id] && a.now() >= a.of) award(a.id);
+  if (!newAwards.length || document.body.classList.contains('zen') || mini || $('splash').classList.contains('on')) return; // told later, when somebody can see it
+  const n = newAwards, a = n[0]; newAwards = []; save();
+  const d = toast(n.length > 2 ? `${n.length} achievements reached! See Lagoon, Awards` : n.map(a => a.name).join(' and '), 1);
+  d.classList.add('aw'); d.insertAdjacentHTML('afterbegin', `<img src="${awardPic(a)}" alt=""><small>${n.length > 2 ? 'Well done' : n.length > 1 ? 'Achievements' : 'Achievement'}</small>`);
+  if (A.ctx) sChime(); if (tab === 'lagoon' && page === 'awards') render();
+}
+function awardsPage() {
+  const n = AWARD_LIST.filter(a => S.done[a.id]).length;
+  return `<div class="card"><h3>Achievements: ${n} of ${AWARD_LIST.length}</h3><div class="pbar" style="margin:8px 0 0"><i style="width:${n / AWARD_LIST.length * 100}%"></i></div></div>` + AWARDS.map(a => {
+    if (a.t) return `<h4 class="awT">${a.t}</h4>`;
+    const t = S.done[a.id], v = a.now ? Math.min(a.of, a.now()) : 0, say = a.say || (v => v < 1e6 ? Math.floor(v).toLocaleString('en') : fmt(v));
+    return `<div class="row aw ${t ? 'yes' : ''}"><span class="medal"><img src="${awardPic(a)}" alt=""></span><div><h3>${a.name}</h3><p>${a.how}</p>${t || !a.now || a.of < 2 ? '' : `<div class="pbar"><i style="width:${v / a.of * 100}%"></i></div>`}</div><em>${t ? '<svg viewBox="0 0 24 24" role="img" aria-label="Reached"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></svg>' + new Date(t).toLocaleDateString() : a.now && a.of > 1 ? `${say(v)} / ${say(a.of)}` : ''}</em></div>`;
+  }).join('');
+}
+
 /* ---------- HUD + slow loop ---------- */
 let phaseNow = '';
 function phaseIcon() { // the lamp button shows the tank's time of day: sun, sunset or moon ("A" = follows the clock)
@@ -3430,6 +3515,7 @@ setInterval(() => {
   if (tab === 'fish' && sigOf(visibleFish()) !== fishSig) render();
   if (artDirty) { artDirty = false; if (tab !== 'lagoon') render(); }
   refresh(); dots(); tickLayers(); bubbling();
+  if (saveT % 4 === 0) checkAwards();
   if (zenStart && S.set.sleep && A.ctx) {
     const past = (Date.now() - zenStart) / 60000 - S.set.sleep;
     const f = past <= 0 ? 1 : Math.max(0, 1 - past / 3); // fade over 3 minutes

@@ -1,0 +1,8 @@
+{
+  "name": "bubble-lagoon",
+  "productName": "Bubble Lagoon",
+  "version": "0.56.0",
+  "description": "A cozy idle aquarium game",
+  "main": "main.js",
+  "private": true
+}
