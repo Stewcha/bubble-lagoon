@@ -38,7 +38,8 @@ svg{width:22px;height:22px;fill:currentColor;flex:none}
 #hud .n svg{width:28px;height:28px;color:var(--a2);filter:drop-shadow(0 2px 2px rgba(0,80,140,.3))}
 #hud small{display:block;font-size:14px;font-weight:700;color:var(--sub)}
 #rush{display:none;margin-top:4px;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffc070,#ff7d12);border-radius:99px;padding:3px 12px;box-shadow:0 0 14px rgba(255,150,40,.7)}
-body.rush #rush{display:inline-block}
+#bow{display:none;margin-top:4px;font-size:13px;font-weight:900;color:#12304f;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.1) 55%),linear-gradient(90deg,#ff9aa2,#ffc98a,#fff3a0,#a5f0b8,#9adcff,#c9b0ff);border-radius:99px;padding:3px 12px;box-shadow:0 0 14px rgba(190,220,255,.7)}
+body.rush #rush,body.bow #bow{display:inline-block}#rush,#bow{margin-left:2px;margin-right:2px}body.rush #toasts,body.bow #toasts{margin-top:28px}@media(max-width:560px){body.rush.bow #rush,body.rush.bow #bow{display:block;width:max-content;margin:4px auto 0}body.rush.bow #toasts{margin-top:56px}}
 
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;flex-direction:column;gap:10px;transition:opacity .6s}
 .orbBtn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(0,80,140,.35);color:#fff;display:grid;place-items:center;cursor:pointer;
@@ -244,7 +245,7 @@ body.collapsed #panel{height:auto;bottom:auto}
   <div class="n"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-4-8-7-13z"/></svg><span id="dropN">0</span></div>
   <small id="rateN">0 drops per second</small>
   <small id="phase"></small>
-  <span id="rush">Bubble rush ×7</span>
+  <span id="rush">Bubble rush ×7</span><span id="bow"></span>
 </header>
 
 <div id="tools">
@@ -298,7 +299,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.57'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.58'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -395,10 +396,10 @@ const DECOR = [
   {id:'wreckstern', name:"Captain's cabin", desc:"Its windows light up at night, +20%", cost:1.2e11, pct:20},
 ];
 
-const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
-  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{}, kin:{}, book:{}, done:{}, // done[achievement id] = when it was reached. Stays forever, also after a release or Destroy tank
+const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, bowEnd:0, best:0,
+  pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{}, kin:{}, book:{}, met:{pir:{}, far:{}, bump:0, rain:0, bow:0}, done:{}, // met = what the player found so far: pirate things tapped, visitors seen far away, ball pushes, seconds of rain, and when the next rainbow can bring a boost. done[achievement id] = when it was reached. Stays forever, also after a release or Destroy tank
   rel:0, born:Date.now(), past:{tanks:0, rel:0, made:0, all:0, played:0}, // rel = releases of this tank, born = when it was started, past = the sums of all tanks that were destroyed
-  set:{vol:1, music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', back:'none', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on', rain:'both', storm:'on'}});
+  set:{vol:1, music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', back:'none', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on', rain:'both', rainS:'both', rainy:'some', wet:.8, storm:'on'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => S.hideFish[f.id] ? 0 : mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
@@ -510,7 +511,9 @@ const fishMult = id => { let m = 1; for (let i = 0; i < 4; i++) if (hasU(id + i)
 const globalMult = () => (1 + DECOR.reduce((s, d) => s + (hasD(d.id) ? d.pct : 0), 0) / 100) * pearlMult();
 const baseRate = () => FISH.reduce((s, f) => s + (S.fish[f.id] || 0) * f.rate * fishMult(f.id), 0) * globalMult();
 const rushOn = () => Date.now() < S.rushEnd;
-const rate = () => baseRate() * (rushOn() ? 7 : 1);
+// A rainbow gives 3 times as much while it shines. At most every 10 minutes, or people would start and stop storms all day instead of relaxing
+const BOW = 3, BOW_LEN = 60, BOW_REST = 6e5, bowOn = () => Date.now() < S.bowEnd;
+const rate = () => baseRate() * (1 + (rushOn() ? 6 : 0) + (bowOn() ? BOW - 1 : 0));
 const upSum = k => UPS.reduce((s, u) => s + (hasU(u.id) && u[k] ? u[k] : 0), 0);
 const upMul = k => UPS.reduce((s, u) => s * (hasU(u.id) && u[k] ? u[k] : 1), 1);
 // rate() already has the pearl bonus in it, so only the flat part is multiplied here
@@ -538,8 +541,8 @@ function produce() {
   if (dt < 5) S.played += dt;
   dt = Math.min(dt, offCap() * 3600);
   const prev = now - dt * 1000;
-  const rushSecs = Math.max(0, (Math.min(now, S.rushEnd) - prev) / 1000);
-  const g = baseRate() * (dt + Math.min(rushSecs, dt) * 6);
+  const secs = end => Math.min(dt, Math.max(0, (Math.min(now, end) - prev) / 1000)); // how long a boost was on in this time
+  const g = baseRate() * (dt + secs(S.rushEnd) * 6 + secs(S.bowEnd) * (BOW - 1));
   S.drops += g; S.total += g; S.all += g;
   return g;
 }
@@ -563,6 +566,8 @@ function load(d) {
   if (o && typeof o === 'object' && !o.born) { S.born = 0; S.rel = S.pearls > 0 ? 1 : 0; } // older saves did not count: pearls mean at least one release
   const past = {...fresh().past}; for (const k in past) past[k] = Math.max(0, +S.past?.[k] || 0); S.past = past;
   // achievements (0.56): only known names. A save from before them gets all it has earned at once, with one message
+  const m = S.met || {}, only = (o, from) => Object.fromEntries(Object.keys(from).filter(k => o && Object.hasOwn(o, k)).map(k => [k, 1]));
+  S.met = {pir:only(m.pir, ACTS), far:only(m.far, FAR), bump:+m.bump || 0, rain:+m.rain || 0, bow:Math.min(+m.bow || 0, Date.now() + BOW_REST)};
   const done = {}; for (const a of AWARDS) if (S.done && Object.hasOwn(S.done, a.id)) done[a.id] = +S.done[a.id] || Date.now(); S.done = done;
   // v6: Deep blue became the default. Saves where the player never picked a style move to it.
   if (!S.set.styleChosen) S.set.style = 'deep';
@@ -571,6 +576,8 @@ function load(d) {
   if (!FILTERS[S.set.filter] || (S.set.filter === 'off' && !S.set.filterChosen)) S.set.filter = 'retro'; // v17 saved 'off' for everyone without asking
   if (!Object.hasOwn(BACKS, S.set.back)) S.set.back = 'none';
   if (!Object.hasOwn(RAINS, S.set.rain)) S.set.rain = 'both';
+  if (!Object.hasOwn(RAIN_WHEN, S.set.rainy) || S.set.rainy === 'off') S.set.rainy = 'some'; // no rain is kept as rain:'off'
+  if (!Object.hasOwn(RAINS, S.set.rainS) || S.set.rainS === 'off') S.set.rainS = 'both';
   if (!Object.hasOwn(STORMS, S.set.storm)) S.set.storm = 'on';
   if (hasD('air') && !S.stones) S.stones = 3; // v22: before, 'air' was three stones at once
   // v19: grounds and balls got a price. What an older save was already using stays free for it.
@@ -609,6 +616,7 @@ function applyVol() {
   A.music.gain.setTargetAtTime(s.music * .5, t, .3);
   A.amb.gain.setTargetAtTime(s.amb * .9, t, .3);
   A.dec.gain.setTargetAtTime(s.dec * .9, t, .3);
+  A.rain?.gain.setTargetAtTime(s.wet * .9, t, .1);
 }
 function tone(f, t, {type = 'sine', vol = .2, a = .008, d = 1, bus = A.sfx, to} = {}) {
   const c = A.ctx, o = c.createOscillator(), g = c.createGain();
@@ -1457,7 +1465,7 @@ const FAV_PETS = 50, favGrow = s => s.pet && s.pet.k === S.fav ? 1 + (.3 + .2 * 
 let tagged = null, tagT = 0, tagBox = null;
 function petFish(s) { // tapped: show its name, and it likes that
   tagged = s; tagT = 5;
-  if (s.f.kind === 'salsa') sMeow();
+  if (s.f.kind === 'salsa') { sMeow(); award('meow'); }
   if (!s.pet) return;
   s.pet.l = (s.pet.l || 0) + 1;
   hearts(s, s.pet.k === S.fav ? 4 : 1);
@@ -1797,7 +1805,7 @@ cv.addEventListener('pointermove', e => {
 });
 function letGo() {
   clearTimeout(hold.t);
-  if (drag) { if (!drag.moved && drag.next) picked = drag.next; drag = null; save(); }
+  if (drag) { if (drag.moved) award('move'); if (!drag.moved && drag.next) picked = drag.next; drag = null; save(); }
   if (lilyHeld) { dropLily(); return; }
   const cr = crab.held;
   if (cr) {
@@ -1864,6 +1872,7 @@ const FAR = {
   whale:{w:7.2, t:120, y:[.22, .45], wave:.05, pic:'whale'}, manta:{w:4, t:85, y:[.2, .55], wave:.06, pic:'manta'}, turtle:{w:2.2, t:100, y:[.25, .55], wave:.02, pic:'turtle'},
   shark:{w:4.4, t:75, y:[.3, .6], wave:.07}, sub:{w:5, t:110, y:[.3, .55], wave:0}, school:{w:4.6, t:70, y:[.25, .6], wave:.08}, lights:{w:7, t:130, y:[.25, .6]},
   kraken:{w:9, t:140, y:[.3, .5]},
+  dolphins:{w:8, t:17, y:[.24, .5], pod:[2.7, 2.4, 1.6]}, // three that race past: sizes of each one
   giant:{w:11, t:78, wave:.04, pic:'whale', storm:1}, calf:{w:3.8, t:78, wave:.06, pic:'whale', storm:1}, // only come with a storm
 };
 const SUBWIN = [[.37, .6], [.5, .6], [.63, .6]];
@@ -1876,6 +1885,7 @@ function farShape(id, col) { // small on purpose: stretched to full size it gets
   const g = c.getContext('2d'); g.fillStyle = col;
   if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, c.height); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, w, c.height); }
   else if (id === 'shark') g.fill(new Path2D('M196 44Q158 22 110 25L96 3Q85 13 82 27Q48 32 26 39L5 8Q7 28 14 43Q7 60 3 78Q17 66 28 49Q58 58 88 60Q85 72 70 86Q97 80 116 61Q164 60 196 44Z'));
+  else if (id === 'dolphins') g.fill(new Path2D('M198 52Q186 46 176 45Q164 28 136 26Q122 24 112 25Q104 8 86 4Q92 18 90 30Q62 38 36 54Q20 44 4 44Q12 54 22 60Q12 70 8 84Q26 80 40 66Q70 68 104 66Q112 80 126 86Q124 74 124 65Q156 66 178 57Q188 57 198 52Z'));
   else if (id === 'sub') g.fill(new Path2D('M24 55Q50 30 96 30L86 30L88 14Q88 11 92 11L106 11L106 2L118 2L118 6L110 6L110 11L122 11Q126 11 127 15L130 31Q182 33 190 55Q180 79 110 80Q50 80 24 55ZM30 55L8 36L12 55L8 74ZM4 40h4v30h-4Z'));
   else { const r = rng(11); for (let i = 0; i < 22; i++) { const x = 16 + r() * 166, y = 12 + r() * 68, s = 4 + r() * 2.5; g.beginPath(); g.ellipse(x, y, s, s * .42, 0, 0, 7); g.moveTo(x - s * .7, y); g.lineTo(x - s * 1.7, y - s * .5); g.lineTo(x - s * 1.7, y + s * .5); g.fill(); } }
   return farShapes[key] = c;
@@ -1894,14 +1904,16 @@ function updateFar(dt) {
   farT -= dt;
   if (farT <= 0) {
     farT = R(25, 50);
-    const ids = Object.keys(FAR).filter(id => !FAR[id].storm && id !== farLast && !far.some(f => f.id === id)); if (lightNow > .3) ids.push('lights', 'sub', 'kraken'); // lights show best in the dark
+    const ids = Object.keys(FAR).filter(id => !FAR[id].storm && id !== farLast && !far.some(f => f.id === id)); if (farLast !== 'dolphins' && !far.some(f => f.id === 'dolphins')) ids.push('dolphins'); // they are gone fast, so they come more often
+    if (lightNow > .3) ids.push('lights', 'sub', 'kraken'); // lights show best in the dark
     const id = farLast = pick(ids), F = FAR[id];
     if (far.length < 2) far.push({id, x:-.5, dir:Math.random() < .5 ? 1 : -1, y:R(...F.y), p:R(0, 6), dots:Array.from({length:8}, () => [R(-.5, .5), R(-.22, .22), R(.5, 1.2), pick([180, 195, 280, 150]), R(0, 6)])});
   }
   for (let i = far.length - 1; i >= 0; i--) { // x goes from 0 (just outside one side) to 1 (outside the other side)
     const f = far[i], was = f.x; if (was < 0) { f.x = 0; continue; }
-    f.x += dt / FAR[f.id].t; if (f.x > 1) far.splice(i, 1);
-    for (const at of [.1, .42, .74]) if (was < at && f.x >= at && f.id !== 'calf') sFar(f.id === 'giant' ? 'whale' : f.id); // once when it comes into view, then twice more
+    f.x += dt / FAR[f.id].t; if (was < .4 && f.x >= .4) { if (f.id === 'giant') award('storm'); else if (!FAR[f.id].storm) S.met.far[f.id] = 1; }
+    if (f.x > 1) far.splice(i, 1);
+    for (const at of [.1, .42, .74]) if (was < at && f.x >= at && f.id !== 'calf' && !(f.id === 'dolphins' && at === .42)) sFar(f.id === 'giant' ? 'whale' : f.id); // once when it comes into view, then twice more
   }
 }
 // One call of a whale: a voice that glides through a few notes, with a slow tremble and a long echo.
@@ -1917,7 +1929,7 @@ function whaleCall(c, out, t, notes, len, vol) {
 }
 /* ---------- light rain: now and then, for a minute or two ---------- */
 // k = how strong it is now (0 to 1), until / next = times in ms, hits = drops that just landed. We look from under water: a dent in the surface, rings, and a few tiny bubbles. Nothing on the ground (user wish)
-const RAINS = {both:'Rain and notes', notes:'Only notes', hush:'Only rain', quiet:'Without sound', off:'No rain'}, STORMS = {on:'Sometimes', dim:'Without flashes', off:'No storms'}, rain = {k:0, until:0, next:performance.now() + R(120, 300) * 1e3, hits:[], noteT:0, storm:false, s:0, flashes:[], light:0, flashT:9, guests:[]}; // storm = this rain is a storm, s = how strong it is, flashes = [start, strength]
+const RAINS = {both:'Rain and notes', notes:'Only notes', hush:'Only rain', quiet:'Without sound', off:'No rain'}, RAIN_WHEN = {some:'Now and then', always:'Never stops', off:'No rain'}, STORMS = {on:'Sometimes', dim:'Without flashes', off:'No storms'}, rain = {k:0, until:0, next:performance.now() + R(120, 300) * 1e3, hits:[], noteT:0, storm:false, s:0, flashes:[], light:0, was:false, bow:-1e9, flashT:9, guests:[]}; // storm = this rain is a storm, s = how strong it is, flashes = [start, strength]
 const raining = () => performance.now() < rain.until;
 function startRain(sec, storm) {
   rain.storm = !!storm; if (storm) { rain.flashT = 7; rain.guests = [[5, 'giant'], [17, 'calf']]; rain.side = Math.random() < .5 ? 1 : -1; rain.deep = R(.4, .48); } // a big whale and her little one come along
@@ -1925,32 +1937,50 @@ function startRain(sec, storm) {
 }
 function rainSound() { // muffled: no bright noise, that sounds like a broom
   if (A.rain) return; const c = A.ctx, src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter();
-  A.rain = c.createGain(); A.rain.connect(A.amb); A.rain.connect(A.rev); A.hush = c.createGain(); A.hush.gain.value = 0;
-  src.buffer = A.water.buffer; src.loop = true; src.loopEnd = A.water.loopEnd; src.playbackRate.value = .83; hp.type = 'highpass'; hp.frequency.value = 260; lp.type = 'lowpass'; lp.frequency.value = 820;
+  A.rain = c.createGain(); A.rain.gain.value = S.set.wet * .9; A.rain.connect(A.master); A.rain.connect(A.rev); A.hush = c.createGain(); A.hush.gain.value = 0;
+  src.buffer = A.water.buffer; src.loop = true; src.loopEnd = A.water.loopEnd; src.playbackRate.value = .83; hp.type = 'highpass'; hp.frequency.value = 330; lp.type = 'lowpass'; lp.frequency.value = 1250;
   src.connect(hp).connect(lp).connect(A.hush).connect(A.rain); src.start();
 }
 const rainLoud = what => A.ctx && A.ctx.state === 'running' && A.water && (S.set.rain === 'both' || S.set.rain === what);
-function rainNote(t, big) { bell(note(24), t, (.07 + .05 * big) * rain.k, 1.5, A.rain); }
+function rainNote(t, big) { bell(note(24), t, (.085 + .05 * big) * rain.k, 1.5, A.rain); }
 function tickRain() { // 250 ms loop, so the sound goes on behind another tab
-  const now = performance.now(), on = S.set.rain !== 'off';
-  if (!on) { rain.until = 0; if (rain.next < now + 6e4) rain.next = now + 6e4; } else if (now > rain.next) { const storm = S.set.storm !== 'off' && Math.random() < .25; startRain(storm ? R(85, 115) : R(60, 110), storm); } // about every fourth rain is a storm
+  const now = performance.now(), on = S.set.rain !== 'off', always = S.set.rainy === 'always';
+  if (raining()) { rain.was = true; if (!S.done.rain && rain.k > .3) S.met.rain += .25; } // the achievement needs a whole minute of it
+  else if (rain.was) { rain.was = false; if (rain.k > .4 && (rain.storm || Math.random() < .35)) rainbow(); if (on && always) rain.next = 0; }
+  if (!on) { rain.until = 0; if (rain.next < now + 6e4) rain.next = now + 6e4; } else if (now > rain.next) { const storm = S.set.storm !== 'off' && Math.random() < .25; startRain(storm ? R(85, 115) : always ? R(240, 420) : R(60, 110), storm); } // about every fourth rain is a storm
   rain.k += ((on && raining() ? 1 : 0) - rain.k) * .05; if (rain.k < .01 && !raining()) rain.k = 0;
   rain.s += ((rain.storm && on && raining() ? 1 : 0) - rain.s) * .04; if (rain.s < .01 && !raining()) rain.s = 0;
   if (A.ctx && A.water && (rain.k || A.rain)) {
-    rainSound(); const hush = rainLoud('hush'); A.hush.gain.setTargetAtTime(hush ? .55 * rain.k * (1 + rain.s * .7) : 0, A.ctx.currentTime, .4);
-    if (hush && rain.k > .1) for (let i = 0; i < 4; i++) if (Math.random() < rain.k * .8) { const q = R(420, 980); tone(q, A.ctx.currentTime + i * .0625 + R(0, .05), {vol:R(.006, .02), a:.003, d:R(.05, .12), to:q * R(.6, .8), bus:A.rain}); } // plip
+    rainSound(); const hush = rainLoud('hush'); A.hush.gain.setTargetAtTime(hush ? 1.05 * rain.k * (1 + rain.s * .2) : 0, A.ctx.currentTime, .4);
+    if (hush && rain.k > .1) for (let i = 0; i < 4; i++) if (Math.random() < rain.k * .8) { const q = R(420, 980); tone(q, A.ctx.currentTime + i * .0625 + R(0, .05), {vol:R(.012, .035), a:.003, d:R(.05, .12), to:q * R(.6, .8), bus:A.rain}); } // plip
     if (now / 1e3 - tNow > .6 && rainLoud('notes') && Math.random() < rain.k * .8) rainNote(A.ctx.currentTime + R(0, .6), R(0, .6)); // nobody sees the drops now, but the notes stay
   }
   const b = $('bRain'), b2 = $('bStorm'); if (b) { b.firstChild.textContent = raining() && !rain.storm ? 'Stop the rain' : 'Let it rain'; b2.firstChild.textContent = raining() && rain.storm ? 'Stop the storm' : 'Let a storm come'; }
 }
-function sThunder(k, late) { // rolls far above the water: no crack, only the low rumble. Not too low, or small speakers cannot play it
+function rainbow() { // after every storm, and now and then after rain
+  rain.bow = performance.now();
+  if (Date.now() >= S.met.bow) { produce(); S.bowEnd = Date.now() + BOW_LEN * 1e3; S.met.bow = Date.now() + BOW_REST; save(); toast(`A rainbow! Your fish earn ${BOW}× as much while it shines`, 1); }
+  if (!A.ctx || A.ctx.state !== 'running' || S.set.rain === 'quiet') return;
+  rainSound(); [60, 64, 67, 71, 74, 79, 83].forEach((m, i) => bell(m + 5, A.ctx.currentTime + .6 + i * .34, .09, 2.6, A.rain)); // one note for every colour
+}
+function drawRainbow(lv) { // one soft band of light behind the fish. lv over 0 = the night pass
+  const a = (performance.now() - rain.bow) / 1e3; if (a > BOW_LEN || a < 0) return; if (a > 4) award('rainbow');
+  const k = Math.min(1, a / 5) * Math.min(1, (BOW_LEN - a) / 9), x = tankW * .5, r = Math.min(tankW * .47, floorY * .86), y = floorY * 1.04, w = unit * 2.5, g = ctx.createRadialGradient(x, y, r - w, x, y, r), q = k * (lv ? .2 * lv : dark ? .34 : .42);
+  ['170,90,255', '80,120,255', '60,205,255', '90,235,130', '255,235,90', '255,165,60', '255,85,95'].forEach((c, i) => g.addColorStop(.1 + i * .133, `rgba(${c},${q})`)); g.addColorStop(0, 'rgba(170,90,255,0)'); g.addColorStop(1, 'rgba(255,85,95,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.arc(x, y, r - w, 0, Math.PI, true); ctx.fill();
+}
+function sThunder(k, late) { // rolls far above the water: no crack, only the rumble. Most of it is between 130 and 700 Hz, because small speakers cannot play anything deeper
   if (!A.ctx || A.ctx.state !== 'running' || !A.water || S.set.rain === 'quiet') return; rainSound();
-  const c = A.ctx, t = c.currentTime + late, len = R(4, 6.5), src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
-  src.buffer = A.water.buffer; src.loop = true; src.loopEnd = A.water.loopEnd; src.playbackRate.value = .7; hp.type = 'highpass'; hp.frequency.value = 75;
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(520, t); lp.frequency.exponentialRampToValueAtTime(150, t + len);
-  g.gain.setValueAtTime(.0001, t); let at = .25; g.gain.linearRampToValueAtTime(.8 * k, t + at); // it rolls: louder and softer a few times
-  for (let v = k; at < len - 1.2; v *= .8) { at += R(.35, .7); g.gain.linearRampToValueAtTime(.3 * v, t + at); at += R(.2, .45); g.gain.linearRampToValueAtTime(.72 * v, t + at); }
-  g.gain.linearRampToValueAtTime(.0001, t + len + .6); src.connect(hp).connect(lp).connect(g).connect(A.rain); src.start(t, R(0, 3)); src.stop(t + len + .7);
+  const c = A.ctx, t = c.currentTime + late, len = R(4.5, 7), g = c.createGain(), hp = c.createBiquadFilter();
+  if (!A.noise) { A.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const n = A.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1; }
+  hp.type = 'highpass'; hp.frequency.value = 110;
+  for (const [buf, end, from, to, vol] of [[A.water.buffer, A.water.loopEnd, 700, 200, 1.5], [A.noise, 2, 620, 170, .34]]) { // deep body, and the rough part that carries
+    const src = c.createBufferSource(), lp = c.createBiquadFilter(), q = c.createGain(); src.buffer = buf; src.loop = true; src.loopEnd = end; src.playbackRate.value = .8; q.gain.value = vol;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(from, t); lp.frequency.exponentialRampToValueAtTime(to, t + len); src.connect(lp).connect(q).connect(hp); src.start(t, R(0, 1.5)); src.stop(t + len + .7);
+  }
+  g.gain.setValueAtTime(.0001, t); let at = .18; g.gain.linearRampToValueAtTime(k, t + at); // louder and softer a few times
+  for (let u = k; at < len - 1.2; u *= .8) { at += R(.35, .7); g.gain.linearRampToValueAtTime(.38 * u, t + at); at += R(.15, .4); g.gain.linearRampToValueAtTime(.92 * u, t + at); }
+  g.gain.linearRampToValueAtTime(.0001, t + len + .6); hp.connect(g).connect(A.rain);
 }
 function updateStorm(dt) {
   rain.light = 0; if (!rain.s && !rain.storm) return;
@@ -2005,6 +2035,11 @@ const FAR_SOUND = { // (t, out, call): call = one voice of whaleCall
   sub(t, out) { [0, 3.4].forEach((d, i) => { tone(932, t + d, {vol:.16 - i * .05, a:.006, d:2.6, bus:out}); tone(1398, t + d, {vol:.02, a:.006, d:1.2, bus:out}); }); swish(t, .1, 6, 260, 340, out); }, // sonar, and the engine
   shark(t, out, call) { call(t, [208, 220, 208], 2.6, .08); call(t + 2.9, [220, 247, 196], 3.4, .09); swish(t + 1, .045, 3.5, 240, 420, out); },
   manta(t, out, call) { swish(t, .05, 3.4, 240, 460, out); call(t + .4, [392, 494, 440], 3.4, .08); call(t + 4, [440, 370, 330], 3.6, .06); },
+  dolphins(t, out) { // a run of quick clicks, then whistles that slide up and down, and another one answers
+    const whistle = (t, a, b, e, d, vol) => { tone(a, t, {vol, a:.05, d:d * .5, to:b, bus:out}); tone(a, t, {vol:vol * .45, a:.05, d:d * .5, to:b, bus:A.dec}); tone(b, t + d * .36, {vol:vol * .9, a:.06, d:d * .6, to:e, bus:out}); tone(b, t + d * .36, {vol:vol * .4, a:.06, d:d * .6, to:e, bus:A.dec}); };
+    let at = t; for (let i = 0; i < 20; i++) { tone(R(1700, 2300), at, {type:'triangle', vol:.075 * (.4 + i / 32), a:.001, d:.016, bus:A.dec}); at += .075 - i * .0026; }
+    const k = R(.9, 1.1); whistle(at + .12, 950 * k, 1900 * k, 1350 * k, .55, .13); whistle(at + .75, 1200 * k, 2250 * k, 1500 * k, .42, .11); whistle(at + 1.5, 1000 * k, 1500 * k, 2100 * k, .5, .07);
+  },
   turtle(t, out) { [330, 294, 392, 330].forEach((f, i) => tone(f, t + i * 1.1, {vol:.1, a:.12, d:1.9, bus:out})); },
   school(t, out) { for (let i = 0; i < 16; i++) { const f = R(380, 820); tone(f, t + i * .2 + R(0, .12), {vol:.05 * Math.sin((i + 1) / 17 * Math.PI), a:.02, d:.35, to:f * R(1.15, 1.5), bus:out}); } }, // many tiny tails: soft round blips that come and go (noise here sounded like a broom)
   lights(t, out) { [523, 784, 659, 1047].forEach((f, i) => tone(f, t + i * .9, {vol:.08, a:.5, d:2.8, bus:out})); },
@@ -2107,7 +2142,7 @@ const vent = {b:[], next:8, hot:0, glow:0, blip:0};
 function updateVent(dt) {
   if (S.set.back !== 'volcano') { if (vent.b.length) vent.b = []; vent.next = 8; vent.hot = 0; return; }
   const x = VENT[0] * tankW, y = VENT[1] * floorY, loud = A.ctx && A.ctx.state === 'running' && !S.quiet.volcano;
-  vent.next -= dt; if (vent.next < 0) { vent.next = R(45, 80); vent.hot = 5.5; if (loud) sVolcano(); }
+  vent.next -= dt; if (vent.next < 0) { vent.next = R(45, 80); vent.hot = 5.5; if (loud) sVolcano(); award('volcano'); }
   vent.hot = Math.max(0, vent.hot - dt); vent.glow += ((vent.hot > 0 ? 1 : .22) - vent.glow) * Math.min(1, dt * 1.5);
   const many = vent.hot > 0 ? 34 * Math.min(1, vent.hot / 2) : 3.2;
   for (let n = many * dt; n > 0; n--) if (Math.random() < n && vent.b.length < 170) { const hot = vent.hot > 0, r = R(.03, hot ? .17 : .1) * unit; vent.b.push({x:x + R(-.5, .5) * unit, y:y + unit * .15, r, vx:R(-10, 10) * (hot ? 2 : 1), v:R(24, 44) * (hot ? 1.5 : 1) * unit / 34, p:R(0, 6)}); }
@@ -2154,6 +2189,12 @@ function drawRuins(lv = 0, t = 0) { // lv over 0 = the night pass: only the ligh
 function drawFar(t, lv, night) { // night = the second pass, drawn as light over the dark tank
   for (const f of far) {
     const F = FAR[f.id], {w, x, y} = farAt(f, t);
+    if (F.pod) { // each one rises and dives in its own rhythm, nose first
+      const c = farShape(f.id, night ? '#7fb4ff' : '#03204e');
+      F.pod.forEach((s, i) => { const q = t * 2.5 * motion + f.p - i * .9, W1 = s * unit, H1 = W1 * c.height / c.width, px = x - f.dir * (i - .8) * unit * 2.3, py = y + Math.cos(q) * unit * .85 + (i % 2 ? .9 : 0) * unit;
+        ctx.save(); ctx.translate(px, py); ctx.scale(f.dir, 1); ctx.rotate(-Math.sin(q) * .42 * motion); ctx.scale(1, 1 + Math.sin(q * 2.6) * .05); ctx.globalAlpha = night ? .15 * lv : dark ? .62 : .3; ctx.drawImage(c, -W1 / 2, -H1 / 2, W1, H1); ctx.restore(); });
+      continue;
+    }
     ctx.save(); ctx.translate(x, y); ctx.scale(f.dir, 1);
     const col = night ? '#7fb4ff' : '#03204e', c = f.id === 'lights' ? null : f.id === 'kraken' ? krakenShape(col, t) : farShape(f.id, col);
     if (c) {
@@ -2185,7 +2226,7 @@ function drawWater(t) {
   const P = pal(), g = ctx.createLinearGradient(0, 0, 0, floorY + 40);
   g.addColorStop(0, P.water[0]); g.addColorStop(dark ? .45 : .35, P.water[1]); g.addColorStop(1, P.water[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  drawFlash(false); drawRuins(0, t);
+  drawFlash(false); drawRuins(0, t); drawRainbow(0);
   drawFar(t, 0, false);
   // far rocks, paler and closer to the water's colour
   ctx.fillStyle = P.rock;
@@ -2418,7 +2459,7 @@ const ball = {x:0, y:0, vx:0, vy:0, a:0, play:0, pay:0, held:null, air:0, size:1
 const ballR = () => unit * .5 * ball.size;
 function pumpBall() {
   S.taps++; earn(tapVal(), ball.x, ball.y - ballR() - 6); ball.air++; ball.wob = 1; ball.vy *= .5;
-  if (ball.air > AIR_MAX) { ball.fly = FLY; ball.dir = -Math.PI / 2 + R(-.9, .9); ball.play = 0; sDeflate(); return; }
+  if (ball.air > AIR_MAX) { ball.fly = FLY; ball.dir = -Math.PI / 2 + R(-.9, .9); ball.play = 0; sDeflate(); award('burst'); return; }
   sPump(ball.air / AIR_MAX); rings.push({x:ball.x, y:ball.y, r:ballR(), life:.7});
 }
 function sPump(k) { // a push of air and the squeak of stretched rubber, higher the fuller it is
@@ -2473,7 +2514,7 @@ function updateBall(dt) {
 function bumpBall(s) { // a fish pushes the ball with its nose
   const d = Math.hypot(ball.x - s.x, ball.y - s.y) || 1;
   ball.vx += (ball.x - s.x) / d * 90 + s.face * 60; ball.vy = -R(70, 130);
-  s.rest = R(.8, 2);
+  s.rest = R(.8, 2); S.met.bump++;
   if (ball.pay <= 0) { ball.pay = 1; earn(tapVal(), ball.x, ball.y - ballR() - 6); sBoing(); for (let i = 0; i < 4; i++) spark(ball.x + R(-12, 12), ball.y + R(-12, 12), 45); }
 }
 function sBoing() { if (!A.ctx) return; const t = A.ctx.currentTime; tone(210, t, {vol:.16, a:.003, d:.2, to:400}); bell(note(24), t + .05, .05, .9); }
@@ -2513,7 +2554,7 @@ function updateCrab(dt) {
 function landCrab() {
   const c = crab, x = c.x * tankW, y = crabY(), hard = c.v > unit * 2;
   c.h = hard ? .01 : 0; c.v = hard ? -c.v * .3 : 0; // one small bounce
-  if (!hard) return;
+  if (!hard) return; award('crab');
   for (let i = 0; i < 10; i++) { spark(x + R(-1, 1) * unit, y - R(0, .3) * unit, 45, R(.5, 1.1)); if (i % 2) bubbles.push({x:x + R(-.8, .8) * unit, y:y - 4, r:R(2, 4.5), vy:R(35, 75), ph:R(0, 6), tiny:1}); }
   if (A.ctx) { const t = A.ctx.currentTime; tone(300, t, {vol:.16, a:.003, d:.14, to:255}); LAYERS.crab.play(t + .25); }
 }
@@ -2571,11 +2612,11 @@ function critterAt(x, y) {
 const critterT = new Map(); // each one has its own short pause
 function tapCritter(c) {
   if (tNow < (critterT.get(c) || 0)) return; critterT.set(c, tNow + .9);
-  if (c === 'eel') zapEel();
+  if (c === 'eel') { zapEel(true); award('tickle'); }
   else if (c === 'crab') {
     crab.wave = 1.6; if (A.ctx) LAYERS.crab.play(A.ctx.currentTime + .02);
     for (let i = 0; i < 5; i++) bubbles.push({x:crab.x * tankW + R(-6, 6), y:crabY() - crab.h - crabS() * 1.1, r:R(2, 5), vy:R(35, 70), ph:R(0, 6), tiny:1});
-  } else { const p = starAt(c); if (A.ctx) bell(note(24), A.ctx.currentTime, .06, 1.4); for (let i = 0; i < 10; i++) spark(p.x + R(-.6, .6) * unit, p.y - R(0, .8) * unit, c.hue); }
+  } else { award('star'); const p = starAt(c); if (A.ctx) bell(note(24), A.ctx.currentTime, .06, 1.4); for (let i = 0; i < 10; i++) spark(p.x + R(-.6, .6) * unit, p.y - R(0, .8) * unit, c.hue); }
 }
 
 /* ---------- electric eel: a small visitor that slips by low over the ground now and then ---------- */
@@ -2620,7 +2661,7 @@ function endHunt(e) {
   toast(got.length ? `The eel took ${got.join(', ')}. You got ${fmt(e.back)} drops back.` : 'The eel swam by and touched nobody.');
   if (tab === 'fish') render();
 }
-function zapEel() { eel.zap = .7; sZap(); }
+function zapEel(near) { eel.zap = .7; sZap(near); }
 // The points of its body from nose to tail: [x, y, half thickness]. The wave runs back along the body
 function eelBody(t) {
   const e = eel, z = e.z || 1, L = eelLen() * z, w = tankW + L * 2, nose = e.dir > 0 ? -L * .5 + e.x * w : tankW + L * .5 - e.x * w, y0 = e.hunt ? floorY * (e.y + Math.sin(e.x * 11 + e.p) * .2) : floorY - unit * e.up + Math.sin(t * .5 * motion + e.p) * unit * .25, pts = [];
@@ -2651,16 +2692,16 @@ function drawEel(t, lv = 0) { // lv > 0 = the light pass at night
   }
   ctx.restore();
 }
-function sZap() { // two or three short buzzes: a rough hum that only keeps its middle part, chopped very fast, with tiny crackles
+function sZap(near) { // near = you touched it: loud and close, not from far away. two or three short buzzes: a rough hum that only keeps its middle part, chopped very fast, with tiny crackles
   if (!A.ctx) return;
-  const c = A.ctx, out = farBus(), t0 = c.currentTime + .02, hum = R(105, 130);
+  const c = A.ctx, out = near ? A.sfx : farBus(), v = near ? 2.6 : 1, t0 = c.currentTime + .02, hum = R(105, 130);
   for (let i = 0, t = t0; i < pick([2, 3]); i++) {
     const d = R(.14, .3), o = c.createOscillator(), bp = c.createBiquadFilter(), chop = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(hum, t); o.frequency.linearRampToValueAtTime(hum * 1.12, t + d); bp.type = 'bandpass'; bp.Q.value = .9; bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(1700, t + d);
     chop.gain.value = .55; lfo.type = 'square'; lfo.frequency.value = 34; lg.gain.value = .45; lfo.connect(lg).connect(chop.gain);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .015); g.gain.setValueAtTime(.16, t + d * .6); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16 * v, t + .015); g.gain.setValueAtTime(.16 * v, t + d * .6); g.gain.exponentialRampToValueAtTime(.0001, t + d);
     o.connect(bp).connect(chop).connect(g).connect(out); for (const x of [o, lfo]) { x.start(t); x.stop(t + d + .03); }
-    for (let k = 0; k < 4; k++) tone(R(2600, 4800), t + R(0, d), {type:'triangle', vol:R(.015, .035), a:.001, d:.018, bus:out});
+    for (let k = 0; k < 4; k++) tone(R(2600, 4800), t + R(0, d), {type:'triangle', vol:R(.015, .035) * v, a:.001, d:.018, bus:out});
     t += d + R(.05, .14);
   }
 }
@@ -2694,7 +2735,7 @@ const ACTS = {
   chest:[2, (x, y, w, h) => {
     for (let i = 0; i < 20; i++) spark(x + R(-.4, .3) * w, y - h * R(.5, 1.2), 45, R(1, 2.4));
     if (A.ctx) for (let i = 0; i < 7; i++) tone(R(2400, 4200), A.ctx.currentTime + i * .05, {vol:.05, a:.001, d:.25});
-    if (Date.now() - S.chestT > 3e5) { S.chestT = Date.now(); const v = Math.max(100, baseRate() * 60); earn(v, x, y - h, 1); toast(`The chest held ${fmt(v)} drops`, 1); save(); }
+    if (Date.now() - S.chestT > 3e5) { award('chest'); S.chestT = Date.now(); const v = Math.max(100, baseRate() * 60); earn(v, x, y - h, 1); toast(`The chest held ${fmt(v)} drops`, 1); save(); }
   }],
   bottle:[9, (x, y, w, h) => { spark(x, y - h, 195, 2); if (A.ctx) bell(88, A.ctx.currentTime, .08, 1.4); toast(MESSAGES[Math.floor(Math.random() * MESSAGES.length)]); }],
   cannon:[3, (x, y, w, h) => {
@@ -2708,7 +2749,8 @@ const ACTS = {
 };
 function tapProp(id) {
   if (tNow < (actNext[id] || 0)) return;
-  actNext[id] = tNow + ACTS[id][0]; const im = pic(id), w = propW(id);
+  actNext[id] = tNow + ACTS[id][0]; S.met.pir[id] = 1; if (id === 'ship' || id === 'bottle' || id === 'cannon') award(id);
+  const im = pic(id), w = propW(id);
   ACTS[id][1](at(id, PROPS[id].x), propY(id), w, im ? w * im.height / im.width : w);
 }
 let shipT = 0;
@@ -2952,7 +2994,7 @@ function drawNight(t, lv) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY * .55);
   }
   ctx.globalCompositeOperation = 'lighter';
-  drawRuins(lv, t);
+  drawRuins(lv, t); drawRainbow(lv);
   drawFar(t, lv, true); drawEel(t, lv);
   // moonbeam
   const mx = tankW * .66 + Math.sin(t * .05 * motion) * 20, sk = floorY * .3;
@@ -3184,10 +3226,12 @@ function render() {
         <label class="sl">Decorations<input type="range" id="vDec" min="0" max="1" step=".05" value="${s.dec}"></label>
         <label class="sl">Sleep timer<select id="sleepT">${[[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours']].map(([v, l]) => `<option value="${v}" ${s.sleep == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>
-      <div class="card"><label class="sl">Light rain<select id="rainT">${Object.entries(RAINS).map(([v, l]) => `<option value="${v}" ${s.rain === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 10px">Now and then it rains for a minute or two, and some drops play a note.</p><button class="btn aqua" id="bRain"><i>${raining() && !rain.storm ? 'Stop the rain' : 'Let it rain'}</i></button></div>
+      <div class="card"><label class="sl">Light rain<select id="rainW">${Object.entries(RAIN_WHEN).map(([v, l]) => `<option value="${v}" ${(s.rain === 'off' ? 'off' : s.rainy) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${s.rain === 'off' ? '' : `<label class="sl">Rain sound<select id="rainT">${Object.entries(RAINS).filter(([v]) => v !== 'off').map(([v, l]) => `<option value="${v}" ${s.rain === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="sl">Loudness<input type="range" id="vRain" min="0" max="1" step=".05" value="${s.wet}"></label>`}
+        <p style="margin:4px 0 10px">${s.rain !== 'off' && s.rainy === 'always' ? 'It rains all the time. Lovely for falling asleep.' : 'Now and then it rains for a minute or two, and some drops play a note.'} Loudness is for the thunder too.</p><button class="btn aqua" id="bRain"><i>${raining() && !rain.storm ? 'Stop the rain' : 'Let it rain'}</i></button></div>
       <div class="card"><label class="sl">Storms<select id="stormT">${Object.entries(STORMS).map(([v, l]) => `<option value="${v}" ${s.storm === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 10px">Once in a while the rain grows into a storm, with soft thunder far away. Then the big whales come.</p><button class="btn aqua" id="bStorm"><i>${raining() && rain.storm ? 'Stop the storm' : 'Let a storm come'}</i></button></div>`,
+        <p style="margin:4px 0 10px">Once in a while the rain grows into a storm, with soft thunder far away. Then the big whales come, and a rainbow at the end: while it shines, your fish earn 3 times as much (at most every 10 minutes).</p><button class="btn aqua" id="bStorm"><i>${raining() && rain.storm ? 'Stop the storm' : 'Let a storm come'}</i></button></div>`,
       look:() => `<div class="card"><label class="sl">Tank style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">Auto follows the light or dark setting of your device.</p></div>
       <div class="card"><label class="sl">Tank lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -3301,8 +3345,8 @@ L.addEventListener('click', e => {
   } else if (b.id === 'bPrestige') {
     sClick(); if (pendingPearls()) openSea(); else toast(`No new pearls yet. Collect ${fmt(pearlGoal() - S.all)} more drops, then you can release.`, 1);
   } else if (b.id === 'bRain' || b.id === 'bStorm') {
-    const storm = b.id === 'bStorm'; sClick(); if (S.set.rain === 'off') S.set.rain = 'both'; if (storm && S.set.storm === 'off') S.set.storm = 'on'; save();
-    if (raining() && rain.storm === storm) rain.until = 0; else startRain(storm ? 100 : 90, storm); tickRain(); const at = L.scrollTop; render(); L.scrollTop = at;
+    const storm = b.id === 'bStorm'; sClick(); if (S.set.rain === 'off') S.set.rain = S.set.rainS; if (storm && S.set.storm === 'off') S.set.storm = 'on'; save();
+    if (raining() && rain.storm === storm) { rain.until = 0; S.set.rainy = 'some'; save(); } else startRain(storm ? 100 : 90, storm); tickRain(); const at = L.scrollTop; render(); L.scrollTop = at;
   } else if (b.id === 'bCopy') {
     const code = saveCode();
     $('saveTxt').value = code;
@@ -3314,7 +3358,7 @@ L.addEventListener('click', e => {
   } else if (b.id === 'bReset') {
 const own = bookCount();
     ask('Destroy this tank?', `You lose everything: all your fish, decorations, dyes, ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}${own ? ` and ${own} species you made yourself. Every fish gets its original colour back` : ''}. Your settings and achievements stay.`, 'Destroy it', () => {
-      const set = S.set, code = saveCode(), o = S.past, past = {tanks:o.tanks + 1, rel:o.rel + S.rel, made:o.made + own, all:o.all + S.all, played:o.played + S.played}; const done = S.done; S = fresh(); S.past = past; S.done = done; bookF = FISH[0].id; S.set = Object.assign(set, {ground:'plain', ball:'rainbow', back:'none'}); sprites = []; makeIcons(); buildScene(); syncSprites(); render(); save();
+      const set = S.set, code = saveCode(), o = S.past, past = {tanks:o.tanks + 1, rel:o.rel + S.rel, made:o.made + own, all:o.all + S.all, played:o.played + S.played}; const done = S.done, met = S.met; S = fresh(); S.past = past; S.done = done; S.met = met; bookF = FISH[0].id; S.set = Object.assign(set, {ground:'plain', ball:'rainbow', back:'none'}); sprites = []; makeIcons(); buildScene(); syncSprites(); render(); save();
       $('saveTxt').value = code; toast('A new start! Changed your mind? Your old tank is on the Save page: press Load pasted.', 1);
     });
   }
@@ -3322,7 +3366,7 @@ const own = bookCount();
 L.addEventListener('input', e => {
   const id = e.target.id, v = +e.target.value;
   if (id === 'vAll') { S.set.vol = v; if (S.set.mute) { S.set.mute = false; soundIcon(); } } // whoever moves this wants to hear it
-  if (id === 'vMusic') S.set.music = v; if (id === 'vAmb') S.set.amb = v; if (id === 'vSfx') S.set.sfx = v; if (id === 'vDec') S.set.dec = v;
+  if (id === 'vMusic') S.set.music = v; if (id === 'vAmb') S.set.amb = v; if (id === 'vSfx') S.set.sfx = v; if (id === 'vDec') S.set.dec = v; if (id === 'vRain') S.set.wet = v;
   if (id === 'sleepT') S.set.sleep = v;
   applyVol(); save();
 });
@@ -3333,6 +3377,10 @@ L.addEventListener('change', e => {
   if (e.target.id === 'lightT') { S.set.light = e.target.value; save(); }
   if (e.target.id === 'artT') { S.set.art = e.target.value; S.set.artChosen = true; loadArt(); makeIcons(); sClick(); save(); }
   if (e.target.id === 'stormT') { S.set.storm = e.target.value; if (e.target.value === 'off' && rain.storm) rain.until = 0; sClick(); save(); }
+  if (e.target.id === 'rainW') {
+    const v = e.target.value, set = S.set; if (v === 'off') { if (set.rain !== 'off') set.rainS = set.rain; set.rain = 'off'; } else { if (set.rain === 'off') set.rain = set.rainS; set.rainy = v; if (v === 'always' && !raining()) startRain(300); }
+    sClick(); save(); tickRain(); const at = L.scrollTop; render(); L.scrollTop = at;
+  }
   if (e.target.id === 'rainT') { S.set.rain = e.target.value; sClick(); save(); }
   if (e.target.id === 'wakeT') { S.set.wake = e.target.value; sClick(); save(); }
   if (e.target.id === 'filterT') { S.set.filter = e.target.value; S.set.filterChosen = true; resize(); sClick(); save(); }
@@ -3460,8 +3508,8 @@ $('bMini').onclick = async () => {
 $('miniBack').onclick = () => mini && mini.close();
 
 /* ---------- fish cards ---------- */
-let petNow = null;
-const closePet = () => { const k = petNow?.kin; $('petM').classList.remove('on'); petNow = null; if (k) render(); }; // a species may have a new name now
+let petNow = null, named = false;
+const closePet = () => { if (named) { named = false; award('name'); } const k = petNow?.kin; $('petM').classList.remove('on'); petNow = null; if (k) render(); }; // a species may have a new name now
 const petImg = f => `<img src="${ICONS[f.id]}" alt="">`;
 // A row of round buttons for the favourite. key = the field in the pet entry: c = colour, g = light
 function swatches(key, table, now, none, face, own) { // own = picture for the button that brings back the very first colour
@@ -3507,7 +3555,7 @@ $('petM').addEventListener('click', e => {
   } else closePet();
   save();
 });
-$('petM').addEventListener('input', e => { if (e.target.id === 'petN' && petNow) petNow.p.n = e.target.value.trim().slice(0, e.target.maxLength) || (petNow.kin ? petNow.f.name : 'Fish'); });
+$('petM').addEventListener('input', e => { if (e.target.id === 'petN' && petNow) { if (!petNow.kin && e.target.value.trim()) named = true; petNow.p.n = e.target.value.trim().slice(0, e.target.maxLength) || (petNow.kin ? petNow.f.name : 'Fish'); } });
 $('petM').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter' && e.target.id === 'petN') { closePet(); save(); } });
 
 /* ---------- release to the sea and the species you make ---------- */
@@ -3525,7 +3573,7 @@ function openSea() {
 function toSea(change) {
   const p = pendingPearls(), fp = S.fav && findPet(S.fav), k = change && fp && kinAfter(fp.f, fp.p); closePet(); if (!p) return;
   if (k) { if (k.own) { delete S.kin[k.f.id]; delete fp.p.c; } else { const mine = S.book[k.f.id] = S.book[k.f.id] || {}; S.kin[k.f.id] = mine[k.c] = mine[k.c] || {c:k.c, n:`${PAINT[k.c].name} ${k.f.name.toLowerCase()}`.slice(0, KIN_LEN), b:Date.now()}; } }
-  const keep = {done:S.done, pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, rel:S.rel + 1, born:S.born, past:S.past, kin:S.kin, book:S.book, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
+  const keep = {done:S.done, met:S.met, pearls:S.pearls + p, all:S.all, set:S.set, taps:S.taps, pops:S.pops, golds:S.golds, fed:S.fed, played:S.played, rel:S.rel + 1, born:S.born, past:S.past, kin:S.kin, book:S.book, favBack:fp ? {f:fp.f.id, p:fp.p} : S.favBack, pos:S.pos, z:S.z, size:S.size, hide:S.hide, hideFish:S.hideFish, quiet:S.quiet, looks:S.looks, ups:S.ups.filter(id => { const u = UPS.find(u => u.id === id); return u && (u.dye || u.glow); })};
   S = Object.assign(fresh(), keep); sprites = []; makeIcons(); buildScene(); syncSprites(); sGold(); render(); save();
   toast(`You now have ${fmt(S.pearls)} ${S.pearls === 1 ? 'pearl' : 'pearls'}`, 1);
   if (k && !k.own) { bookF = k.f.id; if (!k.known) openKin(k.f, k.c, true); }
@@ -3561,6 +3609,14 @@ function tapBook(f, c) {
 /* ---------- achievements ---------- */
 // id = also its name on Steam, so never change one. now = how far you are, of = the goal. Without now it is given by award(id) at the moment it happens.
 const allLooks = k => Object.keys(LOOKS[k]).filter(id => hasLook(k, id)).length, DYES = UPS.filter(u => u.dye || u.glow), A1 = 'assets/set1/', A2 = 'assets/set2/', AP = 'assets/pirate/';
+const FAR_ALL = Object.keys(FAR).filter(id => !FAR[id].storm), svgPic = s => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96">${s}</svg>`), CLOUD = c => `<path d="M13 28a8 8 0 0 1 .6-16A11 11 0 0 1 34 12.500a8 8 0 0 1 1 15.500z" fill="${c}" stroke="#2a5d92" stroke-width="1.600"/>`;
+const AW_PIC = { // small drawn pictures for what has no picture of its own
+  '~bolt':svgPic('<path d="M28 3L10 27h11l-4 18 21-26H26z" fill="#ffe14d" stroke="#b06a00" stroke-width="2" stroke-linejoin="round"/>'),
+  '~rain':svgPic(CLOUD('#f2faff') + '<path d="M15 33l-3 8M24 33l-3 10M33 33l-3 8" stroke="#2f9cf0" stroke-width="3.400" stroke-linecap="round"/>'),
+  '~storm':svgPic(CLOUD('#8fa6c4') + '<path d="M26 26l-8 10h6l-3 10 10-13h-6l4-7z" fill="#ffe14d" stroke="#b06a00" stroke-width="1.400" stroke-linejoin="round"/>'),
+  '~bow':svgPic(['#ff5a64', '#ffa63c', '#ffe65a', '#5ae682', '#3ccdff', '#8c64ff'].map((c, i) => `<path d="M${4 + i * 3} 38a${20 - i * 3} ${20 - i * 3} 0 0 1 ${40 - i * 6} 0" fill="none" stroke="${c}" stroke-width="3.300"/>`).join('')),
+  '~volcano':svgPic('<path d="M3 43L18 17h12l15 26z" fill="#5b6f8c" stroke="#24405f" stroke-width="1.800" stroke-linejoin="round"/><path d="M18 17h12l3 6-4 7-4-5-3 9-4-8-3-2z" fill="#ff7a2e"/><circle cx="20" cy="11" r="3" fill="#d6f3ff" stroke="#3d86b8"/><circle cx="28" cy="7" r="4" fill="#d6f3ff" stroke="#3d86b8"/>'),
+};
 const AWARDS = [
   {t:'Your fish'},
   {id:'fish10', name:'First friends', how:'Have 10 fish', of:10, now:() => fishCount(), pic:'guppy'},
@@ -3583,6 +3639,26 @@ const AWARDS = [
   {id:'eel', name:'What a shock', how:'Summon the eel', pic:'jelly'},
   {id:'lily', name:'Down you go', how:'Pull a lily pad deep under water', pic:A1 + 'lily.webp'},
   {id:'zen', name:'Inner peace', how:'Stay in Zen mode for 10 minutes', pic:A1 + 'orb.webp'},
+  {t:'Discover'},
+  {id:'chest', name:'Treasure!', how:'Find gold in the treasure chest', pic:AP + 'chest.webp'},
+  {id:'ship', name:'Who lives here?', how:'Tap the pirate ship', pic:AP + 'ship.webp'},
+  {id:'bottle', name:'You have mail', how:'Read the message in the bottle', pic:AP + 'bottle.webp'},
+  {id:'cannon', name:'Fire the bubbles!', how:'Tap the cannon', pic:AP + 'cannon.webp'},
+  {id:'pirates', name:'Friend of the pirates', how:`Tap all ${Object.keys(ACTS).length} pirate things`, of:Object.keys(ACTS).length, now:() => Object.keys(S.met.pir).length, pic:AP + 'skull.webp'},
+  {id:'crab', name:'Flying crab', how:'Lift the little crab high up and let it fall', pic:'crab'},
+  {id:'star', name:'Starlight', how:'Tap a starfish', pic:'assets/extra/star.webp'},
+  {id:'tickle', name:'That tickles', how:'Tap the electric eel when it swims by', pic:'~bolt'},
+  {id:'burst', name:'Too much air', how:'Pump up the beach ball until it flies away', pic:'assets/balls/red.webp'},
+  {id:'play', name:'Ball games', how:'Let your fish push the ball 50 times', of:50, now:() => S.met.bump, pic:'assets/balls/party.webp'},
+  {id:'meow', name:'Meow?', how:'Pet a Salsafish', pic:'salsa'},
+  {id:'name', name:'Nice to meet you', how:'Give a fish a name of your own', pic:'gold'},
+  {id:'move', name:'New furniture', how:'Move a decoration to a new place', pic:A1 + 'coral.webp'},
+  {t:'Weather and wonders'},
+  {id:'rain', name:'Listen to the rain', how:'Enjoy one minute of rain', of:60, now:() => S.met.rain, say:v => Math.floor(v) + 's', pic:'~rain'},
+  {id:'storm', name:'Storm watcher', how:'See the big whale in a storm', pic:'~storm'},
+  {id:'rainbow', name:'After the rain', how:'See a rainbow under water', pic:'~bow'},
+  {id:'volcano', name:'It is alive', how:'See the volcano wake up', pic:'~volcano'},
+  {id:'far', name:'Who was that?', how:`See all ${FAR_ALL.length} visitors in the distance`, of:FAR_ALL.length, now:() => FAR_ALL.filter(id => S.met.far[id]).length, pic:'manta'},
   {t:'The open sea'},
   {id:'sea1', name:'Into the blue', how:'Release to the sea for the first time', of:1, now:() => S.past.rel + S.rel, pic:'whale'},
   {id:'sea10', name:'Call of the sea', how:'Release to the sea 10 times', of:10, now:() => S.past.rel + S.rel, pic:'manta'},
@@ -3596,7 +3672,7 @@ const AWARDS = [
   {id:'all', name:'Lagoon master', how:'Reach every other achievement', of:0, now:() => AWARD_LIST.filter(a => a.id !== 'all' && S.done[a.id]).length, pic:AP + 'anchor.webp'},
 ], AWARD_LIST = AWARDS.filter(a => a.id);
 AWARD_LIST.at(-1).of = AWARD_LIST.length - 1;
-const awardPic = a => a.pic.includes('/') ? a.pic : ICONS[a.pic];
+const awardPic = a => AW_PIC[a.pic] || (a.pic.includes('/') ? a.pic : ICONS[a.pic] || DRAWN[a.pic]);
 let newAwards = [];
 function award(id) { // the app for Steam listens on window.desktop
   if (S.done[id]) return;
@@ -3634,6 +3710,7 @@ function hud() {
   $('dropN').textContent = fmt(S.drops);
   $('rateN').textContent = fmt(rate()) + ' drops per second';
   const on = rushOn(); document.body.classList.toggle('rush', on);
+  const bow = bowOn(); document.body.classList.toggle('bow', bow); if (bow) $('bow').textContent = `Rainbow ×${BOW} · ${Math.ceil((S.bowEnd - Date.now()) / 1000)}s`;
   if (on) $('rush').textContent = `Bubble rush ×7 · ${Math.ceil((S.rushEnd - Date.now()) / 1000)}s`;
 }
 let saveT = 0;
@@ -3666,6 +3743,7 @@ function start(d) {
     $('away').hidden = false;
     $('away').textContent = `While you were away${h || m ? ` (${h ? h + 'h ' : ''}${m}m)` : ''}, your fish made ${fmt(got)} drops.`;
   }
+  if (bowOn()) rain.bow = performance.now() - (BOW_LEN * 1e3 - (S.bowEnd - Date.now())); // it still shines after a reload
   const begin = waitFor(), font = waitFor(); // begin keeps the count open until everything has been asked for
   document.fonts?.ready ? document.fonts.ready.then(font, font) : font();
   setTimeout(loadDone, 1e4); // with a bad connection the game starts anyway, and the missing pictures come later
