@@ -298,7 +298,7 @@ body.collapsed #panel{height:auto;bottom:auto}
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = 'bubble-lagoon-v1';
-const GAME_VERSION = '0.56'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
+const GAME_VERSION = '0.57'; // bump on every change (0.52, 0.53 ...); shown at the bottom of the Lagoon tab
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -369,7 +369,7 @@ UPS.sort((a, b) => a.cost - b.cost);
 const DECOR = [
   {id:'air', name:'Air stones', desc:'More bubbles to pop, +3%', cost:60, pct:3},
   {id:'kelp', name:'Kelp grove', desc:'Tall swaying kelp, +5%', cost:600, pct:5},
-  {id:'ball', name:'Beach ball', desc:'Grab it and throw it. Fish love to play, +4%', cost:2000, pct:4},
+  {id:'ball', name:'Beach ball', desc:'Throw it, or tap it to pump it up. Fish love to play, +4%', cost:2000, pct:4},
   {id:'peb', name:'Smooth pebbles', desc:'Glossy river stones, +6%', cost:4000, pct:6},
   {id:'post', name:"Mooring post", desc:"An old post wrapped in rope, +2%", cost:8000, pct:2},
   {id:'star', name:'Starfish', desc:'Two slow friends on the ground, +3%', cost:15000, pct:3},
@@ -398,7 +398,7 @@ const DECOR = [
 const fresh = () => ({v:1, drops:0, total:0, all:0, fish:{guppy:1}, ups:[], decor:[], pearls:0, last:Date.now(), taps:0, pops:0, golds:0, fed:0, played:0, rushEnd:0, best:0,
   pets:{}, fav:null, favBack:null, chestT:0, pos:{}, hide:{}, quiet:{}, looks:[], stones:0, stoneOff:[], sawSea:false, z:{}, size:{}, hideFish:{}, kin:{}, book:{}, done:{}, // done[achievement id] = when it was reached. Stays forever, also after a release or Destroy tank
   rel:0, born:Date.now(), past:{tanks:0, rel:0, made:0, all:0, played:0}, // rel = releases of this tank, born = when it was started, past = the sums of all tanks that were destroyed
-  set:{vol:1, music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', back:'none', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on'}});
+  set:{vol:1, music:.45, amb:.7, sfx:.8, dec:.7, mute:false, sleep:0, cap:1, light:'day', style:'deep', styleChosen:false, art:'mix', artChosen:false, ground:'plain', back:'none', filter:'retro', filterChosen:false, ball:'rainbow', wake:'on', rain:'both', storm:'on'}});
 // How many of each fish swim on screen. Owned fish all earn; this only limits what is drawn.
 const capOf = f => S.hideFish[f.id] ? 0 : mini ? Math.ceil(f.cap / 2) : S.set.cap === 0 ? Infinity : f.cap * (S.set.cap || 1);
 let S = fresh();
@@ -570,6 +570,8 @@ function load(d) {
   if (!S.set.artChosen || !ARTS[S.set.art]) S.set.art = 'mix';
   if (!FILTERS[S.set.filter] || (S.set.filter === 'off' && !S.set.filterChosen)) S.set.filter = 'retro'; // v17 saved 'off' for everyone without asking
   if (!Object.hasOwn(BACKS, S.set.back)) S.set.back = 'none';
+  if (!Object.hasOwn(RAINS, S.set.rain)) S.set.rain = 'both';
+  if (!Object.hasOwn(STORMS, S.set.storm)) S.set.storm = 'on';
   if (hasD('air') && !S.stones) S.stones = 3; // v22: before, 'air' was three stones at once
   // v19: grounds and balls got a price. What an older save was already using stays free for it.
   if (o && typeof o === 'object' && !o.looks) S.looks = ['ground', 'ball'].filter(k => !hasLook(k, S.set[k])).map(k => k + ':' + S.set[k]);
@@ -1613,8 +1615,8 @@ cv.addEventListener('pointerdown', e => {
     if (o) { drag = {k:o.k, off:x - o.x, x, y, next:i >= 0 ? all[(i + 1) % all.length].k : null}; cv.setPointerCapture(e.pointerId); sClick(); }
     return;
   }
-  if (seen('ball') && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12) {
-    ball.held = {x, y, t:performance.now(), vx:0, vy:0}; cv.setPointerCapture(e.pointerId); sClick(); return;
+  if (seen('ball') && !ball.fly && Math.hypot(x - ball.x, y - ball.y) < ballR() + 12) {
+    ball.held = {x, y, x0:x, y0:y, dx:ball.x - x, dy:ball.y - y, t:performance.now(), vx:0, vy:0}; cv.setPointerCapture(e.pointerId); return;
   }
   // A fish card opens only by holding, never by clicking: people click fast, and fish swim under the cursor
   const calm = performance.now() - lastTap > 600; lastTap = performance.now();
@@ -1788,9 +1790,10 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   const b = ball.held; if (!b) return;
+  if (!b.moved) { if (Math.hypot(x - b.x0, y - b.y0) < 6) return; b.moved = true; sClick(); }
   const now = performance.now(), dt = Math.max(.004, (now - b.t) / 1000), r = ballR();
   b.vx += ((x - b.x) / dt - b.vx) * .5; b.vy += ((y - b.y) / dt - b.vy) * .5; b.x = x; b.y = y; b.t = now;
-  ball.x = Math.max(r, Math.min(tankW - r, x)); ball.y = Math.max(r, Math.min(baseF() - r, y));
+  ball.x = Math.max(r, Math.min(tankW - r, x + b.dx)); ball.y = Math.max(r, Math.min(baseF() - r, y + b.dy));
 });
 function letGo() {
   clearTimeout(hold.t);
@@ -1804,6 +1807,7 @@ function letGo() {
   }
   const b = ball.held; if (!b) return;
   ball.held = null;
+  if (!b.moved) { pumpBall(); return; } // a tap, not a throw
   const still = performance.now() - b.t > 120, c = v => Math.max(-900, Math.min(900, v));
   ball.vx = still ? 0 : c(b.vx); ball.vy = still ? 0 : c(b.vy); ball.play = 9; // fish play for 9 seconds after a throw
   if (A.ctx) tone(260, A.ctx.currentTime, {vol:.12, a:.003, d:.15, to:520});
@@ -1819,7 +1823,7 @@ function update(dt) {
     const k = tankW / was;
     for (const list of [sprites, bubbles, vent.b, foods, rings, sparks, [ball], gold ? [gold] : []]) for (const o of list) { o.x *= k; if (o.tx) o.tx *= k; }
   }
-  updateFar(dt); updateVent(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
+  updateRain(dt); updateStorm(dt); updateFar(dt); updateVent(dt); updateCrab(dt); updateStars(dt); updateEel(dt);
   updateBall(dt); updateLilies(dt);
   updateSprites(dt);
   updateWake(dt);
@@ -1860,6 +1864,7 @@ const FAR = {
   whale:{w:7.2, t:120, y:[.22, .45], wave:.05, pic:'whale'}, manta:{w:4, t:85, y:[.2, .55], wave:.06, pic:'manta'}, turtle:{w:2.2, t:100, y:[.25, .55], wave:.02, pic:'turtle'},
   shark:{w:4.4, t:75, y:[.3, .6], wave:.07}, sub:{w:5, t:110, y:[.3, .55], wave:0}, school:{w:4.6, t:70, y:[.25, .6], wave:.08}, lights:{w:7, t:130, y:[.25, .6]},
   kraken:{w:9, t:140, y:[.3, .5]},
+  giant:{w:11, t:78, wave:.04, pic:'whale', storm:1}, calf:{w:3.8, t:78, wave:.06, pic:'whale', storm:1}, // only come with a storm
 };
 const SUBWIN = [[.37, .6], [.5, .6], [.63, .6]];
 let far = [], farT = R(6, 14), farLast = '';
@@ -1889,14 +1894,14 @@ function updateFar(dt) {
   farT -= dt;
   if (farT <= 0) {
     farT = R(25, 50);
-    const ids = Object.keys(FAR).filter(id => id !== farLast && !far.some(f => f.id === id)); if (lightNow > .3) ids.push('lights', 'sub', 'kraken'); // lights show best in the dark
+    const ids = Object.keys(FAR).filter(id => !FAR[id].storm && id !== farLast && !far.some(f => f.id === id)); if (lightNow > .3) ids.push('lights', 'sub', 'kraken'); // lights show best in the dark
     const id = farLast = pick(ids), F = FAR[id];
     if (far.length < 2) far.push({id, x:-.5, dir:Math.random() < .5 ? 1 : -1, y:R(...F.y), p:R(0, 6), dots:Array.from({length:8}, () => [R(-.5, .5), R(-.22, .22), R(.5, 1.2), pick([180, 195, 280, 150]), R(0, 6)])});
   }
   for (let i = far.length - 1; i >= 0; i--) { // x goes from 0 (just outside one side) to 1 (outside the other side)
     const f = far[i], was = f.x; if (was < 0) { f.x = 0; continue; }
     f.x += dt / FAR[f.id].t; if (f.x > 1) far.splice(i, 1);
-    for (const at of [.1, .42, .74]) if (was < at && f.x >= at) sFar(f.id); // once when it comes into view, then twice more
+    for (const at of [.1, .42, .74]) if (was < at && f.x >= at && f.id !== 'calf') sFar(f.id === 'giant' ? 'whale' : f.id); // once when it comes into view, then twice more
   }
 }
 // One call of a whale: a voice that glides through a few notes, with a slow tremble and a long echo.
@@ -1909,6 +1914,81 @@ function whaleCall(c, out, t, notes, len, vol) {
   vib.connect(vg); o.connect(g); o2.connect(g2).connect(g); g.connect(lp); lp.connect(out); lp.connect(d); d.connect(fb).connect(d); fb.connect(out);
   for (const x of [o, o2, vib]) { x.start(t); x.stop(t + len + .1); }
   o.onended = () => setTimeout(() => { fb.disconnect(); d.disconnect(); }, 5000); // let the echo ring out first
+}
+/* ---------- light rain: now and then, for a minute or two ---------- */
+// k = how strong it is now (0 to 1), until / next = times in ms, hits = drops that just landed. We look from under water: a dent in the surface, rings, and a few tiny bubbles. Nothing on the ground (user wish)
+const RAINS = {both:'Rain and notes', notes:'Only notes', hush:'Only rain', quiet:'Without sound', off:'No rain'}, STORMS = {on:'Sometimes', dim:'Without flashes', off:'No storms'}, rain = {k:0, until:0, next:performance.now() + R(120, 300) * 1e3, hits:[], noteT:0, storm:false, s:0, flashes:[], light:0, flashT:9, guests:[]}; // storm = this rain is a storm, s = how strong it is, flashes = [start, strength]
+const raining = () => performance.now() < rain.until;
+function startRain(sec, storm) {
+  rain.storm = !!storm; if (storm) { rain.flashT = 7; rain.guests = [[5, 'giant'], [17, 'calf']]; rain.side = Math.random() < .5 ? 1 : -1; rain.deep = R(.4, .48); } // a big whale and her little one come along
+  rain.until = performance.now() + sec * 1e3; rain.next = rain.until + R(360, 840) * 1e3;
+}
+function rainSound() { // muffled: no bright noise, that sounds like a broom
+  if (A.rain) return; const c = A.ctx, src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter();
+  A.rain = c.createGain(); A.rain.connect(A.amb); A.rain.connect(A.rev); A.hush = c.createGain(); A.hush.gain.value = 0;
+  src.buffer = A.water.buffer; src.loop = true; src.loopEnd = A.water.loopEnd; src.playbackRate.value = .83; hp.type = 'highpass'; hp.frequency.value = 260; lp.type = 'lowpass'; lp.frequency.value = 820;
+  src.connect(hp).connect(lp).connect(A.hush).connect(A.rain); src.start();
+}
+const rainLoud = what => A.ctx && A.ctx.state === 'running' && A.water && (S.set.rain === 'both' || S.set.rain === what);
+function rainNote(t, big) { bell(note(24), t, (.07 + .05 * big) * rain.k, 1.5, A.rain); }
+function tickRain() { // 250 ms loop, so the sound goes on behind another tab
+  const now = performance.now(), on = S.set.rain !== 'off';
+  if (!on) { rain.until = 0; if (rain.next < now + 6e4) rain.next = now + 6e4; } else if (now > rain.next) { const storm = S.set.storm !== 'off' && Math.random() < .25; startRain(storm ? R(85, 115) : R(60, 110), storm); } // about every fourth rain is a storm
+  rain.k += ((on && raining() ? 1 : 0) - rain.k) * .05; if (rain.k < .01 && !raining()) rain.k = 0;
+  rain.s += ((rain.storm && on && raining() ? 1 : 0) - rain.s) * .04; if (rain.s < .01 && !raining()) rain.s = 0;
+  if (A.ctx && A.water && (rain.k || A.rain)) {
+    rainSound(); const hush = rainLoud('hush'); A.hush.gain.setTargetAtTime(hush ? .55 * rain.k * (1 + rain.s * .7) : 0, A.ctx.currentTime, .4);
+    if (hush && rain.k > .1) for (let i = 0; i < 4; i++) if (Math.random() < rain.k * .8) { const q = R(420, 980); tone(q, A.ctx.currentTime + i * .0625 + R(0, .05), {vol:R(.006, .02), a:.003, d:R(.05, .12), to:q * R(.6, .8), bus:A.rain}); } // plip
+    if (now / 1e3 - tNow > .6 && rainLoud('notes') && Math.random() < rain.k * .8) rainNote(A.ctx.currentTime + R(0, .6), R(0, .6)); // nobody sees the drops now, but the notes stay
+  }
+  const b = $('bRain'), b2 = $('bStorm'); if (b) { b.firstChild.textContent = raining() && !rain.storm ? 'Stop the rain' : 'Let it rain'; b2.firstChild.textContent = raining() && rain.storm ? 'Stop the storm' : 'Let a storm come'; }
+}
+function sThunder(k, late) { // rolls far above the water: no crack, only the low rumble. Not too low, or small speakers cannot play it
+  if (!A.ctx || A.ctx.state !== 'running' || !A.water || S.set.rain === 'quiet') return; rainSound();
+  const c = A.ctx, t = c.currentTime + late, len = R(4, 6.5), src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = A.water.buffer; src.loop = true; src.loopEnd = A.water.loopEnd; src.playbackRate.value = .7; hp.type = 'highpass'; hp.frequency.value = 75;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(520, t); lp.frequency.exponentialRampToValueAtTime(150, t + len);
+  g.gain.setValueAtTime(.0001, t); let at = .25; g.gain.linearRampToValueAtTime(.8 * k, t + at); // it rolls: louder and softer a few times
+  for (let v = k; at < len - 1.2; v *= .8) { at += R(.35, .7); g.gain.linearRampToValueAtTime(.3 * v, t + at); at += R(.2, .45); g.gain.linearRampToValueAtTime(.72 * v, t + at); }
+  g.gain.linearRampToValueAtTime(.0001, t + len + .6); src.connect(hp).connect(lp).connect(g).connect(A.rain); src.start(t, R(0, 3)); src.stop(t + len + .7);
+}
+function updateStorm(dt) {
+  rain.light = 0; if (!rain.s && !rain.storm) return;
+  if (rain.storm && raining()) {
+    for (const q of rain.guests) q[0] -= dt;
+    while (rain.guests.length && rain.guests[0][0] <= 0) far.push({id:rain.guests.shift()[1], x:-.5, dir:rain.side, y:rain.deep + (rain.guests.length ? 0 : .12), p:R(0, 6), dots:[]});
+    rain.flashT -= dt;
+    if (rain.flashT <= 0) { const k = R(.55, 1), soft = S.set.storm !== 'on' || motion < 1; rain.flashT = R(8, 17); if (!soft) { rain.flashes.push([tNow, k]); if (Math.random() < .5) rain.flashes.push([tNow + .55, k * .6]); } sThunder(k, soft ? 0 : 2.6 - k * 1.5); } // never more than two soft flashes, far apart: no flicker
+  }
+  rain.flashes = rain.flashes.filter(q => tNow - q[0] < 1.6);
+  for (const [t0, k] of rain.flashes) { const a = tNow - t0; if (a > 0) rain.light = Math.max(rain.light, k * Math.min(1, a / .14) * Math.exp(-Math.max(0, a - .14) * 3.2)); } // comes and goes softly
+}
+function drawFlash(over) { // light from above. First behind the whales, so they stand dark in front of it, later a little on everything
+  if (rain.light < .01) return; const g = ctx.createLinearGradient(0, 0, 0, floorY), a = rain.light * (over ? .13 + .2 * Math.max(0, lightNow) : .5);
+  g.addColorStop(0, `rgba(215,232,255,${a})`); g.addColorStop(1, `rgba(120,170,235,${a * .35})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function updateRain(dt) {
+  for (let i = rain.hits.length - 1; i >= 0; i--) { const q = rain.hits[i]; q.t += dt; if (q.t > q.d) rain.hits.splice(i, 1); }
+  if (!rain.k) return;
+  rain.noteT -= dt;
+  for (let n = dt * rain.k * (4 + tankW / 90) * (1 + rain.s * 1.3) * (motion < 1 ? .4 : 1); n > 0; n--) if (Math.random() < n && rain.hits.length < 140) {
+    const big = rain.noteT < 0, z = Math.random(), x = R(.01, .99) * tankW; // z = near or far on the surface, which we see from below
+    rain.hits.push({x, y:9 + z * z * unit * .9, s:unit * (.35 + z * .5) * (big ? 1.5 : 1), t:0, d:big ? 1.5 : .9, big});
+    for (let i = big ? 4 : Math.random() < .4 ? 1 : 0; i > 0; i--) bubbles.push({x:x + R(-.3, .3) * unit, y:16 + R(.3, big ? 1.5 : .8) * unit, r:R(1.2, big ? 3.6 : 2.4) * (unit / 34), vy:R(14, 30), ph:R(0, 6), tiny:1});
+    if (big) { rain.noteT = R(.22, 1.1); if (rainLoud('notes') && A.rain) rainNote(A.ctx.currentTime + .02, z); }
+  }
+}
+function drawRain() {
+  if (!rain.hits.length) return;
+  ctx.save(); ctx.lineCap = 'round';
+  for (const q of rain.hits) {
+    const k = q.t / q.d, a = (1 - k) ** 1.4;
+    if (q.t < .28) { const l = q.t / .28, dy = q.s * (q.big ? .85 : .7) * Math.sin(Math.min(1, l * 1.3) * Math.PI / 2); // the drop pushes a dent into the surface
+      ctx.fillStyle = `rgba(225,245,255,${.75 * (1 - l)})`; ctx.beginPath(); ctx.moveTo(q.x - q.s * .34, q.y); ctx.bezierCurveTo(q.x - q.s * .16, q.y, q.x - q.s * .16, q.y + dy, q.x, q.y + dy); ctx.bezierCurveTo(q.x + q.s * .16, q.y + dy, q.x + q.s * .16, q.y, q.x + q.s * .34, q.y); ctx.fill(); }
+    ctx.lineWidth = q.big ? 2.2 : 1.6; ctx.strokeStyle = `rgba(235,250,255,${a * (q.big ? .85 : .55)})`;
+    for (let i = 0; i < (q.big ? 3 : 2); i++) { const r = q.s * (.3 + 2.3 * k) - i * q.s * .55; if (r > 1) { ctx.beginPath(); ctx.ellipse(q.x, q.y, r, r * .24, 0, 0, 7); ctx.stroke(); } }
+  }
+  ctx.restore();
 }
 // Everything from far away goes through one huge echo, like a cave under water: 5 seconds long, and dull, because water swallows the high part
 function farBus() {
@@ -2082,7 +2162,7 @@ function drawFar(t, lv, night) { // night = the second pass, drawn as light over
         bendC.width = 200; bendC.height = c.height + pad * 2; out = bendC; p = pad * w / 200;
         for (let x = 0; x < 200; x += 5) { const k = 1 - x / 200; bendG.drawImage(c, x, 0, 5, c.height, x, pad + Math.sin(t * 1.1 * motion + k * 3.2 + f.p) * k * k * F.wave * 200, 5, c.height); }
       }
-      ctx.globalAlpha = night ? .11 * lv : dark ? .55 : .24; ctx.drawImage(out, -w / 2, -h / 2 - p, w, h + p * 2);
+      ctx.globalAlpha = night ? (F.storm ? .15 : .11) * lv : (dark ? .55 : .24) * (F.storm ? 1.4 : 1); ctx.drawImage(out, -w / 2, -h / 2 - p, w, h + p * 2);
       if (f.id === 'kraken') { // one glowing eye
         const r = w * .05; ctx.globalAlpha = (night ? .95 * lv : .5) * (Math.sin(t * .9 + f.p) > -.96 ? 1 : .1); ctx.drawImage(sparkImg(45), w * .085 - r, -h * .02 - r, r * 2, r * 2);
       }
@@ -2105,7 +2185,7 @@ function drawWater(t) {
   const P = pal(), g = ctx.createLinearGradient(0, 0, 0, floorY + 40);
   g.addColorStop(0, P.water[0]); g.addColorStop(dark ? .45 : .35, P.water[1]); g.addColorStop(1, P.water[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  drawRuins(0, t);
+  drawFlash(false); drawRuins(0, t);
   drawFar(t, 0, false);
   // far rocks, paler and closer to the water's colour
   ctx.fillStyle = P.rock;
@@ -2136,6 +2216,7 @@ function drawWater(t) {
   // drifting specks
   ctx.fillStyle = P.speck;
   for (const s of specks) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+  if (rain.k) { ctx.fillStyle = `rgba(28,52,84,${.24 * rain.k + .2 * rain.s})`; ctx.fillRect(0, 0, W, H); } // clouds
   // surface shimmer
   ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
   ctx.beginPath(); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, 7 + Math.sin(x * .025 + t * 1.2 * motion) * 3); ctx.stroke();
@@ -2332,19 +2413,61 @@ function drawSparks() {
 }
 
 /* ---------- beach ball ---------- */
-const ball = {x:0, y:0, vx:0, vy:0, a:0, play:0, pay:0, held:null};
-const ballR = () => unit * .5;
+// air = how often it was pumped, size follows it softly, wob = how much it still wobbles, fly = seconds left while the air shoots out, dir = where it flies then
+const ball = {x:0, y:0, vx:0, vy:0, a:0, play:0, pay:0, held:null, air:0, size:1, wob:0, fly:0, dir:0}, AIR_MAX = 9, FLY = 3.4;
+const ballR = () => unit * .5 * ball.size;
+function pumpBall() {
+  S.taps++; earn(tapVal(), ball.x, ball.y - ballR() - 6); ball.air++; ball.wob = 1; ball.vy *= .5;
+  if (ball.air > AIR_MAX) { ball.fly = FLY; ball.dir = -Math.PI / 2 + R(-.9, .9); ball.play = 0; sDeflate(); return; }
+  sPump(ball.air / AIR_MAX); rings.push({x:ball.x, y:ball.y, r:ballR(), life:.7});
+}
+function sPump(k) { // a push of air and the squeak of stretched rubber, higher the fuller it is
+  if (!A.ctx) return; const t = A.ctx.currentTime, q = 330 + k * 420;
+  swish(t, .3, .26, 260, 620 + k * 400, A.sfx); tone(q, t + .04, {type:'triangle', vol:.13 + k * .05, a:.03, d:.16, to:q * 1.45}); tone(q * 1.5, t + .15, {type:'triangle', vol:.065 + k * .05, a:.01, d:.1, to:q * 1.9});
+}
+function sDeflate() { // the flapping end of a balloon, under water: softer and with a lot of blubs
+  if (!A.ctx) return; const c = A.ctx, t = c.currentTime, o = c.createOscillator(), flap = c.createOscillator(), fg = c.createGain(), am = c.createGain(), lp = c.createBiquadFilter(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(390, t + .35); for (let i = 1; i < 9; i++) o.frequency.linearRampToValueAtTime((390 - i * 27) * R(.9, 1.12), t + .35 + i * (FLY - .5) / 9);
+  flap.type = 'square'; flap.frequency.setValueAtTime(34, t); flap.frequency.linearRampToValueAtTime(13, t + FLY); fg.gain.value = .42; am.gain.value = .55; flap.connect(fg).connect(am.gain);
+  lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(1100, t); lp.frequency.exponentialRampToValueAtTime(420, t + FLY);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.24, t + .05); g.gain.setValueAtTime(.24, t + FLY * .6); g.gain.exponentialRampToValueAtTime(.0001, t + FLY);
+  o.connect(am).connect(lp).connect(g).connect(A.sfx); for (const n of [o, flap]) { n.start(t); n.stop(t + FLY + .05); }
+  for (let i = 0; i < 34; i++) { const k = i / 34, q = R(240, 620); tone(q, t + k * FLY * .95 + R(0, .06), {vol:.1 * (1 - k * .7), a:.003, d:R(.05, .12), to:q * R(1.4, 2)}); }
+  tone(190, t + FLY, {vol:.14, a:.004, d:.22, to:330}); // blop, small again
+}
+function flyBall(dt) { // all the air rushes out at the back and pushes it through the whole tank
+  const b = ball, k = b.fly / FLY, go = unit * (34 * k + 9) * motion; b.fly -= dt;
+  b.air = AIR_MAX * Math.max(0, k); b.dir += (Math.sin(tNow * 7.3) * 4.2 + Math.sin(tNow * 3.1 + 1) * 3.4) * dt;
+  b.vx += Math.cos(b.dir) * go * dt; b.vy += Math.sin(b.dir) * go * dt;
+  const back = b.dir + Math.PI, r = ballR(), n = 90 * (.35 + k) * dt;
+  for (let i = n; i > 0; i--) if (Math.random() < i) { const a = back + R(-.35, .35), far = r * R(1, 1.5); bubbles.push({x:b.x + Math.cos(a) * far, y:b.y + Math.sin(a) * far, r:R(.05, .2) * unit, vy:R(40, 100), ph:R(0, 6), tiny:1}); }
+  if (b.fly <= 0) { b.fly = 0; b.air = 0; b.wob = .8; for (let i = 0; i < 8; i++) spark(b.x + R(-1, 1) * unit * .6, b.y + R(-1, 1) * unit * .6, 45); }
+}
+function drawBall() {
+  const im = IMGS.ball?.[S.set.ball], b = ball, r = ballR(), up = Math.max(0, baseF() - r - b.y) / unit; // up = height above the ground
+  if (up < 4) shadow(b.x, baseF(), r * (2 + up * .5), .6 * (1 - up / 4));
+  const full = b.fly ? 0 : Math.max(0, b.air - AIR_MAX + 2) / 2, q = b.wob * .13 * Math.sin(tNow * 24) + full * .012 * Math.sin(tNow * 46) * motion; // nearly bursting: it trembles
+  ctx.save(); ctx.translate(b.x, b.y);
+  if (b.fly) { ctx.rotate(b.dir); const f = Math.sin(tNow * 70) * .1 * r; // the loose end where the air comes out
+    ctx.fillStyle = '#f4f8ff'; ctx.strokeStyle = 'rgba(20,70,120,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-r * .9, -r * .12); ctx.lineTo(-r * 1.28, -r * .2 + f); ctx.lineTo(-r * 1.28, r * .2 + f); ctx.lineTo(-r * .9, r * .12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.scale(1.1 + q, .93 - q); ctx.rotate(-b.dir); } else ctx.scale(1 + q, 1 - q);
+  if (im) { ctx.rotate(b.a); ctx.drawImage(im, -r, -r, r * 2, r * 2); } else paintBall(ctx, 0, 0, r, b.a);
+  ctx.restore();
+}
 function updateBall(dt) {
   if (!seen('ball')) { ball.held = null; ball.play = 0; return; }
   const r = ballR();
   if (!ball.x) { ball.x = tankW * .55; ball.y = baseF() - r; }
-  ball.pay -= dt;
+  ball.pay -= dt; ball.wob *= Math.exp(-dt * 5); ball.size += (1 + ball.air / AIR_MAX * 2 - ball.size) * Math.min(1, dt * 9);
   if (ball.held) return;
+  if (ball.fly) flyBall(dt);
   ball.play = Math.max(0, ball.play - dt);
-  ball.vy += 55 * dt; const k = Math.exp(-dt * .9); ball.vx *= k; ball.vy *= k;
+  if (!ball.fly) ball.vy += 55 * (1 - ball.air / AIR_MAX * 1.25) * dt; const k = Math.exp(-dt * .9); // the more air, the lighter. Nearly full it rises
+  ball.vx *= k; ball.vy *= k;
   ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.a += ball.vx * dt / r;
   if (ball.x < r) { ball.x = r; ball.vx = Math.abs(ball.vx) * .8; } if (ball.x > tankW - r) { ball.x = tankW - r; ball.vx = -Math.abs(ball.vx) * .8; }
   if (ball.y < r + 10) { ball.y = r + 10; ball.vy = Math.abs(ball.vy) * .7; }
+  if (ball.fly && (ball.x <= r || ball.x >= tankW - r || ball.y <= r + 10 || ball.y >= baseF() - r)) ball.dir = Math.atan2(floorY * .5 - ball.y, tankW * .5 - ball.x) + R(-.7, .7); // away from the glass
   if (ball.y > baseF() - r) { ball.y = baseF() - r; ball.vy = ball.vy > 30 ? -ball.vy * .6 : 0; ball.vx *= Math.exp(-dt * 2); }
 }
 function bumpBall(s) { // a fish pushes the ball with its nose
@@ -2887,18 +3010,13 @@ function draw(t) {
   drawEel(t);
   for (const f of foods) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3.2, 0, 7); ctx.fill(); }
   for (const s of sprites) { favLight(s, t, .75); drawOne(s); }
-  if (seen('ball') && ball.x) {
-    const im = IMGS.ball?.[S.set.ball], r = ballR(), up = Math.max(0, baseF() - r - ball.y) / unit; // height above the ground
-    if (up < 4) shadow(ball.x, baseF(), r * (2 + up * .5), .6 * (1 - up / 4));
-    if (im) { ctx.save(); ctx.translate(ball.x, ball.y); ctx.rotate(ball.a); ctx.drawImage(im, -r, -r, r * 2, r * 2); ctx.restore(); }
-    else paintBall(ctx, ball.x, ball.y, r, ball.a);
-  }
+  if (seen('ball') && ball.x) drawBall();
   drawCritters();
   drawWake();
   for (const b of bubbles) ctx.drawImage(bub, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
   drawLilies(t);
   lightNow += (lightTarget() - lightNow) * .02; // lights fade slowly, like a real lamp timer
-  drawNight(t, lightNow);
+  drawNight(t, lightNow); drawFlash(true); drawRain();
   drawSparks();
   if (gold) {
     const r = gold.r * (1 + Math.sin(gold.ph * 3) * .05);
@@ -3065,7 +3183,11 @@ function render() {
         <label class="sl">Effects<input type="range" id="vSfx" min="0" max="1" step=".05" value="${s.sfx}"></label>
         <label class="sl">Decorations<input type="range" id="vDec" min="0" max="1" step=".05" value="${s.dec}"></label>
         <label class="sl">Sleep timer<select id="sleepT">${[[0, 'Off'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours']].map(([v, l]) => `<option value="${v}" ${s.sleep == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>`,
+        <p style="margin:4px 0 0">The sleep timer slowly fades the sound out once Zen mode has been on that long.</p></div>
+      <div class="card"><label class="sl">Light rain<select id="rainT">${Object.entries(RAINS).map(([v, l]) => `<option value="${v}" ${s.rain === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 10px">Now and then it rains for a minute or two, and some drops play a note.</p><button class="btn aqua" id="bRain"><i>${raining() && !rain.storm ? 'Stop the rain' : 'Let it rain'}</i></button></div>
+      <div class="card"><label class="sl">Storms<select id="stormT">${Object.entries(STORMS).map(([v, l]) => `<option value="${v}" ${s.storm === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <p style="margin:4px 0 10px">Once in a while the rain grows into a storm, with soft thunder far away. Then the big whales come.</p><button class="btn aqua" id="bStorm"><i>${raining() && rain.storm ? 'Stop the storm' : 'Let a storm come'}</i></button></div>`,
       look:() => `<div class="card"><label class="sl">Tank style<select id="styleT">${Object.entries(STYLES).map(([v, st]) => `<option value="${v}" ${s.style === v ? 'selected' : ''}>${st.name}</option>`).join('')}</select></label>
         <p style="margin:4px 0 0">Auto follows the light or dark setting of your device.</p></div>
       <div class="card"><label class="sl">Tank lights<select id="lightT">${Object.entries(LIGHT_NAMES).map(([v, l]) => `<option value="${v}" ${s.light === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -3178,6 +3300,9 @@ L.addEventListener('click', e => {
     S.drops -= d.cost; S.decor.push(d.id); sBuy(); buildScene(); toast(`${d.name} placed in the tank`); render(); save();
   } else if (b.id === 'bPrestige') {
     sClick(); if (pendingPearls()) openSea(); else toast(`No new pearls yet. Collect ${fmt(pearlGoal() - S.all)} more drops, then you can release.`, 1);
+  } else if (b.id === 'bRain' || b.id === 'bStorm') {
+    const storm = b.id === 'bStorm'; sClick(); if (S.set.rain === 'off') S.set.rain = 'both'; if (storm && S.set.storm === 'off') S.set.storm = 'on'; save();
+    if (raining() && rain.storm === storm) rain.until = 0; else startRain(storm ? 100 : 90, storm); tickRain(); const at = L.scrollTop; render(); L.scrollTop = at;
   } else if (b.id === 'bCopy') {
     const code = saveCode();
     $('saveTxt').value = code;
@@ -3207,6 +3332,8 @@ L.addEventListener('change', e => {
   if (e.target.id === 'capT') { S.set.cap = +e.target.value; syncSprites(true); save(); }
   if (e.target.id === 'lightT') { S.set.light = e.target.value; save(); }
   if (e.target.id === 'artT') { S.set.art = e.target.value; S.set.artChosen = true; loadArt(); makeIcons(); sClick(); save(); }
+  if (e.target.id === 'stormT') { S.set.storm = e.target.value; if (e.target.value === 'off' && rain.storm) rain.until = 0; sClick(); save(); }
+  if (e.target.id === 'rainT') { S.set.rain = e.target.value; sClick(); save(); }
   if (e.target.id === 'wakeT') { S.set.wake = e.target.value; sClick(); save(); }
   if (e.target.id === 'filterT') { S.set.filter = e.target.value; S.set.filterChosen = true; resize(); sClick(); save(); }
   if (e.target.id === 'styleT') { S.set.style = e.target.value; S.set.styleChosen = true; applyStyle(); sClick(); save(); }
@@ -3514,7 +3641,7 @@ setInterval(() => {
   produce(); hud();
   if (tab === 'fish' && sigOf(visibleFish()) !== fishSig) render();
   if (artDirty) { artDirty = false; if (tab !== 'lagoon') render(); }
-  refresh(); dots(); tickLayers(); bubbling();
+  refresh(); dots(); tickLayers(); bubbling(); tickRain();
   if (saveT % 4 === 0) checkAwards();
   if (zenStart && S.set.sleep && A.ctx) {
     const past = (Date.now() - zenStart) / 60000 - S.set.sleep;
